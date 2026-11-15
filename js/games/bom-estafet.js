@@ -48,7 +48,7 @@
         api.view('<div class="center"><span class="bomb">💣</span><h2>' + esc(S.p[S.hold]) + ' mulai duluan</h2><p class="mute">Setelah ditekan, sumbu menyala. Jangan sampai bom meledak di tanganmu.</p></div><button class="btn pink big" data-a="light">Mulai!</button><button class="btn ghost" data-a="score">Lihat skor</button>');
       }
       function light() {
-        S.ph = 'play'; prompt(); save();
+        S.ph = 'play'; prompt(); save(); UP.sfx('start_the_timer');
         const [a, b] = FUSE[S.fuse], boomAt = Date.now() + UP.rand(a, b) * 1000; let nextBeep = 0;
         draw();
         stopLoop = UP.interval(() => {
@@ -74,7 +74,7 @@
         S.ph = 'score'; save();
         const o = S.p.map((n, i) => ({ n, b: S.boom[i], i })).sort((a, b) => a.b - b.b), best = o[0].b;
         api.view('<h2>Papan skor</h2><p class="mute">Makin sedikit meledak, makin jago. ' + S.rounds + ' ronde dimainkan.</p><div class="score">' +
-          o.map(x => '<div class="s ' + (x.b === best && S.rounds ? 'first' : '') + '"><span class="av c' + (x.i % 6) + '">' + (x.i + 1) + '</span>' + esc(x.n) + '<b>' + x.b + ' 💥</b></div>').join('') + '</div><button class="btn big" data-a="resume">Lanjut main</button><button class="btn ghost" data-a="newgame">Game baru</button><button class="btn ghost" data-a="home">Ke beranda</button>');
+          o.map(x => '<div class="s ' + (x.b === best && S.rounds ? 'first' : '') + '"><span class="av c' + (x.i % 8) + '">' + (x.i + 1) + '</span>' + esc(x.n) + '<b>' + x.b + ' 💥</b></div>').join('') + '</div><button class="btn big" data-a="resume">Lanjut main</button><button class="btn ghost" data-a="newgame">Game baru</button><button class="btn ghost" data-a="home">Ke beranda</button>');
       }
       api.on({
         ...api.pl(setup, 2, 12),

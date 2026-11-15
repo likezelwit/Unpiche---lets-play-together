@@ -37,7 +37,7 @@
       function start() { S.p = UP.cleanNames(); S.turn = 0; S.skips = S.p.map(() => 0); S.used = { t: [], d: [] }; choose(); }
       function choose() {
         S.ph = 'choose'; save();
-        api.view(pills() + '<div class="center"><span class="av big c' + (S.turn % 6) + '">' + (S.turn + 1) + '</span><h2>' + esc(S.p[S.turn]) + ', pilih!</h2></div><button class="btn big" data-a="t">Jujur</button><button class="btn pink big" data-a="d">Tantangan</button>');
+        api.view(pills() + '<div class="center"><span class="av big c' + (S.turn % 8) + '">' + (S.turn + 1) + '</span><h2>' + esc(S.p[S.turn]) + ', pilih!</h2></div><button class="btn big" data-a="t">Jujur</button><button class="btn pink big" data-a="d">Tantangan</button>');
       }
       function draw(kind) {
         const src = (kind === 't' ? T : D)[S.lv], used = S.used[kind], pool = src.filter(x => !used.includes(x));

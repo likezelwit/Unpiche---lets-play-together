@@ -58,7 +58,7 @@
         card();
       }
       function endTurn() {
-        if (S.ph !== 'play') return; UP.clearAll(); UP.beep(200, .5, .2, 'square'); UP.vibrate([200, 80, 200]);
+        if (S.ph !== 'play') return; UP.clearAll(); UP.vibrate([200, 80, 200]);
         S.sc[team()] += R.pts; S.res = R; S.ph = 'result'; save(); result();
       }
       function result() {

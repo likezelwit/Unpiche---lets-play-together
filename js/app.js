@@ -15,21 +15,24 @@
       if (t.dataset.lang) {
         UP.setLang(t.dataset.lang);
         m.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b === t));
-      } else { UP.setSound(!UP.sound); t.classList.toggle('on', UP.sound); UP.beep(880, .1); }
+      } else { UP.setSound(!UP.sound); t.classList.toggle('on', UP.sound); if (UP.sound) UP.sfx('switch_on'); }
     });
   }
 
   UP.home = function () {
     const app = document.getElementById('app'), { esc } = UP;
     const feat = UP.games.find(g => g.id === FEATURED) || UP.games[0];
+    const rest = UP.games.filter(g => g !== feat);
     app.innerHTML = '<header class="bar bar-home"><span class="logo">UnpicHe</span>' +
       '<button class="ib gear" data-settings aria-label="Pengaturan">⚙️</button></header>' +
       '<div class="home">' +
-      (feat ? '<button class="hero" data-game="' + feat.id + '" aria-label="Main ' + esc(feat.name) + '"><span class="ic" aria-hidden="true">' + feat.emoji + '</span>' + title(feat.name) + '<span class="go">Main</span></button>' : '') +
-      '<h2 class="sec-h"><span class="em" aria-hidden="true">🔥</span>Semua Game</h2>' +
-      '<div class="grid">' + UP.games.map(g =>
-        '<button class="tile" data-game="' + g.id + '" aria-label="' + esc(g.name + '. ' + g.tagline) + '">' + title(g.name) +
-        '<span class="ic" aria-hidden="true">' + g.emoji + '</span><span class="cnt">👥 ' + esc(g.players) + '</span></button>').join('') +
+      '<h1 class="lead">Satu HP,<br>ramai-ramai.</h1>' +
+      (feat ? '<button class="hero" data-game="' + feat.id + '" aria-label="Main ' + esc(feat.name) + '"><span class="ic" aria-hidden="true">' + feat.emoji + '</span>' + title(feat.name) +
+        '<span class="tg">' + esc(feat.tagline) + '</span><span class="go">Main</span></button>' : '') +
+      '<h2 class="sec-h">Game lainnya</h2>' +
+      '<div class="grid">' + rest.map(g =>
+        '<button class="tile" data-game="' + g.id + '" aria-label="' + esc(g.name + '. ' + g.tagline) + '"><span class="ic" aria-hidden="true">' + g.emoji + '</span>' +
+        '<span class="tx">' + title(g.name) + '<span class="tg">' + esc(g.tagline) + '</span></span><span class="cnt">👥 ' + esc(g.players) + '</span></button>').join('') +
       '</div></div>';
     app.onclick = e => {
       const t = e.target.closest('[data-game],[data-settings]'); if (!t) return;
