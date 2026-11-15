@@ -7,6 +7,8 @@
   UP.sound = jget('up:sound', true);
   UP.names = jget('up:names', ['Pemain 1', 'Pemain 2', 'Pemain 3', 'Pemain 4']);
   UP.reg = g => UP.games.push(g);
+  /* Scroll ke atas: window (HP) dan #app (frame ponsel di layar besar). */
+  UP.top = () => { window.scrollTo(0, 0); const a = document.getElementById('app'); if (a && a.scrollTo) a.scrollTo(0, 0); };
   UP.setLang = l => { UP.lang = l; jset('up:lang', l); };
   UP.setSound = s => { UP.sound = s; jset('up:sound', s); };
   /* Kata/konten disimpan sebagai "Indonesia|English". */
@@ -80,13 +82,13 @@
   const $app = () => document.getElementById('app');
   function mountGame(g) {
     const app = $app();
-    app.innerHTML = '<header class="bar"><button class="ib" data-nav="home" aria-label="Kembali ke beranda">‹ Beranda</button><div class="t">' + UP.esc(g.name) +
+    app.innerHTML = '<header class="bar"><button class="ib" data-nav="home" aria-label="Kembali ke beranda">‹</button><div class="t">' + UP.esc(g.name) +
       '</div><button class="ib" data-help aria-label="Cara bermain">?</button><button class="ib" data-reset aria-label="Mulai ulang game ini">⟲</button></header><main class="gm" id="gm"></main>';
     const root = document.getElementById('gm');
     const key = 'up:s:' + g.id, handlers = {};
     const api = {
       save: s => jset(key, s), load: () => jget(key, null), clear: () => { try { localStorage.removeItem(key); } catch (e) {} },
-      view(html, keep) { root.innerHTML = '<section class="scr">' + html + '</section>'; if (!keep) window.scrollTo(0, 0); },
+      view(html, keep) { root.innerHTML = '<section class="scr">' + html + '</section>'; if (!keep) UP.top(); },
       on(h) { Object.assign(handlers, h); },
       pl(rerender, min, max) {
         return {
@@ -111,12 +113,20 @@
     app.querySelector('[data-reset]').onclick = () => UP.confirm('Mulai ulang?', 'Progres permainan ini akan dihapus. Game lain tidak terpengaruh.', 'Ya, mulai ulang', () => { runCleanup(); api.clear(); mountGame(g); });
     g.mount(root, api);
   }
+  let enterTimer;
   UP.route = () => {
     runCleanup();
     const m = location.hash.match(/^#\/g\/([\w-]+)/);
     const g = m && UP.games.find(x => x.id === m[1]);
+    const app = $app();
+    /* Transisi halaman: masuk game = geser dari kanan, kembali = dari kiri. */
+    app.classList.remove('enter-fwd', 'enter-back');
     if (g) mountGame(g); else UP.home();
-    window.scrollTo(0, 0);
+    void app.offsetWidth;
+    app.classList.add(g ? 'enter-fwd' : 'enter-back');
+    clearTimeout(enterTimer);
+    enterTimer = setTimeout(() => app.classList.remove('enter-fwd', 'enter-back'), 700);
+    UP.top();
   };
   window.addEventListener('hashchange', UP.route);
 })();
