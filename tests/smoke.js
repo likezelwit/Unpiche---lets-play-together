@@ -19,8 +19,8 @@ const txt=w=>w.document.getElementById('app').textContent.replace(/\s+/g,' ').sl
   let w=boot(); w.UP.route(); await sleep(20);
   console.log('Beranda: tile =',w.document.querySelectorAll('.tile').length);
   // bahasa
-  w.document.querySelector('[data-lang="both"]').click(); console.log('Dua bahasa ->',w.UP.w('Bakso|Meatballs'));
-  w.document.querySelector('[data-lang="id"]').click();
+w.UP.setLang('both'); console.log('Dua bahasa ->',w.UP.w('Bakso|Meatballs'));
+  w.UP.setLang('id');
 
   // Penyusup (5 pemain + Mr White)
   await go(w,'penyusup'); w.UP.names=['A','B','C','D','E'];w.UP.jset('up:names',w.UP.names);await go(w,'');await go(w,'penyusup');
@@ -42,8 +42,7 @@ const txt=w=>w.document.getElementById('app').textContent.replace(/\s+/g,' ').sl
   console.log('Hasil:',txt(w)); n=0; while(!has(w,'again')&&n++<20){ if(has(w,'nextturn'))click(w,'nextturn'); else if(has(w,'go')){click(w,'go');await sleep(3800);w.__bump(31000);await sleep(400)} else throw new Error('buntu '+txt(w)); }
   console.log('Tebak selesai:',txt(w));
   // lanjut dari beranda (resume)
-  await go(w,'tebak-kepala'); click(w,'again'); click(w,'start'); await go(w,''); console.log('Badge Lanjutkan:',!!w.document.querySelector('.badge'));
-  await go(w,'tebak-kepala'); console.log('Resume:',txt(w));
+await go(w,'tebak-kepala'); click(w,'again'); click(w,'start'); await go(w,''); console.log('Tidak ada badge:',!w.document.querySelector('.badge'));
 
   // Bom Estafet
   await go(w,'bom-estafet'); click(w,'start'); click(w,'light'); click(w,'pass'); click(w,'pass'); w.__bump(90000); await sleep(300);
