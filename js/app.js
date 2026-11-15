@@ -3,11 +3,7 @@
   const LANGS = [['id', 'Indonesia'], ['en', 'English'], ['both', 'Dua bahasa']];
   const FEATURED = 'penyusup'; // game yang tampil di banner utama
 
-  /* Judul bergaya stiker: kata pertama putih, sisanya berwarna. Satu kata = berwarna saja. */
-  const title = (name, cls) => {
-    const [a, ...rest] = UP.esc(name).split(' ');
-    return '<span class="tt ' + (cls || '') + '">' + (rest.length ? '<span class="t1">' + a + '</span><span class="t2">' + rest.join(' ') + '</span>' : '<span class="t2">' + a + '</span>') + '</span>';
-  };
+  const title = UP.title;
 
   function settings() {
     const m = UP.modal('<h2>Pengaturan</h2><h3>Bahasa konten</h3><div class="seg" role="group" aria-label="Bahasa konten">' +

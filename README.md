@@ -5,7 +5,7 @@ Satu aplikasi, banyak permainan, satu HP untuk ramai-ramai. Situs statis (HTML +
 ## Game
 | Game | Terinspirasi | Pemain |
 |---|---|---|
-| Penyusup | Undercover | 3–12 |
+| Penyusup | Undercover | 3–30 (penyusup maks 3) |
 | Tebak Kepala | Heads Up / Guess Up | 2–12 |
 | Bom Estafet | Picoboom (klasik) | 2–12 |
 | Sebut 3 | Picoboom (Name 3) | 2–12 |
@@ -13,6 +13,11 @@ Satu aplikasi, banyak permainan, satu HP untuk ramai-ramai. Situs statis (HTML +
 | Tabu | Picoboom (Taboo) | 2 tim |
 
 Konten tersimpan sebagai `"Indonesia|English"` dan bisa ditampilkan dalam Indonesia, English, atau dua bahasa lewat pilihan di beranda.
+
+## Alur Penyusup
+Keterangan peran → atur pemain, jumlah penyusup/Mr. White, hitung mundur → kartu rahasia (tarik ke atas) → tiap babak kursi diacak → giliran ciri-ciri → voting (ketuk kursi lalu eliminasi, atau *Semua pilih skip*) → poin dan *Lanjut main*. Poin: warga menang +2, penyusup selamat +4, Mr. White selamat +3 atau tebakan benar +6.
+
+Setiap game menampilkan layar keterangan saat dibuka. Isi lewat `intro: {pills, roles, notesTitle, notes}` di `UP.reg`; tanpa `intro`, layar memakai daftar `how`.
 
 ## Menjalankan
 ```bash

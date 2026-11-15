@@ -13,7 +13,7 @@ function boot(){
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const has=(w,a)=>!!w.document.querySelector('[data-a="'+a+'"]:not([disabled])');
 const click=(w,a,i)=>{const el=w.document.querySelector('[data-a="'+a+'"]'+(i!=null?'[data-i="'+i+'"]':''));if(!el)throw new Error('tombol tidak ada: '+a);el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
-const go=async(w,id)=>{w.location.hash='#/g/'+id;await sleep(30)};
+const go=async(w,id)=>{w.location.hash='#/g/'+id;await sleep(30);const b=w.document.querySelector('[data-intro-go]');if(b){b.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));await sleep(5)}};
 const txt=w=>w.document.getElementById('app').textContent.replace(/\s+/g,' ').slice(0,90);
 (async()=>{
   let w=boot(); w.UP.route(); await sleep(20);
@@ -22,19 +22,37 @@ const txt=w=>w.document.getElementById('app').textContent.replace(/\s+/g,' ').sl
 w.UP.setLang('both'); console.log('Dua bahasa ->',w.UP.w('Bakso|Meatballs'));
   w.UP.setLang('id');
 
-  // Penyusup (5 pemain + Mr White)
-  await go(w,'penyusup'); w.UP.names=['A','B','C','D','E'];w.UP.jset('up:names',w.UP.names);await go(w,'');await go(w,'penyusup');
-  click(w,'mw'); click(w,'start'); let n=0;
-  while(!has(w,'again')&&n++<200){
-    if(has(w,'show'))click(w,'show'); else if(has(w,'next'))click(w,'next'); else if(has(w,'tovote'))click(w,'tovote');
-    else if(has(w,'vp')){const rows=[...w.document.querySelectorAll('[data-a="vp"]')];rows[0].click();click(w,'elim')}
+  // Penyusup: layar keterangan, setup, kartu tarik, kursi acak, voting, poin
+  w.location.hash='#/g/penyusup'; await sleep(30);
+  console.log('Keterangan tampil:',!!w.document.querySelector('[data-intro-go]'),/maksimal 3/.test(w.document.body.textContent),/maksimal 30/.test(w.document.body.textContent));
+  w.document.querySelector('[data-intro-go]').dispatchEvent(new w.MouseEvent('click',{bubbles:true})); await sleep(5);
+  w.UP.names=['A','B','C','D','E'];w.UP.jset('up:names',w.UP.names);await go(w,'');await go(w,'penyusup');
+  console.log('Setup:',/Pemainnya siapa aja/.test(txt(w)+w.document.body.textContent));
+  click(w,'wcp'); click(w,'cd1'); click(w,'cds','60'); // sel via data-s
+  click(w,'start'); n=0; let seatsOk=false;
+  const drag=()=>{const cv=w.document.querySelector('[data-cover]');const ev=(t,y)=>{const e=new w.MouseEvent(t,{bubbles:true});Object.defineProperty(e,'clientY',{value:y});cv.dispatchEvent(e)};ev('pointerdown',500);ev('pointermove',100);ev('pointerup',100)};
+  while(!has(w,'again')&&n++<300){
+    if(w.document.querySelector('[data-cover]')){const b=w.document.querySelector('[data-a="nextrv"]');if(!b.hidden)throw new Error('tombol muncul sebelum kartu ditarik');drag();if(b.hidden)throw new Error('tombol tidak muncul setelah ditarik');click(w,'nextrv')}
+    else if(has(w,'startround')){const seats=[...w.document.querySelectorAll('.seat .sn')].map(x=>+x.textContent);seatsOk=seats.every((v,i)=>v===i+1);click(w,'startround')}
+    else if(has(w,'clued'))click(w,'clued');
+    else if(has(w,'pick')){const t=[...w.document.querySelectorAll('[data-a="pick"]')];if(n%7===0){click(w,'skip')}else{t[0].click();click(w,'elim')}}
     else if(has(w,'cont'))click(w,'cont'); else if(has(w,'gno'))click(w,'gno'); else throw new Error('buntu: '+txt(w));
     await sleep(2);
   }
-  console.log('Penyusup selesai:',txt(w));
-  // tie test
-  click(w,'again'); click(w,'start'); for(let i=0;i<5;i++){click(w,'show');click(w,'next')} click(w,'tovote');
-  const vps=[...w.document.querySelectorAll('[data-a="vp"]')]; vps[0].click(); vps[1].click(); click(w,'elim'); console.log('Seri ditolak:',/Seri/.test(w.document.body.textContent), has(w,'elim'));
+  console.log('Kursi bernomor 1..n:',seatsOk,'| Penyusup selesai:',txt(w),'| ada poin:',!!w.document.querySelector('.score .pt'));
+  const tot1=w.document.querySelectorAll('.score .s b').length;
+  click(w,'again'); console.log('Lanjut main langsung ke bagi kata:',!!w.document.querySelector('[data-cover]'));
+  // hitung mundur habis -> giliran otomatis lanjut
+  for(let i=0;i<5;i++){drag();click(w,'nextrv')} click(w,'startround'); const t0=txt(w);w.__bump(61000);await sleep(400);console.log('Timer habis -> pemain berikutnya:',txt(w)!==t0);
+  // batas peran: 3 pemain tidak boleh Mr. White / penyusup > 1
+  w.UP.names=['A','B','C'];w.UP.jset('up:names',w.UP.names);await go(w,'');await go(w,'penyusup');
+  console.log('Batas peran 3 pemain:',!w.document.querySelector('[data-a="ucp"]:not([disabled])'),!w.document.querySelector('[data-a="wcp"]:not([disabled])'));
+  // 30 pemain, penyusup maks 3
+  w.UP.names=Array.from({length:30},(_,i)=>'P'+(i+1));w.UP.jset('up:names',w.UP.names);await go(w,'');await go(w,'penyusup');
+  click(w,'ucp');click(w,'ucp');click(w,'ucp');console.log('Penyusup maks 3:',!w.document.querySelector('[data-a="ucp"]:not([disabled])'),'| tambah pemain nonaktif di 30:',!w.document.querySelector('[data-a="padd"]:not([disabled])'));
+  w.UP.names=['A','B','C','D'];w.UP.jset('up:names',w.UP.names);
+  // game lain juga punya layar keterangan
+  w.location.hash='#/g/tabu'; await sleep(30); console.log('Keterangan game lain:',!!w.document.querySelector('[data-intro-go]'));
 
   // Tebak Kepala
   await go(w,'tebak-kepala'); click(w,'cat','makanan'); click(w,'dur','30'); click(w,'padd'); click(w,'start'); click(w,'go');

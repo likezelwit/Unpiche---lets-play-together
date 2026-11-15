@@ -14,6 +14,11 @@
   /* Kata/konten disimpan sebagai "Indonesia|English". */
   UP.w = s => { const [a, b] = String(s).split('|'); return UP.lang === 'en' ? (b || a) : UP.lang === 'both' && b ? a + ' · ' + b : a; };
   UP.esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /* Judul bergaya stiker: kata pertama putih, sisanya berwarna. Satu kata = berwarna saja. */
+  UP.title = (name, cls) => {
+    const [a, ...rest] = UP.esc(name).split(' ');
+    return '<span class="tt ' + (cls || '') + '">' + (rest.length ? '<span class="t1">' + a + '</span><span class="t2">' + rest.join(' ') + '</span>' : '<span class="t2">' + a + '</span>') + '</span>';
+  };
   UP.rand = (a, b) => a + Math.random() * (b - a);
   UP.shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   UP.pick = a => a[Math.floor(Math.random() * a.length)];
@@ -80,7 +85,19 @@
 
   /* Router sederhana berbasis hash: #/ (beranda) dan #/g/<id> (game). */
   const $app = () => document.getElementById('app');
-  function mountGame(g) {
+  /* Layar keterangan: tampil saat game dibuka. g.intro = {pills, roles:[{ic,tone,name,text}], notesTitle, notes}; tanpa intro dipakai g.how. */
+  const TONE = { blue: 'var(--blue)', pink: 'var(--pink)', white: '#fff' };
+  function introHTML(g) {
+    const it = g.intro || {}, esc = UP.esc;
+    const pills = (it.pills || ['👥 ' + g.players + ' pemain']).map(x => '<span class="pill">' + x + '</span>').join('');
+    const roles = (it.roles || []).map(r => '<div class="rcard" style="--rc:' + (TONE[r.tone] || TONE.blue) + '"><span class="ri" aria-hidden="true">' + r.ic + '</span><div><h3>' + esc(r.name) + '</h3><p>' + r.text + '</p></div></div>').join('');
+    const how = it.roles ? '' : '<div class="card"><h3>Cara bermain</h3><ol class="ol">' + g.how.map(h => '<li>' + h + '</li>').join('') + '</ol></div>';
+    const notes = it.notes ? '<div class="card"><h3>' + esc(it.notesTitle || 'Catatan') + '</h3><ul class="ul">' + it.notes.map(n => '<li>' + n + '</li>').join('') + '</ul></div>' : '';
+    return '<section class="scr intro"><div class="ihead" data-gc="' + g.id + '"><span class="ic" aria-hidden="true">' + g.emoji + '</span><div>' + UP.title(g.name) + '<p>' + esc(g.tagline) + '</p></div></div>' +
+      '<div class="pills">' + pills + '</div>' + roles + how + notes +
+      '<div class="vfoot"><button class="btn big" data-intro-go>Mulai</button></div></section>';
+  }
+  function mountGame(g, skipIntro) {
     const app = $app();
     app.innerHTML = '<header class="bar"><button class="ib" data-nav="home" aria-label="Kembali ke beranda">‹</button><div class="t">' + UP.esc(g.name) +
       '</div><button class="ib" data-help aria-label="Cara bermain">?</button><button class="ib" data-reset aria-label="Mulai ulang game ini">⟲</button></header><main class="gm" id="gm"></main>';
@@ -110,8 +127,13 @@
     };
     app.querySelector('[data-nav="home"]').onclick = () => { location.hash = '#/'; };
     app.querySelector('[data-help]').onclick = () => UP.modal('<h2>' + UP.esc(g.name) + '</h2><ol class="ol">' + g.how.map(h => '<li>' + h + '</li>').join('') + '</ol>');
-    app.querySelector('[data-reset]').onclick = () => UP.confirm('Mulai ulang?', 'Progres permainan ini akan dihapus. Game lain tidak terpengaruh.', 'Ya, mulai ulang', () => { runCleanup(); api.clear(); mountGame(g); });
-    g.mount(root, api);
+    app.querySelector('[data-reset]').onclick = () => UP.confirm('Mulai ulang?', 'Progres permainan ini akan dihapus. Game lain tidak terpengaruh.', 'Ya, mulai ulang', () => { runCleanup(); api.clear(); mountGame(g, true); });
+    /* Game yang sedang berjalan langsung dilanjutkan; selain itu tampilkan keterangan dulu. */
+    const saved = api.load(), resume = saved && saved.ph && saved.ph !== 'setup';
+    if (skipIntro || resume) return g.mount(root, api);
+    const base = root.onclick;
+    root.innerHTML = introHTML(g); UP.top();
+    root.onclick = e => { if (e.target.closest('[data-intro-go]')) { root.onclick = base; g.mount(root, api); } };
   }
   let enterTimer;
   UP.route = () => {
