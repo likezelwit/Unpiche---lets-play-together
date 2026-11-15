@@ -38,7 +38,7 @@
 
       function setup() {
         S.ph = 'setup';
-        api.view('<div class="row"><h2>Pilih kategori</h2><span class="pill pk">' + S.sel.length + ' dipilih</span></div><div class="cats">' + CATS.map(c => '<button class="cat ' + (S.sel.includes(c.id) ? 'on' : '') + '" data-a="cat" data-i="' + c.id + '" aria-pressed="' + S.sel.includes(c.id) + '"><span class="ce" aria-hidden="true">' + c.e + '</span><span class="cn">' + esc(UP.w(c.n)) + '</span><span class="ck">' + c.w.split(';').length + ' kata</span><i class="tick" aria-hidden="true"></i></button>').join('') + '</div>' +
+        api.view('<h2>Pilih kategori</h2><div class="chips">' + CATS.map(c => '<button class="chip ' + (S.sel.includes(c.id) ? 'on' : '') + '" data-a="cat" data-i="' + c.id + '">' + c.e + ' ' + esc(UP.w(c.n)) + '</button>').join('') + '</div>' +
           '<h3>Waktu per giliran</h3><div class="seg">' + [30, 60, 90].map(d => '<button class="' + (S.dur === d ? 'on' : '') + '" data-a="dur" data-i="' + d + '">' + d + ' detik</button>').join('') + '</div>' +
           '<div class="row"><span>Mode miring HP<br><small class="mute">Eksperimental, perlu sensor gerak</small></span><button class="sw ' + (S.tilt ? 'on' : '') + '" data-a="tilt" aria-label="Mode miring"></button></div>' +
           '<h3>Pemain</h3>' + UP.playersHTML(2, 12) + '<button class="btn big" data-a="start">Mulai main</button>', true);
@@ -50,7 +50,7 @@
       }
       function ready() {
         S.ph = 'ready'; save();
-        api.view('<div class="center"><span class="av big c' + (S.turn % 8) + '">' + (S.turn + 1) + '</span><h2>Giliran ' + esc(S.p[S.turn]) + '</h2><p class="mute">Pegang HP di dahi, layar menghadap teman. Tekan siap, hitung mundur dimulai.</p></div><div class="score">' +
+        api.view('<div class="center"><span class="av big c' + (S.turn % 6) + '">' + (S.turn + 1) + '</span><h2>Giliran ' + esc(S.p[S.turn]) + '</h2><p class="mute">Pegang HP di dahi, layar menghadap teman. Tekan siap, hitung mundur dimulai.</p></div><div class="score">' +
           S.p.map((n, i) => '<div class="s ' + (i === S.turn ? 'first' : '') + '">' + esc(n) + '<b>' + S.sc[i] + '</b></div>').join('') + '</div><button class="btn big" data-a="go">Siap!</button>');
       }
       function count() {
@@ -86,7 +86,7 @@
       }
       function finishRound() {
         if (S.ph !== 'play') return; if (tl) tl.stop();
-        UP.vibrate([200, 80, 200]);
+        UP.beep(200, .5, .2, 'square'); UP.vibrate([200, 80, 200]);
         S.sc[S.turn] += R.ok.length; S.last = { ok: R.ok, sk: R.sk }; S.ph = 'result'; save(); result();
       }
       function result() {
@@ -99,7 +99,7 @@
         S.ph = 'final'; save();
         const order = S.p.map((n, i) => ({ n, s: S.sc[i], i })).sort((a, b) => b.s - a.s), top = order[0].s;
         api.view('<div class="center"><h2>' + order.filter(o => o.s === top).map(o => esc(o.n)).join(' & ') + ' menang! 🏆</h2></div><div class="score">' +
-          order.map(o => '<div class="s ' + (o.s === top ? 'first' : '') + '"><span class="av c' + (o.i % 8) + '">' + (o.i + 1) + '</span>' + esc(o.n) + '<b>' + o.s + '</b></div>').join('') + '</div><button class="btn big" data-a="again">Main lagi</button><button class="btn ghost" data-a="home">Ke beranda</button>');
+          order.map(o => '<div class="s ' + (o.s === top ? 'first' : '') + '"><span class="av c' + (o.i % 6) + '">' + (o.i + 1) + '</span>' + esc(o.n) + '<b>' + o.s + '</b></div>').join('') + '</div><button class="btn big" data-a="again">Main lagi</button><button class="btn ghost" data-a="home">Ke beranda</button>');
       }
       api.on({
         ...api.pl(setup, 2, 12),
