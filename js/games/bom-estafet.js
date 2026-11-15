@@ -13,16 +13,6 @@
       'Pemain yang memegang HP harus menjawab tantangan di layar dengan lantang, lalu ketuk tombol dan oper HP ke pemain berikutnya.',
       'Jawaban tidak boleh sama dengan yang sudah disebut. Kalau ragu, dewan teman yang memutuskan.',
       'Siapa yang memegang HP saat bom meledak menerima hukuman dan satu poin ledakan. Yang paling sedikit meledak adalah pemenangnya.'],
-    intro: {
-      pills: ['👥 2–12 pemain', '💣 Waktu ledakan dirahasiakan'],
-      roles: [
-        { ic: '💣', tone: 'pink', name: 'Bom menyala', text: 'Bom punya waktu rahasia. Tidak ada yang tahu kapan meledak, jadi jangan menahan HP terlalu lama.' },
-        { ic: '🗣️', tone: 'blue', name: 'Jawab lantang', text: 'Pemain yang memegang HP menjawab tantangan di layar dengan keras, lalu ketuk tombol dan oper HP ke pemain berikutnya.' },
-        { ic: '🚫', tone: 'sun', name: 'Tidak boleh sama', text: 'Jawaban tidak boleh sama dengan yang sudah disebut. Kalau ragu, teman-teman yang memutuskan.' }
-      ],
-      notesTitle: 'Hukuman dan pemenang',
-      notes: ['Yang memegang HP saat bom meledak menerima hukuman dan 1 poin ledakan', 'Yang paling sedikit meledak adalah pemenangnya']
-    },
     mount(root, api) {
       const { esc } = UP;
       let S = api.load() || { ph: 'setup', packs: ['klasik', 'makanan', 'seru'], fuse: 'mid' };

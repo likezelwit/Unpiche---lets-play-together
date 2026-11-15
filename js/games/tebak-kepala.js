@@ -19,16 +19,6 @@
       'Teman-temanmu memberi petunjuk atau memperagakan kata di layar. Jangan sebut katanya!',
       'Ketuk <b>Benar</b> jika tebakanmu tepat atau <b>Lewati</b> untuk kata berikutnya. Mode miring: miringkan ke bawah = benar, ke atas = lewati.',
       'Setelah semua pemain mendapat giliran, skor tertinggi menang.'],
-    intro: {
-      pills: ['👥 2–12 pemain', '⏱️ 30, 60, atau 90 detik per giliran'],
-      roles: [
-        { ic: '📱', tone: 'blue', name: 'Pemain yang beraksi', text: 'Pegang HP di dahi dengan layar menghadap teman. Kamu tidak boleh melihat kata di layar, jadi tebak dari petunjuk teman.' },
-        { ic: '🗣️', tone: 'pink', name: 'Teman-teman', text: 'Beri petunjuk atau peragakan kata di layar. Dilarang menyebut katanya langsung!' },
-        { ic: '✅', tone: 'sun', name: 'Benar atau lewati', text: 'Ketuk <b>Benar</b> kalau tebakan tepat, atau <b>Lewati</b> untuk kata berikutnya. Ada mode miring: miring ke bawah = benar, ke atas = lewati.' }
-      ],
-      notesTitle: 'Cara menang',
-      notes: ['Pilih satu atau beberapa kategori kata di awal', 'Semua pemain mendapat giliran, skor tertinggi menang']
-    },
     mount(root, api) {
       const { esc } = UP;
       let S = api.load() || { ph: 'setup', sel: ['hewan'], dur: 60, tilt: false };

@@ -5,16 +5,6 @@
   UP.reg({
     id: 'tabu', name: 'Tabu', tagline: 'Jelaskan kata tanpa menyebut kata terlarang.', emoji: '🚫', cat: 'tebak', players: '4–12',
     how: ['Bagi pemain jadi dua tim. Tiap giliran, satu orang dari tim yang main menjadi pemberi petunjuk, dan HP hanya boleh dilihat olehnya.', 'Jelaskan kata utama tanpa menyebut kata itu atau kata-kata terlarang di bawahnya.', '<b>Benar</b> +1 poin, <b>Lewati</b> tanpa poin, <b>Terlarang</b> −1 poin jika pemberi petunjuk keceplosan. Tim lawan mengawasi.', 'Setelah semua ronde selesai, tim dengan poin terbanyak menang.'],
-    intro: {
-      pills: ['👥 4–12 pemain', '🛡️ 2 tim, tim lawan mengawasi'],
-      roles: [
-        { ic: '👥', tone: 'blue', name: 'Dua tim', text: 'Bagi pemain jadi dua tim. Tiap giliran, satu orang dari tim yang main menjadi pemberi petunjuk. Hanya dia yang boleh melihat HP.' },
-        { ic: '🗣️', tone: 'pink', name: 'Pemberi petunjuk', text: 'Jelaskan kata utama tanpa menyebut kata itu atau kata-kata terlarang di bawahnya.' },
-        { ic: '🚫', tone: 'sun', name: 'Tim lawan mengawasi', text: 'Kalau pemberi petunjuk keceplosan, tim lawan menekan <b>Terlarang</b>.' }
-      ],
-      notesTitle: 'Poin',
-      notes: ['Benar +1 poin', 'Lewati tanpa poin', 'Terlarang −1 poin', 'Setelah semua ronde selesai, tim dengan poin terbanyak menang']
-    },
     mount(root, api) {
       const { esc } = UP;
       let S = api.load() || { ph: 'setup', rounds: 3, dur: 60, t: ['Tim Biru', 'Tim Pink'] };
