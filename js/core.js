@@ -86,7 +86,7 @@
   /* Router sederhana berbasis hash: #/ (beranda) dan #/g/<id> (game). */
   const $app = () => document.getElementById('app');
   /* Layar keterangan: tampil saat game dibuka. g.intro = {pills, roles:[{ic,tone,name,text}], notesTitle, notes}; tanpa intro dipakai g.how. */
-  const TONE = { blue: 'var(--blue)', pink: 'var(--pink)', white: '#fff' };
+  const TONE = { blue: 'var(--blue)', pink: 'var(--pink)', white: '#fff', sun: 'var(--sun)', ok: 'var(--ok)' };
   function introHTML(g) {
     const it = g.intro || {}, esc = UP.esc;
     const pills = (it.pills || ['👥 ' + g.players + ' pemain']).map(x => '<span class="pill">' + x + '</span>').join('');

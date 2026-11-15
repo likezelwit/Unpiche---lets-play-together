@@ -44,12 +44,14 @@ w.UP.setLang('both'); console.log('Dua bahasa ->',w.UP.w('Bakso|Meatballs'));
   click(w,'again'); console.log('Lanjut main langsung ke bagi kata:',!!w.document.querySelector('[data-cover]'));
   // hitung mundur habis -> giliran otomatis lanjut
   for(let i=0;i<5;i++){drag();click(w,'nextrv')} click(w,'startround'); const t0=txt(w);w.__bump(61000);await sleep(400);console.log('Timer habis -> pemain berikutnya:',txt(w)!==t0);
-  // batas peran: 3 pemain tidak boleh Mr. White / penyusup > 1
+  // jumlah peran bebas, warga minimal 2
   w.UP.names=['A','B','C'];w.UP.jset('up:names',w.UP.names);await go(w,'');await go(w,'penyusup');
-  console.log('Batas peran 3 pemain:',!w.document.querySelector('[data-a="ucp"]:not([disabled])'),!w.document.querySelector('[data-a="wcp"]:not([disabled])'));
-  // 30 pemain, penyusup maks 3
+  console.log('3 pemain: penyusup+MrWhite tidak melebihi 1:',!w.document.querySelector('[data-a="ucp"]:not([disabled])'),!w.document.querySelector('[data-a="wcp"]:not([disabled])'));
+  click(w,'ucm'); console.log('Penyusup boleh 0:',!w.document.querySelector('[data-a="ucm"]:not([disabled])'),'| Mulai nonaktif bila 0 & 0:',!!w.document.querySelector('[data-a="start"][disabled]'));
+  click(w,'wcp'); console.log('Mr. White saja (tanpa penyusup):',has(w,'start')); click(w,'start'); console.log('Mulai:',!!w.document.querySelector('[data-cover]'));
   w.UP.names=Array.from({length:30},(_,i)=>'P'+(i+1));w.UP.jset('up:names',w.UP.names);await go(w,'');await go(w,'penyusup');
-  click(w,'ucp');click(w,'ucp');click(w,'ucp');console.log('Penyusup maks 3:',!w.document.querySelector('[data-a="ucp"]:not([disabled])'),'| tambah pemain nonaktif di 30:',!w.document.querySelector('[data-a="padd"]:not([disabled])'));
+  for(let i=0;i<40;i++){const e=w.document.querySelector('[data-a="ucp"]:not([disabled])');if(!e)break;e.click()}
+  console.log('30 pemain, penyusup bisa sampai 28 (warga sisa 2):',/28/.test(w.document.querySelector('.stepper b').textContent+[...w.document.querySelectorAll('.stepper b')].map(x=>x.textContent).join(' ')),'| tambah pemain nonaktif di 30:',!w.document.querySelector('[data-a="padd"]:not([disabled])'));
   w.UP.names=['A','B','C','D'];w.UP.jset('up:names',w.UP.names);
   // game lain juga punya layar keterangan
   w.location.hash='#/g/tabu'; await sleep(30); console.log('Keterangan game lain:',!!w.document.querySelector('[data-intro-go]'));

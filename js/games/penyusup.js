@@ -16,7 +16,7 @@
     ['Aqua|Aqua', 'Le Minerale|Le Minerale'], ['WhatsApp|WhatsApp', 'Telegram|Telegram'], ['Burger|Burger', 'Hot Dog|Hot Dog'],
     ['Pesawat|Airplane', 'Helikopter|Helicopter'], ['Payung|Umbrella', 'Jas Hujan|Raincoat']
   ];
-  const MAXP = 30, MAXU = 3;
+  const MAXP = 30, MINC = 2; // maks pemain, minimal warga
   const CDS = [['10', '10 detik'], ['20', '20 detik'], ['30', '30 detik'], ['60', '1 menit'], ['180', '3 menit'], ['custom', 'Atur']];
 
   UP.reg({
@@ -27,7 +27,7 @@
       'Masuk ruang voting: ketuk kursi si tertuduh lalu eliminasi, atau pilih <b>Semua pilih skip</b>.',
       'Warga menang jika semua penyusup dan Mr. White tersingkir. Penyusup menang jika jumlahnya menyamai warga. Mr. White yang tersingkir boleh menebak kata warga.'],
     intro: {
-      pills: ['👥 Total pemain maksimal 30', '🕵️ Penyusup maksimal 3 orang'],
+      pills: ['👥 Total pemain maksimal 30', '🕵️ Penyusup & Mr. White bebas diatur', '🙂 Warga minimal 2'],
       roles: [
         { ic: '🙂', tone: 'blue', name: 'Warga biasa (Civilian)', text: 'Kamu mendapat satu kata, benda, atau makhluk rahasia. Berikan ciri-cirinya tanpa menyebut katanya langsung. Tugasmu: temukan <b>Penyusup</b> dan <b>Mr. White</b>.' },
         { ic: '🕵️', tone: 'pink', name: 'Penyusup (Spy)', text: 'Katamu hampir mirip dengan warga. Contoh: warga dapat <b>Coca Cola</b>, kamu dapat <b>Pepsi</b>. Tugasmu: jangan sampai tersingkir, dan kalahkan warga biasa serta Mr. White.' },
@@ -51,12 +51,12 @@
         const t = root.querySelector('[data-t]'), b = root.querySelector('[data-bar]');
         if (t) t.textContent = fmt(r); if (b) b.style.width = Math.max(0, r / (total * 10)) + '%';
       };
-      /* Batas peran: warga harus selalu lebih banyak dari penyusup + Mr. White. */
+      /* Penyusup dan Mr. White bebas (0 juga boleh), asal warga tetap minimal MINC. */
       function limits() {
-        const n = UP.names.length, half = Math.floor((n - 1) / 2);
-        S.wc = Math.max(0, Math.min(S.wc, MAXU, half - 1));
-        S.uc = Math.max(1, Math.min(S.uc, MAXU, half - S.wc));
-        return { n, half };
+        const n = UP.names.length, room = Math.max(0, n - MINC);
+        S.uc = Math.max(0, S.uc | 0); S.wc = Math.max(0, S.wc | 0);
+        if (S.uc + S.wc > room) { S.wc = Math.min(S.wc, room); S.uc = room - S.wc; }
+        return { n, room };
       }
 
       /* 1. PENGATURAN ---------------------------------------------------- */
@@ -64,19 +64,18 @@
         stopT(); S.ph = 'setup';
         while (UP.names.length < 3) UP.names.push('Pemain ' + (UP.names.length + 1));
         UP.jset('up:names', UP.names);
-        const { n, half } = limits(), civ = n - S.uc - S.wc;
-        const canU = S.uc < Math.min(MAXU, half - S.wc), canW = S.wc < Math.min(MAXU, half - S.uc);
+        const { n, room } = limits(), civ = n - S.uc - S.wc, canAdd = S.uc + S.wc < room, none = S.uc + S.wc === 0;
         const step = (label, sub, v, m, p, canMinus, canPlus) => '<div class="row"><span>' + label + '<br><small class="mute">' + sub + '</small></span><div class="stepper"><button data-a="' + m + '" ' + (canMinus ? '' : 'disabled') + ' aria-label="Kurangi ' + label + '">−</button><b>' + v + '</b><button data-a="' + p + '" ' + (canPlus ? '' : 'disabled') + ' aria-label="Tambah ' + label + '">+</button></div></div>';
         api.view('<h2>Pemainnya siapa aja?</h2>' + UP.playersHTML(3, MAXP) +
           '<div class="card col"><h3>Pembagian peran</h3>' +
-          '<div class="row"><span>Warga biasa<br><small class="mute">Otomatis, sisa pemain</small></span><b class="bign">' + civ + '</b></div>' +
-          step('Penyusup', 'Maksimal 3', S.uc, 'ucm', 'ucp', S.uc > 1, canU) +
-          step('Mr. White', 'Maksimal 3', S.wc, 'wcm', 'wcp', S.wc > 0, canW) + '</div>' +
+          '<div class="row"><span>Warga biasa<br><small class="mute">Otomatis, minimal 2</small></span><b class="bign">' + civ + '</b></div>' +
+          step('Penyusup', 'Bebas, 0 juga boleh', S.uc, 'ucm', 'ucp', S.uc > 0, canAdd) +
+          step('Mr. White', 'Bebas, 0 juga boleh', S.wc, 'wcm', 'wcp', S.wc > 0, canAdd) + '</div>' +
           '<div class="card col"><div class="row"><span>Hitung mundur<br><small class="mute">Saat memberi ciri-ciri dan voting</small></span></div>' +
           '<div class="seg" role="group" aria-label="Hitung mundur"><button data-a="cd0" class="' + (S.cd ? '' : 'on') + '">Tidak</button><button data-a="cd1" class="' + (S.cd ? 'on' : '') + '">Ya</button></div>' +
           (S.cd ? '<div class="chips">' + CDS.map(([k, l]) => '<button class="chip ' + (S.sel === k ? 'on' : '') + '" data-a="cds" data-s="' + k + '">' + l + '</button>').join('') + '</div>' : '') +
           (S.cd && S.sel === 'custom' ? '<div class="row"><input class="txt" type="number" inputmode="numeric" min="5" max="600" data-in="cdin" value="' + (S.csec || S.sec) + '" aria-label="Detik hitung mundur"><span>detik</span></div>' : '') +
-          '</div><button class="btn big" data-a="start">Mulai!</button>', true);
+          '</div>' + (none ? '<p class="mute dots">Pilih minimal 1 penyusup atau 1 Mr. White.</p>' : '') + '<button class="btn big" data-a="start" ' + (none ? 'disabled' : '') + '>Mulai!</button>', true);
       }
 
       /* 2. BAGI KATA: pemain diacak, kartu ditarik ke atas ---------------- */
@@ -87,7 +86,7 @@
         const pair = PAIRS[k].slice(); if (Math.random() < .5) pair.reverse(); return pair;
       }
       function start() {
-        stopT(); limits();
+        stopT(); limits(); if (S.uc + S.wc === 0) return UP.toast('Pilih minimal 1 penyusup atau Mr. White.');
         const names = UP.cleanNames().slice(0, MAXP), n = names.length;
         const roles = UP.shuffle([...Array(S.uc).fill('u'), ...Array(S.wc).fill('w'), ...Array(n - S.uc - S.wc).fill('c')]);
         const pair = pickPair();
@@ -134,7 +133,7 @@
         S.ph = 'seat'; save();
         const al = aliveIdx(), u = al.filter(i => S.p[i].r === 'u').length, w = al.filter(i => S.p[i].r === 'w').length;
         api.view('<h2>Babak ' + S.round + '</h2><p class="mute">Kursi diacak lagi. Duduk sesuai nomor:</p>' +
-          '<div class="pills"><span class="pill">' + al.length + ' pemain tersisa</span><span class="pill pk">' + u + ' penyusup</span>' + (S.wc ? '<span class="pill">' + w + ' Mr. White</span>' : '') + '</div>' +
+          '<div class="pills"><span class="pill">' + al.length + ' pemain tersisa</span>' + (S.uc ? '<span class="pill pk">' + u + ' penyusup</span>' : '') + (S.wc ? '<span class="pill">' + w + ' Mr. White</span>' : '') + '</div>' +
           '<div class="seats">' + S.order.map((i, k) => '<div class="seat"><span class="sn ' + avc(i) + '">' + (k + 1) + '</span><span class="nm">' + esc(S.p[i].n) + '</span></div>').join('') + '</div>' +
           '<div class="card first-up"><p class="mute">Putaran pertama dimulai dari</p><h2>' + esc(S.p[S.order[0]].n) + ' !</h2></div>' +
           '<button class="btn big" data-a="startround">Mulai putaran</button>');
@@ -211,7 +210,7 @@
 
       api.on({
         ...api.pl(setup, 3, MAXP),
-        ucm() { S.uc = Math.max(1, S.uc - 1); setup(); }, ucp() { S.uc++; setup(); },
+        ucm() { S.uc = Math.max(0, S.uc - 1); setup(); }, ucp() { S.uc++; setup(); },
         wcm() { S.wc = Math.max(0, S.wc - 1); setup(); }, wcp() { S.wc++; setup(); },
         cd0() { S.cd = false; setup(); }, cd1() { S.cd = true; setup(); },
         cds(el) { S.sel = el.dataset.s; S.sec = S.sel === 'custom' ? (S.csec || 45) : +S.sel; setup(); },

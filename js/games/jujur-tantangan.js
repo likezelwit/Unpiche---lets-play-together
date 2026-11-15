@@ -15,6 +15,16 @@
   UP.reg({
     id: 'jujur-tantangan', name: 'Jujur atau Tantangan', tagline: 'Pilih jujur atau berani, tanpa mundur.', emoji: '🎭', cat: 'ngobrol', players: '2–12',
     how: ['Pilih tingkat keseruan: Santai, Seru, atau Berani.', 'Pemain yang mendapat giliran memilih <b>Jujur</b> atau <b>Tantangan</b>.', 'Baca kartunya keras-keras, lalu jawab atau lakukan tantangannya.', 'Kalau menyerah, pemain menjalankan hukuman lewati. Semua konten bersifat aman untuk umum, tetap saling menghormati.'],
+    intro: {
+      pills: ['👥 2–12 pemain', '🎚️ Santai, Seru, atau Berani'],
+      roles: [
+        { ic: '🎭', tone: 'blue', name: 'Pilih Jujur atau Tantangan', text: 'Pemain yang mendapat giliran memilih salah satu. Tidak boleh mundur setelah memilih!' },
+        { ic: '📖', tone: 'pink', name: 'Baca dan lakukan', text: 'Baca kartunya keras-keras, lalu jawab pertanyaan jujur atau lakukan tantangannya.' },
+        { ic: '🏳️', tone: 'sun', name: 'Menyerah', text: 'Kalau menyerah, pemain menjalankan hukuman lewati.' }
+      ],
+      notesTitle: 'Catatan',
+      notes: ['Semua konten aman untuk umum', 'Tetap saling menghormati dan boleh berhenti kapan saja']
+    },
     mount(root, api) {
       const { esc } = UP;
       let S = api.load() || { ph: 'setup', lv: 0 };

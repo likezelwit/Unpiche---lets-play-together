@@ -4,6 +4,16 @@
   UP.reg({
     id: 'sebut-tiga', name: 'Sebut 3', tagline: 'Tiga jawaban, sepuluh detik. Berani?', emoji: '🔟', cat: 'tebak', players: '2–12',
     how: ['Setiap giliran, pemain mendapat kartu tantangan, misalnya "Sebutkan 3 buah berwarna kuning".', 'Tekan mulai, lalu sebutkan tiga jawaban sebelum waktu habis.', 'Teman-teman menilai jujur: ketuk <b>Berhasil</b> (+1 poin) atau <b>Gagal</b>.', 'Setelah semua pemain mendapat giliran, jika ada yang mencapai target poin, game selesai.'],
+    intro: {
+      pills: ['👥 2–12 pemain', '⏱️ 3 jawaban dalam 10 detik'],
+      roles: [
+        { ic: '🃏', tone: 'blue', name: 'Kartu tantangan', text: 'Tiap giliran kamu mendapat satu kartu, misalnya \"Sebutkan 3 buah berwarna kuning\".' },
+        { ic: '🔟', tone: 'pink', name: 'Sebut tiga jawaban', text: 'Tekan mulai, lalu sebutkan tiga jawaban sebelum waktu habis.' },
+        { ic: '⚖️', tone: 'sun', name: 'Teman-teman menilai', text: 'Ketuk <b>Berhasil</b> (+1 poin) atau <b>Gagal</b> dengan jujur.' }
+      ],
+      notesTitle: 'Cara menang',
+      notes: ['Pilih target poin di awal: 3, 5, atau 7', 'Setelah semua pemain mendapat giliran, game selesai jika ada yang mencapai target']
+    },
     mount(root, api) {
       const { esc } = UP;
       let S = api.load() || { ph: 'setup', target: 5, time: 10 };
