@@ -1,0 +1,8 @@
+{
+  "name": "unpichie",
+  "version": "1.0.0",
+  "private": true,
+  "description": "UnpicHe: kumpulan party game Indonesia, satu HP banyak permainan.",
+  "scripts": { "dev": "npx serve .", "test": "node tests/smoke.js" },
+  "devDependencies": { "jsdom": "^24.0.0" }
+}
