@@ -1,43 +1,55 @@
+
 /* ==========================================================================
-   UnpicHe — Party Game Indonesia
-   Tema gelap bergaya arcade: latar hitam, kartu warna-warni, judul tebal.
-   Semua warna, ukuran, dan jarak ada di :root.
+   UnpicHe — Party Game Indonesia (v2)
+   Tema: hitam sebagai base, aksen tujuh warna (kuning, ungu, biru muda,
+   biru tua, merah, hijau, oranye) yang dipakai selektif per game — bukan
+   warna-warni pelangi. Tombol selalu terang agar ramai dimainkan bersama.
    Daftar isi:
    1. Design tokens   2. Warna per game   3. Reset & base   4. App shell
    5. Header          6. Transisi halaman  7. Tombol   8. Form & kontrol
    9. Kartu & stage   10. Komponen game    11. Beranda  12. Modal & toast
-   13. Responsive     14. Aksesibilitas
+   13. Kategori (kartu)   14. Responsive   15. Aksesibilitas
    ========================================================================== */
 
 /* 1. DESIGN TOKENS ------------------------------------------------------- */
 :root {
-  /* Warna merek (nama lama dipertahankan karena dipakai inline oleh game) */
-  --blue: #3d6bff;
-  --blue-d: #2547d1;
-  --blue-l: #9db4ff;                    /* biru untuk teks di latar gelap */
-  --blue-50: rgba(255, 255, 255, .09);  /* tint netral untuk tombol/chip */
-  --blue-100: rgba(255, 255, 255, .17);
-  --pink: #ff3d8b;
-  --pink-d: #cf2a70;
-  --pink-l: #ff86b5;
-  --pink-50: rgba(255, 61, 139, .2);
-  --sun: #ffd400;
-  --sun-d: #d9a900;
-  --sun-50: rgba(255, 212, 0, .16);
-  --mint-50: rgba(18, 161, 80, .22);
-  --ok: #14b85a;
-  --ok-d: #0b7a3b;
-  --bad: #ef4a50;
-  --bad-d: #b02a2f;
+  /* Palet aksen tujuh warna (per permintaan). Tiap game memakai satu warna dominan. */
+  --yellow:  #ffd400;  --yellow-d: #c79c00;   --yellow-50: rgba(255, 212, 0, .18);
+  --purple:  #a63cff;  --purple-d: #6f1ed8;   --purple-50: rgba(166, 60, 255, .22);
+  --lblue:   #4dc3ff;  --lblue-d:  #1d8fd6;   --lblue-50:  rgba(77, 195, 255, .22);
+  --blue:    #3d6bff;  --blue-d:   #2547d1;   --blue-50:   rgba(61, 107, 255, .22);
+  --blue-l:  #9db4ff;
+  --red:     #ff3d5c;  --red-d:    #c81f3d;   --red-50:    rgba(255, 61, 92, .22);
+  --green:   #14c85a;  --green-d:  #0b8f3b;   --green-50:  rgba(20, 200, 90, .22);
+  --orange:  #ff8a3d;  --orange-d: #d9651f;   --orange-50: rgba(255, 138, 61, .22);
 
-  /* Netral (gelap) */
+  /* Alias lama (dipakai inline game lama) — tetap ada supaya tidak pecah. */
+  --pink:   var(--red);
+  --pink-d: var(--red-d);
+  --pink-l: #ff8aa3;
+  --pink-50: var(--red-50);
+  --sun:    var(--yellow);
+  --sun-d:  var(--yellow-d);
+  --sun-50: var(--yellow-50);
+  --ok:     var(--green);
+  --ok-d:   var(--green-d);
+  --bad:    var(--red);
+  --bad-d:  var(--red-d);
+  --mint-50: var(--green-50);
+
+  /* Netral (hitam sebagai base) */
   --ink: #ffffff;
-  --mute: #a9acc7;
-  --line: #2b2b38;
-  --surface: #07070b;     /* latar aplikasi */
-  --card: #17171f;        /* latar kartu */
-  --card-2: #22222d;      /* kartu terangkat / kontrol */
-  --scrim: rgba(0, 0, 0, .65);
+  --mute: #b4b8d0;
+  --line: #2a2a36;
+  --surface: #07070b;     /* latar aplikasi utama */
+  --surface-2: #0d0d14;   /* latar di belakang #app (layar besar) */
+  --card: #16161e;        /* latar kartu */
+  --card-2: #1f1f2a;      /* kartu terangkat / kontrol */
+  --scrim: rgba(0, 0, 0, .7);
+
+  /* Warna dominan game saat ini (default biru). Dioverride tiap game. */
+  --g1: var(--blue);  --g2: var(--blue-d);  --hi: var(--yellow);
+  --accent: var(--blue);  --accent-d: var(--blue-d);  --accent-50: var(--blue-50);
 
   /* Tipografi */
   --font: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -51,25 +63,16 @@
   --fs-hero: clamp(2rem, 10vw, 3.3rem);
 
   /* Jarak (kelipatan 4px) */
-  --sp-1: 4px;
-  --sp-2: 8px;
-  --sp-3: 12px;
-  --sp-4: 16px;
-  --sp-5: 20px;
-  --sp-6: 28px;
-  --sp-7: 36px;
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px;  --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 28px; --sp-7: 36px;
 
   /* Sudut melengkung */
-  --r-sm: 12px;
-  --r-md: 16px;
-  --r-lg: 22px;
-  --r-xl: 28px;
-  --r-pill: 999px;
+  --r-sm: 12px;  --r-md: 16px;  --r-lg: 22px;  --r-xl: 28px;  --r-pill: 999px;
 
   /* Bayangan */
-  --sh-sm: 0 2px 8px rgba(0, 0, 0, .4);
-  --sh-md: 0 8px 24px rgba(0, 0, 0, .45);
-  --sh-lg: 0 18px 48px rgba(0, 0, 0, .65);
+  --sh-sm: 0 2px 8px rgba(0, 0, 0, .45);
+  --sh-md: 0 8px 24px rgba(0, 0, 0, .5);
+  --sh-lg: 0 18px 48px rgba(0, 0, 0, .7);
 
   /* Gerak */
   --ease: cubic-bezier(.22, 1, .36, 1);
@@ -85,15 +88,36 @@
 }
 
 /* 2. WARNA PER GAME ------------------------------------------------------
-   --g1/--g2: gradasi kartu, --hi: warna kata ke-2 judul, --ink-g: teks pada tombol.
-   Tambah game baru? Cukup tambah satu baris di sini (opsional). */
-[data-game], [data-gc] { --g1: #3d6bff; --g2: #1a35c4; --hi: #ffd400; }
-[data-game="penyusup"], [data-gc="penyusup"]        { --g1: #ff1f3d; --g2: #a80f26; --hi: #ffd400; }
-[data-game="tebak-kepala"], [data-gc="tebak-kepala"]    { --g1: #a63cff; --g2: #5e14b8; --hi: #ffe600; }
-[data-game="bom-estafet"], [data-gc="bom-estafet"]     { --g1: #ff8a00; --g2: #d9480f; --hi: #fff000; }
-[data-game="sebut-tiga"], [data-gc="sebut-tiga"]      { --g1: #00c8dc; --g2: #007f9c; --hi: #ffee00; }
-[data-game="jujur-tantangan"], [data-gc="jujur-tantangan"] { --g1: #62e600; --g2: #1f9d1f; --hi: #ff1744; }
-[data-game="tabu"], [data-gc="tabu"]            { --g1: #ffe500; --g2: #ffae00; --hi: #0b6bff; }
+   --g1/--g2: gradasi kartu, --hi: warna kata ke-2 judul, --accent/-d/-50: aksen UI.
+   Tiap game memakai SATU warna dominan agar tidak menjadi pelangi. */
+[data-game], [data-gc] {
+  --g1: var(--blue);  --g2: var(--blue-d);  --hi: var(--yellow);
+  --accent: var(--blue);  --accent-d: var(--blue-d);  --accent-50: var(--blue-50);
+}
+[data-game="penyusup"], [data-gc="penyusup"] {
+  --g1: var(--red);    --g2: var(--red-d);    --hi: var(--yellow);
+  --accent: var(--red);    --accent-d: var(--red-d);    --accent-50: var(--red-50);
+}
+[data-game="tebak-kepala"], [data-gc="tebak-kepala"] {
+  --g1: var(--purple); --g2: var(--purple-d); --hi: var(--yellow);
+  --accent: var(--purple); --accent-d: var(--purple-d); --accent-50: var(--purple-50);
+}
+[data-game="bom-estafet"], [data-gc="bom-estafet"] {
+  --g1: var(--orange); --g2: var(--orange-d); --hi: var(--yellow);
+  --accent: var(--orange); --accent-d: var(--orange-d); --accent-50: var(--orange-50);
+}
+[data-game="sebut-tiga"], [data-gc="sebut-tiga"] {
+  --g1: var(--lblue);  --g2: var(--lblue-d);  --hi: var(--yellow);
+  --accent: var(--lblue);  --accent-d: var(--lblue-d);  --accent-50: var(--lblue-50);
+}
+[data-game="jujur-tantangan"], [data-gc="jujur-tantangan"] {
+  --g1: var(--green);  --g2: var(--green-d);  --hi: var(--red);
+  --accent: var(--green);  --accent-d: var(--green-d);  --accent-50: var(--green-50);
+}
+[data-game="tabu"], [data-gc="tabu"] {
+  --g1: var(--yellow); --g2: var(--orange-d); --hi: var(--blue);
+  --accent: var(--yellow); --accent-d: var(--yellow-d); --accent-50: var(--yellow-50);
+}
 
 [hidden] { display: none !important; }
 
@@ -109,6 +133,21 @@ body {
   background: var(--surface);
   overscroll-behavior-y: none;
   -webkit-font-smoothing: antialiased;
+}
+/* Latar belakang: hitam + sapuan warna halus mengikuti game saat ini.
+   Hanya satu warna dominan pada satu waktu — bukan pelangi. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(640px 520px at 50% -8%, var(--accent-50), transparent 70%),
+    radial-gradient(520px 460px at 110% 90%, var(--accent-50), transparent 72%),
+    radial-gradient(420px 360px at -10% 80%, rgba(255, 255, 255, .04), transparent 70%),
+    var(--surface);
+  transition: background 1.2s ease;
 }
 h1, h2, h3, p { margin: 0; }
 h2 { font-size: var(--fs-xl); font-weight: 900; line-height: 1.15; }
@@ -128,9 +167,9 @@ noscript { display: block; padding: var(--sp-5); text-align: center; }
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  background: var(--surface);
+  background: transparent;
   overflow-x: hidden;
-  overflow-x: clip; /* clip tidak membuat scroll-container, jadi header/footer sticky tetap bekerja di HP */
+  overflow-x: clip;
 }
 .gm { flex: 1; display: flex; flex-direction: column; }
 .scr {
@@ -152,9 +191,10 @@ noscript { display: block; padding: var(--sp-5); text-align: center; }
   align-items: center;
   gap: var(--sp-2);
   padding: calc(var(--sp-3) + var(--safe-t)) var(--sp-4) var(--sp-3);
-  background: rgba(7, 7, 11, .78);
+  background: linear-gradient(180deg, rgba(7, 7, 11, .92), rgba(7, 7, 11, .66));
   -webkit-backdrop-filter: saturate(1.4) blur(14px);
   backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 2px solid var(--accent-50);
 }
 .bar .t {
   flex: 1;
@@ -168,8 +208,9 @@ noscript { display: block; padding: var(--sp-5); text-align: center; }
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  color: var(--accent);
 }
-.bar-home { justify-content: space-between; }
+.bar-home { justify-content: space-between; border-bottom: 0; }
 .ib {
   min-width: var(--tap);
   height: var(--tap);
@@ -177,7 +218,7 @@ noscript { display: block; padding: var(--sp-5); text-align: center; }
   display: grid;
   place-items: center;
   border-radius: var(--r-md);
-  background: var(--card-2);
+  background: rgba(255, 255, 255, .14);
   color: #fff;
   font-weight: 900;
   font-size: var(--fs-lg);
@@ -207,7 +248,6 @@ noscript { display: block; padding: var(--sp-5); text-align: center; }
 }
 
 /* 6. TRANSISI HALAMAN ---------------------------------------------------- */
-/* Kelas .enter-fwd / .enter-back dipasang sebentar oleh UP.route (core.js). */
 #app.enter-fwd > .gm { animation: slide-in-right var(--t-page) var(--ease) both; }
 #app.enter-back > .home { animation: slide-in-left var(--t-page) var(--ease) both; }
 #app.enter-fwd > .bar, #app.enter-back > .bar { animation: fade-in var(--t-page) ease both; }
@@ -223,6 +263,7 @@ noscript { display: block; padding: var(--sp-5); text-align: center; }
 @keyframes pop-in { from { opacity: 0; transform: translateY(16px) scale(.94); } to { opacity: 1; transform: none; } }
 
 /* 7. TOMBOL -------------------------------------------------------------- */
+/* Semua tombol TERANG — tidak ada tombol gelap. Warna mengikuti aksen game. */
 .btn {
   display: flex;
   align-items: center;
@@ -232,25 +273,44 @@ noscript { display: block; padding: var(--sp-5); text-align: center; }
   min-height: 56px;
   padding: var(--sp-3) 22px;
   border-radius: var(--r-lg);
-  background: var(--blue);
+  background: linear-gradient(180deg, var(--accent), var(--accent-d));
   color: #fff;
   font-weight: 900;
   font-size: var(--fs-md);
   text-align: center;
-  box-shadow: 0 5px 0 var(--blue-d), 0 10px 20px rgba(0, 0, 0, .35);
+  box-shadow: 0 5px 0 var(--accent-d), 0 10px 22px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .25);
   transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast), filter var(--t-base);
 }
-.btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--blue-d), 0 3px 8px rgba(0, 0, 0, .35); }
-.btn.pink { background: var(--pink); box-shadow: 0 5px 0 var(--pink-d), 0 10px 20px rgba(0, 0, 0, .35); }
-.btn.pink:active { box-shadow: 0 1px 0 var(--pink-d), 0 3px 8px rgba(0, 0, 0, .35); }
-.btn.ok { background: var(--ok); box-shadow: 0 5px 0 var(--ok-d); }
-.btn.bad { background: var(--bad); box-shadow: 0 5px 0 var(--bad-d); }
-.btn.ok:active { box-shadow: 0 1px 0 var(--ok-d); }
-.btn.bad:active { box-shadow: 0 1px 0 var(--bad-d); }
-.btn.ghost { background: var(--card-2); color: var(--blue-l); box-shadow: none; }
+.btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--accent-d), 0 3px 8px rgba(0, 0, 0, .4); }
+/* Press feedback saat jeda 0.5 detik (lihat core.js dispatchClick). */
+.btn.press, .btn:active.press {
+  transform: translateY(2px) scale(.985);
+  filter: brightness(1.12);
+  box-shadow: 0 2px 0 var(--accent-d), 0 5px 14px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+/* Variasi warna tombol — semua terang. */
+.btn.pink   { background: linear-gradient(180deg, var(--red), var(--red-d));   box-shadow: 0 5px 0 var(--red-d), 0 10px 22px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.btn.pink:active { box-shadow: 0 1px 0 var(--red-d), 0 3px 8px rgba(0, 0, 0, .4); }
+.btn.ok     { background: linear-gradient(180deg, var(--green), var(--green-d)); box-shadow: 0 5px 0 var(--green-d), 0 10px 22px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.btn.bad    { background: linear-gradient(180deg, var(--red), var(--red-d));    box-shadow: 0 5px 0 var(--red-d), 0 10px 22px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.btn.ok:active { box-shadow: 0 1px 0 var(--green-d), 0 3px 8px rgba(0, 0, 0, .4); }
+.btn.bad:active { box-shadow: 0 1px 0 var(--red-d), 0 3px 8px rgba(0, 0, 0, .4); }
+/* ghost = tombol sekunder terang (bukan gelap): putih kusam tipis dengan tepi. */
+.btn.ghost {
+  background: rgba(255, 255, 255, .14);
+  color: var(--ink);
+  border: 2px solid rgba(255, 255, 255, .22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+}
 .btn.ghost:active { transform: scale(.96); box-shadow: none; }
-.btn.white { background: #fff; color: #14193f; box-shadow: 0 5px 0 rgba(0, 0, 0, .28); }
+.btn.ghost.press { filter: brightness(1.18); }
+.btn.white { background: #fff; color: #14193f; box-shadow: 0 5px 0 rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .6); }
 .btn.white:active { box-shadow: 0 1px 0 rgba(0, 0, 0, .28); }
+/* Aksen kuning/ungu/jingga/biru muda untuk variasi tombol kategori dll. */
+.btn.yellow { background: linear-gradient(180deg, var(--yellow), var(--yellow-d)); color: #1a1400; box-shadow: 0 5px 0 var(--yellow-d), 0 10px 22px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .4); }
+.btn.purple { background: linear-gradient(180deg, var(--purple), var(--purple-d)); box-shadow: 0 5px 0 var(--purple-d), 0 10px 22px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.btn.orange { background: linear-gradient(180deg, var(--orange), var(--orange-d)); box-shadow: 0 5px 0 var(--orange-d), 0 10px 22px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.btn.lblue  { background: linear-gradient(180deg, var(--lblue), var(--lblue-d)); box-shadow: 0 5px 0 var(--lblue-d), 0 10px 22px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .25); }
 .btn.sm { min-height: var(--tap); padding: var(--sp-2) var(--sp-4); font-size: var(--fs-sm); border-radius: var(--r-md); }
 .btn.big { min-height: 64px; font-size: var(--fs-lg); }
 .btn:disabled { opacity: .4; pointer-events: none; }
@@ -276,16 +336,16 @@ noscript { display: block; padding: var(--sp-5); text-align: center; }
   transition: border-color var(--t-base), box-shadow var(--t-base);
 }
 .prow input::placeholder, input.txt::placeholder { color: var(--mute); opacity: .7; }
-.prow input:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(61, 107, 255, .25); outline: 0; }
+.prow input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-50); outline: 0; }
 .prow .x {
   width: var(--tap);
   height: var(--tap);
   border-radius: var(--r-sm);
-  background: var(--card);
-  color: var(--mute);
-  transition: transform var(--t-fast), color var(--t-base);
+  background: rgba(255, 255, 255, .12);
+  color: #fff;
+  transition: transform var(--t-fast), color var(--t-base), background var(--t-base);
 }
-.prow .x:active { transform: scale(.88); color: var(--bad); }
+.prow .x:active { transform: scale(.88); color: var(--red); background: var(--red-50); }
 .prow .x:disabled { opacity: .3; }
 
 input.txt {
@@ -301,7 +361,7 @@ input.txt {
   text-align: center;
   color: var(--ink);
 }
-input.txt:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(61, 107, 255, .25); outline: 0; }
+input.txt:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-50); outline: 0; }
 
 .av {
   flex: none;
@@ -316,24 +376,24 @@ input.txt:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(61, 107,
 }
 .av.big { width: 84px; height: 84px; font-size: var(--fs-2xl); box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .18), var(--sh-md); }
 .c0 { background: var(--blue); }
-.c1 { background: var(--pink); }
-.c2 { background: #8b5cff; }
-.c3 { background: #00a5d9; }
-.c4 { background: #ff7a3d; }
-.c5 { background: var(--ok); }
+.c1 { background: var(--red); }
+.c2 { background: var(--purple); }
+.c3 { background: var(--lblue); }
+.c4 { background: var(--orange); }
+.c5 { background: var(--green); }
 
 .chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .chip {
   padding: 10px 14px;
-  border: 2px solid transparent;
+  border: 2px solid rgba(255, 255, 255, .14);
   border-radius: var(--r-pill);
-  background: var(--card);
+  background: rgba(255, 255, 255, .1);
   color: #fff;
   font-weight: 800;
   transition: transform var(--t-fast), background var(--t-base), color var(--t-base), box-shadow var(--t-base);
 }
 .chip:active { transform: scale(.94); }
-.chip.on { background: var(--blue); color: #fff; box-shadow: 0 6px 16px rgba(61, 107, 255, .4); }
+.chip.on { background: var(--accent); color: #fff; border-color: transparent; box-shadow: 0 6px 16px var(--accent-50); }
 
 .seg { display: flex; gap: var(--sp-1); padding: var(--sp-1); border-radius: var(--r-md); background: var(--card); }
 .seg button {
@@ -341,13 +401,14 @@ input.txt:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(61, 107,
   min-height: var(--tap);
   border-radius: var(--r-sm);
   font-weight: 800;
-  color: var(--mute);
+  color: #fff;
+  background: rgba(255, 255, 255, .06);
   transition: background var(--t-base), color var(--t-base), transform var(--t-fast);
 }
 .seg button:active { transform: scale(.96); }
-.seg .on { background: var(--blue); color: #fff; box-shadow: 0 2px 10px rgba(61, 107, 255, .45); }
+.seg .on { background: var(--accent); color: #fff; box-shadow: 0 2px 10px var(--accent-50); }
 
-.sw { flex: none; position: relative; width: 56px; height: 32px; border-radius: var(--r-pill); background: var(--blue-100); transition: background var(--t-base); }
+.sw { flex: none; position: relative; width: 56px; height: 32px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .14); transition: background var(--t-base); }
 .sw::after {
   content: "";
   position: absolute;
@@ -360,7 +421,7 @@ input.txt:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(61, 107,
   box-shadow: 0 1px 4px rgba(0, 0, 0, .4);
   transition: left var(--t-base) var(--ease);
 }
-.sw.on { background: var(--ok); }
+.sw.on { background: var(--green); }
 .sw.on::after { left: 28px; }
 .sw:disabled { opacity: .4; }
 
@@ -370,20 +431,20 @@ input.txt:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(61, 107,
   width: var(--tap);
   height: var(--tap);
   border-radius: var(--r-md);
-  background: var(--card-2);
+  background: rgba(255, 255, 255, .14);
   color: #fff;
   font-size: 1.4rem;
   font-weight: 900;
   transition: transform var(--t-fast), background var(--t-base);
 }
-.stepper button:active { transform: scale(.88); background: var(--blue-100); }
+.stepper button:active { transform: scale(.88); background: var(--accent-50); }
 .stepper button:disabled { opacity: .35; }
 
 /* 9. KARTU & STAGE ------------------------------------------------------- */
-.card { padding: var(--sp-4); border-radius: var(--r-lg); background: var(--card); box-shadow: var(--sh-md); }
+.card { padding: var(--sp-4); border-radius: var(--r-lg); background: var(--card); box-shadow: var(--sh-md), inset 0 0 0 1px rgba(255, 255, 255, .04); }
 
 .stage {
-  --stage: var(--blue);
+  --stage: var(--accent);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -394,11 +455,11 @@ input.txt:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(61, 107,
   gap: var(--sp-4);
   padding: 22px;
   border-radius: var(--r-xl);
-  background-color: var(--stage);
+  background: linear-gradient(165deg, var(--stage), var(--accent-d));
   color: #fff;
   text-align: center;
   box-shadow: var(--sh-md), inset 0 0 0 2px rgba(255, 255, 255, .18);
-  transition: background-color var(--t-base);
+  transition: background var(--t-base);
 }
 .stage::before {
   content: "";
@@ -409,14 +470,14 @@ input.txt:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(61, 107,
     radial-gradient(260px 200px at 100% 0, rgba(255, 255, 255, .24), transparent 70%),
     radial-gradient(240px 200px at 0 100%, rgba(0, 0, 0, .2), transparent 70%);
 }
-.stage.pink { --stage: var(--pink); }
-.stage.flash-ok { --stage: var(--ok); }
-.stage.flash-bad { --stage: var(--bad); }
+.stage.pink { --stage: var(--red); --accent-d: var(--red-d); }
+.stage.flash-ok { --stage: var(--green); --accent-d: var(--green-d); }
+.stage.flash-bad { --stage: var(--red); --accent-d: var(--red-d); }
 
 .word { font-size: var(--fs-hero); font-weight: 900; line-height: 1.1; word-break: break-word; }
 .stage .word { margin: auto 0; text-shadow: 0 3px 0 rgba(0, 0, 0, .18); }
-.card-reveal .word { color: var(--sun); text-shadow: none; }
-.role { display: inline-block; padding: 10px 18px; border-radius: var(--r-pill); background: var(--pink-50); color: var(--pink-l); font-weight: 900; font-size: 1.2rem; }
+.card-reveal .word { color: var(--yellow); text-shadow: none; }
+.role { display: inline-block; padding: 10px 18px; border-radius: var(--r-pill); background: var(--red-50); color: var(--pink-l); font-weight: 900; font-size: 1.2rem; }
 
 /* 10. KOMPONEN GAME ------------------------------------------------------ */
 .tbar { height: 10px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .3); overflow: hidden; }
@@ -432,16 +493,16 @@ input.txt:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(61, 107,
 
 .score { display: flex; flex-direction: column; gap: var(--sp-2); }
 .score .s { display: flex; align-items: center; gap: var(--sp-3); padding: 10px var(--sp-3); border-radius: var(--r-md); background: var(--card); }
-.score .s.first { background: var(--sun-50); box-shadow: inset 0 0 0 2px var(--sun); }
+.score .s.first { background: var(--yellow-50); box-shadow: inset 0 0 0 2px var(--yellow); }
 .score .s b { margin-left: auto; font-size: 1.2rem; }
 
 .pills { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.pill { padding: 6px var(--sp-3); border-radius: var(--r-pill); background: var(--blue-50); color: var(--blue-l); font-weight: 800; font-size: var(--fs-xs); }
-.pill.pk { background: var(--pink-50); color: var(--pink-l); }
+.pill { padding: 6px var(--sp-3); border-radius: var(--r-pill); background: var(--accent-50); color: var(--ink); font-weight: 800; font-size: var(--fs-xs); }
+.pill.pk { background: var(--red-50); color: var(--pink-l); }
 .stage .pill { background: rgba(255, 255, 255, .22); color: #fff; font-size: var(--fs-sm); }
 
 .votes .v { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding: var(--sp-2) 10px; border: 2px solid transparent; border-radius: var(--r-md); background: var(--card); transition: border-color var(--t-base), background var(--t-base); }
-.votes .v.lead { border-color: var(--pink); background: var(--pink-50); }
+.votes .v.lead { border-color: var(--red); background: var(--red-50); }
 .votes .v .n { flex: 1; }
 .dots { text-align: center; color: var(--mute); font-size: var(--fs-sm); }
 ol.ol { margin: 0; padding-left: 22px; }
@@ -472,9 +533,9 @@ ul.ul li { padding: 3px 0; font-size: var(--fs-sm); }
 button.seat:active { transform: scale(.96); }
 .seat .sn { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; font-weight: 900; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18); }
 .seat .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.seat.on { border-color: var(--pink); background: var(--pink-50); box-shadow: 0 0 0 3px rgba(255, 61, 139, .25); }
-.first-up { text-align: center; background: var(--sun-50); box-shadow: inset 0 0 0 2px var(--sun); }
-.first-up h2 { color: var(--sun); }
+.seat.on { border-color: var(--red); background: var(--red-50); box-shadow: 0 0 0 3px rgba(255, 61, 92, .25); }
+.first-up { text-align: center; background: var(--yellow-50); box-shadow: inset 0 0 0 2px var(--yellow); }
+.first-up h2 { color: var(--yellow); }
 
 .rv { position: relative; flex: 1; min-height: 360px; overflow: hidden; border-radius: var(--r-xl); background: var(--card); box-shadow: var(--sh-md); }
 .rv-under, .rv-cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 22px; text-align: center; }
@@ -487,10 +548,10 @@ button.seat:active { transform: scale(.96); }
 .tmr { display: flex; align-items: center; gap: var(--sp-3); }
 .tmr b { min-width: 48px; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
 .tmr .tbar { flex: 1; background: var(--card-2); }
-.tmr .tbar i { background: var(--pink); }
+.tmr .tbar i { background: var(--red); }
 
 .score .who { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
-.score .pt { color: var(--sun); font-weight: 900; }
+.score .pt { color: var(--yellow); font-weight: 900; }
 .score .s .who ~ b { margin-left: 0; min-width: 34px; text-align: right; }
 
 /* 11. BERANDA ------------------------------------------------------------ */
@@ -504,7 +565,6 @@ button.seat:active { transform: scale(.96); }
   text-transform: uppercase;
   line-height: .95;
   letter-spacing: .01em;
-  /* Kontur hitam dari text-shadow (tanpa "duri" di sudut huruf seperti text-stroke) */
   text-shadow:
     -.07em -.07em 0 #000, .07em -.07em 0 #000, -.07em .07em 0 #000, .07em .07em 0 #000,
     0 -.1em 0 #000, 0 .1em 0 #000, -.1em 0 0 #000, .1em 0 0 #000, 0 .16em 0 #000;
@@ -626,7 +686,74 @@ button.seat:active { transform: scale(.96); }
 }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 16px); } }
 
-/* 13. RESPONSIVE --------------------------------------------------------- */
+/* 13. KATEGORI (KARTU) -------------------------------------------------- */
+/* Pemilih kategori sebagai kartu berwarna, bukan chip sebaris.
+   9 kategori memakai ulang 7 warna aksen — tidak pelangi. */
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-2);
+}
+.cat {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 84px;
+  padding: 8px 4px;
+  border-radius: var(--r-md);
+  background: linear-gradient(165deg, var(--c1, var(--accent)), var(--c2, var(--accent-d)));
+  color: #fff;
+  font-weight: 900;
+  text-align: center;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .22), var(--sh-sm);
+  transition: transform var(--t-base) var(--ease), box-shadow var(--t-base);
+}
+.cat::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(80px 70px at 50% 60%, rgba(255, 255, 255, .28), transparent 70%);
+}
+.cat .ce { font-size: 1.6rem; line-height: 1; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .22)); }
+.cat .cn { font-size: .72rem; line-height: 1.12; padding: 0 2px; }
+.cat .ck {
+  position: absolute;
+  top: 4px; right: 4px;
+  width: 18px; height: 18px;
+  display: none;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: #111;
+  font-size: .7rem;
+  font-weight: 900;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .25);
+}
+.cat.on .ck { display: grid; }
+.cat.on { box-shadow: inset 0 0 0 3px #fff, 0 8px 18px rgba(0, 0, 0, .5); transform: translateY(-2px); }
+.cat:active { transform: scale(.95); }
+/* Warna tiap kategori (diatur via data-c di HTML). */
+.cat[data-c="orange"]  { --c1: var(--orange);  --c2: var(--orange-d); }
+.cat[data-c="red"]     { --c1: var(--red);     --c2: var(--red-d); }
+.cat[data-c="lblue"]   { --c1: var(--lblue);   --c2: var(--lblue-d); }
+.cat[data-c="green"]   { --c1: var(--green);   --c2: var(--green-d); }
+.cat[data-c="blue"]    { --c1: var(--blue);    --c2: var(--blue-d); }
+.cat[data-c="yellow"]  { --c1: var(--yellow);  --c2: var(--yellow-d); color: #1a1400; }
+.cat[data-c="yellow"] .ck { background: #111; color: #fff; }
+.cat[data-c="purple"]  { --c1: var(--purple);  --c2: var(--purple-d); }
+@media (max-width: 360px) {
+  .cat-grid { grid-template-columns: repeat(2, 1fr); }
+  .cat .ce { font-size: 1.8rem; }
+  .cat .cn { font-size: .78rem; }
+}
+
+/* 14. RESPONSIVE --------------------------------------------------------- */
 @media (max-width: 360px) {
   :root { --fs-xl: 1.3rem; --fs-2xl: 1.7rem; --sp-5: 16px; }
   .big-num { font-size: 5.5rem; }
@@ -638,17 +765,13 @@ button.seat:active { transform: scale(.96); }
 }
 /* Layar besar: tampilkan sebagai "ponsel" di tengah */
 @media (min-width: 520px) and (min-height: 640px) {
-  html { background: #0d0d14; }
-  body { background: transparent; }
+  html { background: var(--surface-2); }
   body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
     background:
-      radial-gradient(700px 500px at 12% 8%, rgba(166, 60, 255, .28), transparent 70%),
-      radial-gradient(600px 460px at 90% 92%, rgba(255, 31, 61, .22), transparent 70%),
-      radial-gradient(420px 320px at 85% 12%, rgba(255, 212, 0, .14), transparent 70%);
+      radial-gradient(700px 500px at 12% 8%, var(--accent-50), transparent 70%),
+      radial-gradient(600px 460px at 90% 92%, var(--accent-50), transparent 72%),
+      radial-gradient(420px 320px at 85% 12%, rgba(255, 255, 255, .04), transparent 70%),
+      var(--surface);
   }
   #app {
     height: min(880px, calc(100dvh - 48px));
@@ -656,7 +779,7 @@ button.seat:active { transform: scale(.96); }
     margin: 24px auto;
     overflow-y: auto;
     border-radius: 40px;
-    box-shadow: 0 0 0 10px #1d1d27, 0 0 0 11px #34344a, var(--sh-lg);
+    box-shadow: 0 0 0 10px #16161e, 0 0 0 11px #2a2a3a, var(--sh-lg);
     scrollbar-width: thin;
     scrollbar-color: var(--line) transparent;
   }
@@ -673,11 +796,12 @@ button.seat:active { transform: scale(.96); }
   .seg button:not(.on):hover { background: rgba(255, 255, 255, .07); color: #fff; }
   .btn:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.08); }
   .btn:not(:disabled):active { transform: translateY(4px); }
-  .btn.ghost:not(:disabled):hover { background: var(--line); }
+  .btn.ghost:not(:disabled):hover { background: rgba(255, 255, 255, .12); }
+  .cat:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .4), var(--sh-lg); }
 }
 
-/* 14. AKSESIBILITAS ------------------------------------------------------ */
-button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+/* 15. AKSESIBILITAS ------------------------------------------------------ */
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
