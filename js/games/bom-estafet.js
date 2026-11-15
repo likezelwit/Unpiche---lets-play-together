@@ -13,6 +13,16 @@
       'Pemain yang memegang HP harus menjawab tantangan di layar dengan lantang, lalu ketuk tombol dan oper HP ke pemain berikutnya.',
       'Jawaban tidak boleh sama dengan yang sudah disebut. Kalau ragu, dewan teman yang memutuskan.',
       'Siapa yang memegang HP saat bom meledak menerima hukuman dan satu poin ledakan. Yang paling sedikit meledak adalah pemenangnya.'],
+    intro: {
+      pills: ['👥 2–12 pemain', '💣 Waktu ledakan dirahasiakan'],
+      roles: [
+        { ic: '💣', tone: 'pink', name: 'Bom menyala', text: 'Bom punya waktu rahasia. Tidak ada yang tahu kapan meledak, jadi jangan menahan HP terlalu lama.' },
+        { ic: '🗣️', tone: 'blue', name: 'Jawab lantang', text: 'Pemain yang memegang HP menjawab tantangan di layar dengan keras, lalu ketuk tombol dan oper HP ke pemain berikutnya.' },
+        { ic: '🚫', tone: 'sun', name: 'Tidak boleh sama', text: 'Jawaban tidak boleh sama dengan yang sudah disebut. Kalau ragu, teman-teman yang memutuskan.' }
+      ],
+      notesTitle: 'Hukuman dan pemenang',
+      notes: ['Yang memegang HP saat bom meledak menerima hukuman dan 1 poin ledakan', 'Yang paling sedikit meledak adalah pemenangnya']
+    },
     mount(root, api) {
       const { esc } = UP;
       let S = api.load() || { ph: 'setup', packs: ['klasik', 'makanan', 'seru'], fuse: 'mid' };
@@ -38,7 +48,7 @@
         api.view('<div class="center"><span class="bomb">💣</span><h2>' + esc(S.p[S.hold]) + ' mulai duluan</h2><p class="mute">Setelah ditekan, sumbu menyala. Jangan sampai bom meledak di tanganmu.</p></div><button class="btn pink big" data-a="light">Mulai!</button><button class="btn ghost" data-a="score">Lihat skor</button>');
       }
       function light() {
-        S.ph = 'play'; prompt(); save();
+        S.ph = 'play'; prompt(); save(); UP.sfx('start_the_timer');
         const [a, b] = FUSE[S.fuse], boomAt = Date.now() + UP.rand(a, b) * 1000; let nextBeep = 0;
         draw();
         stopLoop = UP.interval(() => {
@@ -64,7 +74,7 @@
         S.ph = 'score'; save();
         const o = S.p.map((n, i) => ({ n, b: S.boom[i], i })).sort((a, b) => a.b - b.b), best = o[0].b;
         api.view('<h2>Papan skor</h2><p class="mute">Makin sedikit meledak, makin jago. ' + S.rounds + ' ronde dimainkan.</p><div class="score">' +
-          o.map(x => '<div class="s ' + (x.b === best && S.rounds ? 'first' : '') + '"><span class="av c' + (x.i % 6) + '">' + (x.i + 1) + '</span>' + esc(x.n) + '<b>' + x.b + ' 💥</b></div>').join('') + '</div><button class="btn big" data-a="resume">Lanjut main</button><button class="btn ghost" data-a="newgame">Game baru</button><button class="btn ghost" data-a="home">Ke beranda</button>');
+          o.map(x => '<div class="s ' + (x.b === best && S.rounds ? 'first' : '') + '"><span class="av c' + (x.i % 8) + '">' + (x.i + 1) + '</span>' + esc(x.n) + '<b>' + x.b + ' 💥</b></div>').join('') + '</div><button class="btn big" data-a="resume">Lanjut main</button><button class="btn ghost" data-a="newgame">Game baru</button><button class="btn ghost" data-a="home">Ke beranda</button>');
       }
       api.on({
         ...api.pl(setup, 2, 12),

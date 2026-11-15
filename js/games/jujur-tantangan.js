@@ -15,6 +15,16 @@
   UP.reg({
     id: 'jujur-tantangan', name: 'Jujur atau Tantangan', tagline: 'Pilih jujur atau berani, tanpa mundur.', emoji: '🎭', cat: 'ngobrol', players: '2–12',
     how: ['Pilih tingkat keseruan: Santai, Seru, atau Berani.', 'Pemain yang mendapat giliran memilih <b>Jujur</b> atau <b>Tantangan</b>.', 'Baca kartunya keras-keras, lalu jawab atau lakukan tantangannya.', 'Kalau menyerah, pemain menjalankan hukuman lewati. Semua konten bersifat aman untuk umum, tetap saling menghormati.'],
+    intro: {
+      pills: ['👥 2–12 pemain', '🎚️ Santai, Seru, atau Berani'],
+      roles: [
+        { ic: '🎭', tone: 'blue', name: 'Pilih Jujur atau Tantangan', text: 'Pemain yang mendapat giliran memilih salah satu. Tidak boleh mundur setelah memilih!' },
+        { ic: '📖', tone: 'pink', name: 'Baca dan lakukan', text: 'Baca kartunya keras-keras, lalu jawab pertanyaan jujur atau lakukan tantangannya.' },
+        { ic: '🏳️', tone: 'sun', name: 'Menyerah', text: 'Kalau menyerah, pemain menjalankan hukuman lewati.' }
+      ],
+      notesTitle: 'Catatan',
+      notes: ['Semua konten aman untuk umum', 'Tetap saling menghormati dan boleh berhenti kapan saja']
+    },
     mount(root, api) {
       const { esc } = UP;
       let S = api.load() || { ph: 'setup', lv: 0 };
@@ -27,7 +37,7 @@
       function start() { S.p = UP.cleanNames(); S.turn = 0; S.skips = S.p.map(() => 0); S.used = { t: [], d: [] }; choose(); }
       function choose() {
         S.ph = 'choose'; save();
-        api.view(pills() + '<div class="center"><span class="av big c' + (S.turn % 6) + '">' + (S.turn + 1) + '</span><h2>' + esc(S.p[S.turn]) + ', pilih!</h2></div><button class="btn big" data-a="t">Jujur</button><button class="btn pink big" data-a="d">Tantangan</button>');
+        api.view(pills() + '<div class="center"><span class="av big c' + (S.turn % 8) + '">' + (S.turn + 1) + '</span><h2>' + esc(S.p[S.turn]) + ', pilih!</h2></div><button class="btn big" data-a="t">Jujur</button><button class="btn pink big" data-a="d">Tantangan</button>');
       }
       function draw(kind) {
         const src = (kind === 't' ? T : D)[S.lv], used = S.used[kind], pool = src.filter(x => !used.includes(x));

@@ -7,23 +7,107 @@
   UP.sound = jget('up:sound', true);
   UP.names = jget('up:names', ['Pemain 1', 'Pemain 2', 'Pemain 3', 'Pemain 4']);
   UP.reg = g => UP.games.push(g);
+  /* Scroll ke atas: window (HP) dan #app (frame ponsel di layar besar). */
+  UP.top = () => { window.scrollTo(0, 0); const a = document.getElementById('app'); if (a && a.scrollTo) a.scrollTo(0, 0); };
   UP.setLang = l => { UP.lang = l; jset('up:lang', l); };
   UP.setSound = s => { UP.sound = s; jset('up:sound', s); };
   /* Kata/konten disimpan sebagai "Indonesia|English". */
   UP.w = s => { const [a, b] = String(s).split('|'); return UP.lang === 'en' ? (b || a) : UP.lang === 'both' && b ? a + ' · ' + b : a; };
   UP.esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /* Judul game: satu blok teks tebal (warna diatur CSS mengikuti tema). */
+  UP.title = (name, cls) => '<span class="tt ' + (cls || '') + '">' + UP.esc(name) + '</span>';
+  /* Tema warna halaman: beranda atau id game (lihat css bagian 2). */
+  UP.theme = id => { document.documentElement.dataset.theme = id || 'home'; };
   UP.rand = (a, b) => a + Math.random() * (b - a);
   UP.shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   UP.pick = a => a[Math.floor(Math.random() * a.length)];
   UP.vibrate = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
-  let ac;
+  /* ---- SUARA --------------------------------------------------------------
+     File ada di assets/sounds/<nama>.mp3. Dipakai lewat UP.sfx('nama').
+     Dimainkan lewat WebAudio (cepat, bisa tumpang tindih); jika gagal, cadangannya
+     elemen <audio>. Peta "klik -> suara" otomatis ada di SFX_RULES di bawah. */
+  const SOUNDS = ['button', 'button1', 'button2', 'panel_tap', 'select_blobby', 'switch_on', 'switch_off', 'minus', 'remove', 'reset',
+    'hot_open', 'hot_close', 'start_the_timer', 'stop_the_timer', 'clock_chime', 'imposter_timer', 'imposter_vote', 'reveal_civilian', 'reveal_imposter'];
+  const VOL = { panel_tap: .7, button: .8, button1: .8, button2: .8, switch_on: .8, switch_off: .8, clock_chime: .8, reveal_civilian: .9, reveal_imposter: .9 };
+  const SND_BASE = 'assets/sounds/';
+  const noAudio = typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent || '');
+  let ac, raw = {}, bufs = {}, live = [];
+  const ctx = () => {
+    if (ac || noAudio) return ac;
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+    return ac;
+  };
+  /* Unduh file lebih awal; didekode setelah ada sentuhan pertama (aturan autoplay browser). */
+  if (!noAudio && typeof fetch === 'function') {
+    SOUNDS.forEach(n => { raw[n] = fetch(SND_BASE + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); });
+  }
+  const decodeAll = () => {
+    const c = ctx(); if (!c) return;
+    SOUNDS.forEach(n => {
+      if (bufs[n] || !raw[n]) return;
+      raw[n].then(ab => ab && c.decodeAudioData(ab.slice(0))).then(b => { if (b) bufs[n] = b; }).catch(() => {});
+    });
+  };
+  const unlock = () => { const c = ctx(); if (!c) return; if (c.state === 'suspended') c.resume().catch(() => {}); decodeAll(); };
+  document.addEventListener('pointerdown', unlock, true);
+  document.addEventListener('keydown', unlock, true);
+
+  UP.sfx = (name, o) => {
+    o = o || {};
+    if ((!UP.sound && !o.force) || noAudio) return null;
+    try {
+      const vol = o.vol != null ? o.vol : (VOL[name] != null ? VOL[name] : .9), c = ctx();
+      if (c && bufs[name]) {
+        if (c.state === 'suspended') c.resume().catch(() => {});
+        const src = c.createBufferSource(), g = c.createGain(); src.buffer = bufs[name]; g.gain.value = vol;
+        src.connect(g); g.connect(c.destination);
+        const h = { name, stop() { try { src.stop(); } catch (e) {} } };
+        live.push(h); src.onended = () => { live = live.filter(x => x !== h); };
+        src.start(); return h;
+      }
+      if (typeof Audio === 'function') {                  /* cadangan: dekode belum siap / file:// */
+        const a = new Audio(SND_BASE + name + '.mp3'); a.volume = Math.min(1, vol);
+        const h = { name, stop() { try { a.pause(); } catch (e) {} } };
+        live.push(h); a.onended = () => { live = live.filter(x => x !== h); };
+        const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); return h;
+      }
+    } catch (e) {}
+    return null;
+  };
+  /* Hentikan suara panjang (mis. pengumuman peran). Tanpa argumen = semuanya. */
+  UP.sfxStop = name => { live.filter(h => !name || h.name === name).forEach(h => h.stop()); live = live.filter(h => name && h.name !== name); };
+
+  /* Peta otomatis: elemen yang diketuk -> suara. Urutan penting, yang pertama cocok dipakai.
+     Tambahkan data-sfx="nama" pada tombol untuk menimpa, atau data-sfx="none" untuk membisukan. */
+  const SILENT_ACTIONS = ['ok', 'sk', 'bad', 'yes', 'no', 'pass'];   /* game memberi nada sendiri */
+  const SFX_RULES = [
+    [el => el.matches('.sw'), el => el.classList.contains('on') ? 'switch_off' : 'switch_on'],
+    [el => el.matches('[data-yes]'), () => 'reset'],
+    [el => el.matches('[data-reset]'), () => 'panel_tap'],
+    [el => el.matches('[data-a="rsc"],[data-a="newgame"]'), () => 'reset'],
+    [el => el.matches('.tile,.hero'), () => 'select_blobby'],
+    [el => el.matches('.stepper button'), el => /^Kurangi/.test(el.getAttribute('aria-label') || '') ? 'minus' : 'button1'],
+    [el => el.matches('.prow .x'), () => 'remove'],
+    [el => el.matches('.chip,.cat,.seat,.seg button'), () => 'panel_tap'],
+    [el => el.matches('.btn.big,.btn.pink'), () => 'button2'],
+    [el => el.matches('button'), () => 'button']
+  ];
+  document.addEventListener('click', e => {
+    const el = e.target.closest && e.target.closest('button');
+    if (!el || el.disabled) return;
+    if (el.dataset.sfx) return el.dataset.sfx === 'none' ? null : UP.sfx(el.dataset.sfx);
+    if (el.dataset.a && SILENT_ACTIONS.includes(el.dataset.a)) return;
+    for (const [test, pick] of SFX_RULES) if (test(el)) return UP.sfx(pick(el));
+  }, true);
+
+  /* Nada sintetis untuk umpan balik cepat (benar, salah, hitung mundur) yang tidak punya file suara. */
   UP.beep = (f = 660, d = .08, v = .12, type = 'sine') => {
     if (!UP.sound) return;
     try {
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-      const o = ac.createOscillator(), g = ac.createGain();
-      o.type = type; o.frequency.value = f; g.gain.value = v; o.connect(g); g.connect(ac.destination);
-      o.start(); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.stop(ac.currentTime + d);
+      const c = ctx(); if (!c) return;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.value = f; g.gain.value = v; o.connect(g); g.connect(c.destination);
+      o.start(); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + d); o.stop(c.currentTime + d);
     } catch (e) {}
   };
   UP.toast = msg => {
@@ -46,11 +130,15 @@
 
   /* Timer & cleanup yang otomatis dibersihkan saat keluar dari game. */
   let timers = [], cleanups = [];
-  UP.timer = (sec, onTick, onEnd) => {
+  /* opsi o.start / o.end / o.stop: nama suara, atau null untuk membisukan.
+     Bawaan: mulai = start_the_timer, habis = clock_chime, dihentikan manual = stop_the_timer. */
+  UP.timer = (sec, onTick, onEnd, o) => {
+    o = o || {};
     const end = Date.now() + sec * 1000; let done = false;
-    const stop = () => { done = true; clearInterval(iv); };
-    const iv = setInterval(() => { const r = end - Date.now(); if (r <= 0) { if (!done) { stop(); onEnd(); } } else onTick(r); }, 200);
-    timers.push(iv); onTick(sec * 1000); return { stop };
+    const snd = (k, d) => { const n = o[k] === undefined ? d : o[k]; if (n) UP.sfx(n); };
+    const stop = () => { if (done) return; done = true; clearInterval(iv); snd('stop', 'stop_the_timer'); };
+    const iv = setInterval(() => { const r = end - Date.now(); if (r <= 0) { if (!done) { done = true; clearInterval(iv); snd('end', 'clock_chime'); onEnd(); } } else onTick(r); }, 200);
+    timers.push(iv); snd('start', 'start_the_timer'); onTick(sec * 1000); return { stop };
   };
   UP.interval = (fn, ms) => { const iv = setInterval(fn, ms); timers.push(iv); return () => clearInterval(iv); };
   UP.later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
@@ -64,7 +152,7 @@
   /* Komponen pemain bersama (nama tersimpan lintas game). */
   UP.playersHTML = (min, max) =>
     '<div class="plist">' + UP.names.map((n, i) =>
-      '<div class="prow"><span class="av c' + (i % 6) + '">' + (i + 1) + '</span>' +
+      '<div class="prow"><span class="av c' + (i % 8) + '">' + (i + 1) + '</span>' +
       '<input data-pn="' + i + '" value="' + UP.esc(n) + '" maxlength="14" placeholder="Nama pemain ' + (i + 1) + '" autocomplete="off" aria-label="Nama pemain ' + (i + 1) + '">' +
       '<button class="x" data-a="pdel" data-i="' + i + '"' + (UP.names.length <= min ? ' disabled' : '') + ' aria-label="Hapus pemain">✕</button></div>').join('') +
     '</div><button class="btn ghost sm" data-a="padd"' + (UP.names.length >= max ? ' disabled' : '') + '>+ Tambah pemain</button>';
@@ -78,15 +166,27 @@
 
   /* Router sederhana berbasis hash: #/ (beranda) dan #/g/<id> (game). */
   const $app = () => document.getElementById('app');
-  function mountGame(g) {
+  /* Layar keterangan: tampil saat game dibuka. g.intro = {pills, roles:[{ic,tone,name,text}], notesTitle, notes}; tanpa intro dipakai g.how. */
+  const TONE = { blue: '#38bdf8', pink: '#ff6b9d', white: '#ffffff', sun: '#ffd23f', ok: '#22d36b' };
+  function introHTML(g) {
+    const it = g.intro || {}, esc = UP.esc;
+    const pills = (it.pills || ['👥 ' + g.players + ' pemain']).map(x => '<span class="pill">' + x + '</span>').join('');
+    const roles = (it.roles || []).map(r => '<div class="rcard" style="--rc:' + (TONE[r.tone] || TONE.blue) + '"><span class="ri" aria-hidden="true">' + r.ic + '</span><div><h3>' + esc(r.name) + '</h3><p>' + r.text + '</p></div></div>').join('');
+    const how = it.roles ? '' : '<div class="card"><h3>Cara bermain</h3><ol class="ol">' + g.how.map(h => '<li>' + h + '</li>').join('') + '</ol></div>';
+    const notes = it.notes ? '<div class="card"><h3>' + esc(it.notesTitle || 'Catatan') + '</h3><ul class="ul">' + it.notes.map(n => '<li>' + n + '</li>').join('') + '</ul></div>' : '';
+    return '<section class="scr intro"><div class="ihead" data-gc="' + g.id + '"><span class="ic" aria-hidden="true">' + g.emoji + '</span><div>' + UP.title(g.name) + '<p>' + esc(g.tagline) + '</p></div></div>' +
+      '<div class="pills">' + pills + '</div>' + roles + how + notes +
+      '<div class="vfoot"><button class="btn big" data-intro-go>Mulai</button></div></section>';
+  }
+  function mountGame(g, skipIntro) {
     const app = $app();
-    app.innerHTML = '<header class="bar"><button class="ib" data-nav="home" aria-label="Kembali ke beranda">‹ Beranda</button><div class="t">' + UP.esc(g.name) +
+    app.innerHTML = '<header class="bar"><button class="ib" data-nav="home" aria-label="Kembali ke beranda">‹</button><div class="t">' + UP.esc(g.name) +
       '</div><button class="ib" data-help aria-label="Cara bermain">?</button><button class="ib" data-reset aria-label="Mulai ulang game ini">⟲</button></header><main class="gm" id="gm"></main>';
     const root = document.getElementById('gm');
     const key = 'up:s:' + g.id, handlers = {};
     const api = {
       save: s => jset(key, s), load: () => jget(key, null), clear: () => { try { localStorage.removeItem(key); } catch (e) {} },
-      view(html, keep) { root.innerHTML = '<section class="scr">' + html + '</section>'; if (!keep) window.scrollTo(0, 0); },
+      view(html, keep) { root.innerHTML = '<section class="scr">' + html + '</section>'; if (!keep) UP.top(); },
       on(h) { Object.assign(handlers, h); },
       pl(rerender, min, max) {
         return {
@@ -108,15 +208,29 @@
     };
     app.querySelector('[data-nav="home"]').onclick = () => { location.hash = '#/'; };
     app.querySelector('[data-help]').onclick = () => UP.modal('<h2>' + UP.esc(g.name) + '</h2><ol class="ol">' + g.how.map(h => '<li>' + h + '</li>').join('') + '</ol>');
-    app.querySelector('[data-reset]').onclick = () => UP.confirm('Mulai ulang?', 'Progres permainan ini akan dihapus. Game lain tidak terpengaruh.', 'Ya, mulai ulang', () => { runCleanup(); api.clear(); mountGame(g); });
-    g.mount(root, api);
+    app.querySelector('[data-reset]').onclick = () => UP.confirm('Mulai ulang?', 'Progres permainan ini akan dihapus. Game lain tidak terpengaruh.', 'Ya, mulai ulang', () => { runCleanup(); api.clear(); mountGame(g, true); });
+    /* Game yang sedang berjalan langsung dilanjutkan; selain itu tampilkan keterangan dulu. */
+    const saved = api.load(), resume = saved && saved.ph && saved.ph !== 'setup';
+    if (skipIntro || resume) return g.mount(root, api);
+    const base = root.onclick;
+    root.innerHTML = introHTML(g); UP.top();
+    root.onclick = e => { if (e.target.closest('[data-intro-go]')) { root.onclick = base; g.mount(root, api); } };
   }
+  let enterTimer;
   UP.route = () => {
-    runCleanup();
+    runCleanup(); UP.sfxStop();
     const m = location.hash.match(/^#\/g\/([\w-]+)/);
     const g = m && UP.games.find(x => x.id === m[1]);
+    UP.theme(g ? g.id : 'home');
+    const app = $app();
+    /* Transisi halaman: masuk game = geser dari kanan, kembali = dari kiri. */
+    app.classList.remove('enter-fwd', 'enter-back');
     if (g) mountGame(g); else UP.home();
-    window.scrollTo(0, 0);
+    void app.offsetWidth;
+    app.classList.add(g ? 'enter-fwd' : 'enter-back');
+    clearTimeout(enterTimer);
+    enterTimer = setTimeout(() => app.classList.remove('enter-fwd', 'enter-back'), 700);
+    UP.top();
   };
   window.addEventListener('hashchange', UP.route);
 })();

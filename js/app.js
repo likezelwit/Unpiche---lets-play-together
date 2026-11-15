@@ -1,28 +1,42 @@
 /* Beranda & katalog UnpicHe. */
 (function () {
-  const CATS = { all: 'Semua', deduksi: 'Deduksi', tebak: 'Tebak Kata', panik: 'Panik!', ngobrol: 'Ngobrol' };
-  let cat = 'all';
-  const resumable = g => { const s = UP.jget('up:s:' + g.id, null); return !!(s && s.ph && !['setup', 'end', 'final', 'score'].includes(s.ph)); };
+  const LANGS = [['id', 'Indonesia'], ['en', 'English'], ['both', 'Dua bahasa']];
+  const FEATURED = 'penyusup'; // game yang tampil di banner utama
+
+  const title = UP.title;
+
+  function settings() {
+    const m = UP.modal('<h2>Pengaturan</h2><h3>Bahasa konten</h3><div class="seg" role="group" aria-label="Bahasa konten">' +
+      LANGS.map(([k, n]) => '<button data-lang="' + k + '" class="' + (UP.lang === k ? 'on' : '') + '">' + n + '</button>').join('') +
+      '</div><div class="row"><span>Suara</span><button class="sw ' + (UP.sound ? 'on' : '') + '" data-snd aria-label="Suara"></button></div>');
+    m.querySelector('[data-close]').textContent = 'Selesai';
+    m.addEventListener('click', e => {
+      const t = e.target.closest('[data-lang],[data-snd]'); if (!t) return;
+      if (t.dataset.lang) {
+        UP.setLang(t.dataset.lang);
+        m.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b === t));
+      } else { UP.setSound(!UP.sound); t.classList.toggle('on', UP.sound); if (UP.sound) UP.sfx('switch_on'); }
+    });
+  }
+
   UP.home = function () {
     const app = document.getElementById('app'), { esc } = UP;
-    const list = UP.games.filter(g => cat === 'all' || g.cat === cat);
-    app.innerHTML = '<div class="home"><div class="hero"><div class="row"><span class="logo">Unpic<i>He</i></span>' +
-      '<button class="ib" data-snd aria-label="Suara ' + (UP.sound ? 'menyala' : 'mati') + '">' + (UP.sound ? '🔊' : '🔇') + '</button></div>' +
-      '<p>Satu HP, banyak permainan. Kumpulkan teman dan keluarga, pilih game, langsung main.</p></div>' +
-      '<div class="tools"><div class="seg" role="group" aria-label="Bahasa konten">' +
-      [['id', 'Indonesia'], ['en', 'English'], ['both', 'Dua bahasa']].map(([k, n]) => '<button data-lang="' + k + '" class="' + (UP.lang === k ? 'on' : '') + '">' + n + '</button>').join('') + '</div></div>' +
-      '<div class="cats">' + Object.entries(CATS).map(([k, n]) => '<button class="chip ' + (cat === k ? 'on' : '') + '" data-cat="' + k + '">' + n + '</button>').join('') + '</div>' +
-      '<div class="grid">' + list.map((g, i) =>
-        '<button class="tile ' + (i % 2 ? 'pk' : '') + '" data-game="' + g.id + '">' + (resumable(g) ? '<span class="badge">Lanjutkan</span>' : '') +
-        '<span class="ic" aria-hidden="true">' + g.emoji + '</span><h3>' + esc(g.name) + '</h3><p>' + esc(g.tagline) + '</p>' +
-        '<div class="pills"><span class="pill">' + g.players + ' pemain</span><span class="pill pk">' + esc(CATS[g.cat]) + '</span></div></button>').join('') +
-      '</div><p class="foot">Progres tiap game tersimpan otomatis di perangkat ini.</p></div>';
+    const feat = UP.games.find(g => g.id === FEATURED) || UP.games[0];
+    const rest = UP.games.filter(g => g !== feat);
+    app.innerHTML = '<header class="bar bar-home"><span class="logo">UnpicHe</span>' +
+      '<button class="ib gear" data-settings aria-label="Pengaturan">⚙️</button></header>' +
+      '<div class="home">' +
+      '<h1 class="lead">Satu HP,<br>ramai-ramai.</h1>' +
+      (feat ? '<button class="hero" data-game="' + feat.id + '" aria-label="Main ' + esc(feat.name) + '"><span class="ic" aria-hidden="true">' + feat.emoji + '</span>' + title(feat.name) +
+        '<span class="tg">' + esc(feat.tagline) + '</span><span class="go">Main</span></button>' : '') +
+      '<h2 class="sec-h">Game lainnya</h2>' +
+      '<div class="grid">' + rest.map(g =>
+        '<button class="tile" data-game="' + g.id + '" aria-label="' + esc(g.name + '. ' + g.tagline) + '"><span class="ic" aria-hidden="true">' + g.emoji + '</span>' +
+        '<span class="tx">' + title(g.name) + '<span class="tg">' + esc(g.tagline) + '</span></span><span class="cnt">👥 ' + esc(g.players) + '</span></button>').join('') +
+      '</div></div>';
     app.onclick = e => {
-      const t = e.target.closest('[data-game],[data-lang],[data-cat],[data-snd]'); if (!t) return;
-      if (t.dataset.game) location.hash = '#/g/' + t.dataset.game;
-      else if (t.dataset.lang) { UP.setLang(t.dataset.lang); UP.home(); }
-      else if (t.dataset.cat) { cat = t.dataset.cat; UP.home(); }
-      else { UP.setSound(!UP.sound); UP.beep(880, .1); UP.home(); }
+      const t = e.target.closest('[data-game],[data-settings]'); if (!t) return;
+      if (t.dataset.game) location.hash = '#/g/' + t.dataset.game; else settings();
     };
   };
   const start = () => UP.route();
