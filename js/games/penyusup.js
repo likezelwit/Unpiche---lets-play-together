@@ -45,7 +45,7 @@
       let tm = null; const stopT = () => { if (tm) { tm.stop(); tm = null; } };
       const aliveIdx = () => S.p.map((x, i) => i).filter(i => S.p[i].a);
       const roleName = r => r === 'c' ? 'Warga' : r === 'u' ? 'Penyusup' : 'Mr. White';
-      const avc = i => 'c' + (i % 8);
+      const avc = i => 'c' + (i % 6);
       const fmt = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
       const tick = total => r => {
         const t = root.querySelector('[data-t]'), b = root.querySelector('[data-bar]');
@@ -87,17 +87,15 @@
       }
       function start() {
         stopT(); limits(); if (S.uc + S.wc === 0) return UP.toast('Pilih minimal 1 penyusup atau Mr. White.');
-        UP.pause(() => {
-          const names = UP.cleanNames().slice(0, MAXP), n = names.length;
-          const roles = UP.shuffle([...Array(S.uc).fill('u'), ...Array(S.wc).fill('w'), ...Array(n - S.uc - S.wc).fill('c')]);
-          const pair = pickPair();
-          S = {
-            ph: 'reveal', uc: S.uc, wc: S.wc, cd: S.cd, sel: S.sel, sec: S.sec, csec: S.csec, tot: S.tot, used: S.used,
-            p: names.map((nm, i) => ({ n: nm, r: roles[i], a: true })), civ: pair[0], und: pair[1],
-            rev: UP.shuffle(names.map((_, i) => i)), ri: 0, round: 1, order: null, ti: 0, pk: null
-          };
-          save(); reveal();
-        }, 500);
+        const names = UP.cleanNames().slice(0, MAXP), n = names.length;
+        const roles = UP.shuffle([...Array(S.uc).fill('u'), ...Array(S.wc).fill('w'), ...Array(n - S.uc - S.wc).fill('c')]);
+        const pair = pickPair();
+        S = {
+          ph: 'reveal', uc: S.uc, wc: S.wc, cd: S.cd, sel: S.sel, sec: S.sec, csec: S.csec, tot: S.tot, used: S.used,
+          p: names.map((nm, i) => ({ n: nm, r: roles[i], a: true })), civ: pair[0], und: pair[1],
+          rev: UP.shuffle(names.map((_, i) => i)), ri: 0, round: 1, order: null, ti: 0, pk: null
+        };
+        save(); reveal();
       }
       function reveal() {
         const i = S.rev[S.ri], p = S.p[i], total = S.p.length;
@@ -110,23 +108,18 @@
           '<button class="btn big" data-a="nextrv" hidden>Udah liatkan? Kasih gih!</button><p class="dots">Pemain ' + (S.ri + 1) + ' dari ' + total + '</p>');
         wireCover();
       }
-      /* Tarik kartu ke atas = kata terlihat. Dilepas = menutup lagi. Tombol muncul setelah pernah terbuka.
-         Pakai addEventListener (bukan onpointer*) supaya stabil lintas browser & dapat diuji. */
+      /* Tarik kartu ke atas = kata terlihat. Dilepas = menutup lagi. Tombol muncul setelah pernah terbuka. */
       function wireCover() {
         const rv = root.querySelector('[data-rv]'), cv = rv.querySelector('[data-cover]'), btn = root.querySelector('[data-a="nextrv"]');
-        let y0 = null, opened = false, holding = false;
+        let y0 = null, opened = false;
         const H = () => rv.clientHeight || 400;
         const set = (v, anim) => { cv.style.transition = anim ? 'transform .35s var(--ease)' : 'none'; cv.style.transform = 'translateY(' + (-v) + 'px)'; };
         const seen = () => { if (!opened) { opened = true; btn.hidden = false; UP.vibrate(25); } };
-        const down = e => { y0 = e.clientY; try { cv.setPointerCapture(e.pointerId); } catch (x) {} set(0, false); };
-        const move = e => { if (y0 == null) return; const dy = Math.max(0, Math.min(H(), y0 - e.clientY)); set(dy, false); if (dy > H() * .4) { seen(); if (!holding) { holding = true; UP.sfx('hot_open'); } } };
-        const up = () => { if (y0 == null) return; y0 = null; set(0, true); if (holding) { holding = false; UP.sfx('hot_close'); } };
-        const key = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); set(H() * .9, true); seen(); UP.sfx('hot_open'); UP.later(() => { set(0, true); UP.sfx('hot_close'); }, 2500); } };
-        cv.addEventListener('pointerdown', down);
-        cv.addEventListener('pointermove', move);
-        cv.addEventListener('pointerup', up);
-        cv.addEventListener('pointercancel', up);
-        cv.addEventListener('keydown', key);
+        cv.onpointerdown = e => { y0 = e.clientY; try { cv.setPointerCapture(e.pointerId); } catch (x) {} set(0, false); };
+        cv.onpointermove = e => { if (y0 == null) return; const dy = Math.max(0, Math.min(H(), y0 - e.clientY)); set(dy, false); if (dy > H() * .4) seen(); };
+        const up = () => { if (y0 == null) return; y0 = null; set(0, true); };
+        cv.onpointerup = up; cv.onpointercancel = up;
+        cv.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); set(H() * .9, true); seen(); UP.later(() => set(0, true), 2500); } };
       }
 
       /* 3. BABAK: kursi diacak, lalu giliran memberi ciri-ciri ------------- */
@@ -153,21 +146,18 @@
           (S.cd ? '<div class="timer" data-t>' + fmt(S.sec * 1000) + '</div><div class="tbar"><i data-bar></i></div>' : '') + '</div>' +
           '<p>' + (nxt != null ? 'Berikutnya: <b>' + esc(S.p[nxt].n) + '</b>' : 'Giliran terakhir. Setelah ini voting!') + '</p></div>' +
           '<button class="btn big" data-a="clued">' + (S.cd ? 'Lewati sisa waktu' : 'Sudah beri ciri-ciri') + '</button>');
-        if (S.cd) tm = UP.timer(S.sec, tick(S.sec), () => { UP.vibrate(200); UP.jingle('skip'); UP.toast('Waktu habis — giliran berakhir.'); clued(); }, { start: 'imposter_timer', end: 'stop_the_timer', tickLast: 3 });
+        if (S.cd) tm = UP.timer(S.sec, tick(S.sec), () => { UP.beep(330, .35, .15, 'square'); UP.vibrate(200); clued(); });
       }
-      function clued() { stopT(); UP.pause(() => { S.ti++; S.ti >= S.order.length ? vote() : clue(); }, 450); }
+      function clued() { stopT(); S.ti++; S.ti >= S.order.length ? vote() : clue(); }
 
       /* 4. VOTING --------------------------------------------------------- */
-      /* doSkip: badan bersama tombol "Semua skip" dan hitung mundur voting habis. */
-      function doSkip() { stopT(); S.round++; newRound(); }
       function vote() {
-        stopT(); S.ph = 'vote'; S.pk = null; save(); UP.sfx('imposter_vote');
+        stopT(); S.ph = 'vote'; S.pk = null; save();
         api.view('<h2>Ruang voting</h2><p class="mute">Diskusi dulu. Kalau sudah sepakat, ketuk kursi si tertuduh.</p>' +
           (S.cd ? '<div class="tmr"><b data-t>' + fmt(S.sec * 1000) + '</b><div class="tbar"><i data-bar></i></div></div>' : '') +
           '<div class="seats">' + S.order.map((i, k) => '<button class="seat" data-a="pick" data-i="' + i + '" aria-pressed="false"><span class="sn ' + avc(i) + '">' + (k + 1) + '</span><span class="nm">' + esc(S.p[i].n) + '</span></button>').join('') + '</div>' +
           '<div class="vfoot"><button class="btn ghost" data-a="skip">Semua pilih skip</button><button class="btn pink big" data-a="elim" disabled>Pilih tertuduh dulu</button></div>');
-        /* BUG FIX: hitung mundur voting habis -> dianggap skip (sebelumnya hanya toast, voting macet). */
-        if (S.cd) tm = UP.timer(S.sec, tick(S.sec), () => { UP.vibrate(200); UP.jingle('skip'); UP.toast('Waktu voting habis — dianggap skip.'); UP.pause(doSkip, 600); }, { start: 'imposter_timer', end: 'clock_chime', tickLast: 3 });
+        if (S.cd) tm = UP.timer(S.sec, tick(S.sec), () => { UP.beep(330, .35, .15, 'square'); UP.vibrate(200); UP.toast('Waktu voting habis! Tentukan sekarang.'); });
       }
       function pick(el) {
         const i = +el.dataset.i; S.pk = S.pk === i ? null : i;
@@ -177,9 +167,7 @@
       }
       function elim() {
         if (S.pk == null) return UP.toast('Ketuk kursi si tertuduh dulu.');
-        stopT(); S.p[S.pk].a = false; S.last = S.pk; S.ph = 'elim'; save();
-        UP.sfx(S.p[S.last].r === 'c' ? 'reveal_civilian' : 'reveal_imposter');
-        UP.pause(elimView, 500);
+        stopT(); S.p[S.pk].a = false; S.last = S.pk; S.ph = 'elim'; save(); elimView();
       }
       function elimView() {
         const p = S.p[S.last];
@@ -204,9 +192,7 @@
           : S.winner === 'inf' ? (!p.a ? 0 : p.r === 'u' ? 4 : p.r === 'w' ? 3 : 0)
           : (p.r === 'w' ? 6 : 0));
         S.p.forEach((p, i) => { S.tot[p.n] = (S.tot[p.n] || 0) + S.pts[i]; });
-        S.ph = 'end'; save();
-        UP.jingle(S.winner === 'civ' ? 'win' : 'lose');
-        UP.pause(end, 600);
+        S.ph = 'end'; save(); end();
       }
       function end() {
         const t = { civ: ['Warga menang! 🎉', 'Semua penyusup dan Mr. White berhasil dibongkar.'], inf: ['Penyusup menang! 😈', 'Mereka berhasil berbaur sampai akhir.'], w: ['Mr. White menang! 🤯', 'Tebakannya tepat sasaran.'] }[S.winner];
@@ -230,17 +216,17 @@
         cds(el) { S.sel = el.dataset.s; S.sec = S.sel === 'custom' ? (S.csec || 45) : +S.sel; setup(); },
         cdin(t) { const v = Math.round(+t.value); if (v > 0) { S.csec = Math.min(600, Math.max(5, v)); S.sec = S.csec; } },
         start,
-        nextrv() { UP.pause(() => { S.ri++; if (S.ri >= S.p.length) newRound(); else { save(); reveal(); } }, 400); },
-        startround() { UP.pause(() => { S.ti = 0; clue(); }, 450); },
+        nextrv() { S.ri++; if (S.ri >= S.p.length) newRound(); else { save(); reveal(); } },
+        startround() { S.ti = 0; clue(); },
         clued, pick, elim,
-        skip() { stopT(); UP.jingle('skip'); UP.toast('Semua skip. Tidak ada yang tersingkir.'); UP.pause(doSkip, 500); },
-        cont() { UP.sfxStop(); UP.pause(() => { S.p[S.last].r === 'w' ? guess() : after(); }, 450); },
+        skip() { stopT(); UP.toast('Semua skip. Tidak ada yang tersingkir.'); S.round++; newRound(); },
+        cont() { S.p[S.last].r === 'w' ? guess() : after(); },
         gok() {
           const g = (root.querySelector('#gv').value || '').trim().toLowerCase(); if (!g) return UP.toast('Ketik tebakanmu dulu.');
           const ok = S.civ.split('|').some(x => x.trim().toLowerCase() === g);
-          if (ok) { S.winner = 'w'; finish(); } else { UP.jingle('lose'); UP.toast('Salah! Permainan berlanjut.'); UP.pause(after, 600); }
+          if (ok) { S.winner = 'w'; finish(); } else { UP.toast('Salah! Permainan berlanjut.'); after(); }
         },
-        gno() { UP.pause(after, 450); },
+        gno() { after(); },
         again: start, tosetup: setup,
         rsc() { UP.confirm('Reset skor?', 'Skor semua pemain kembali ke 0.', 'Ya, reset', () => { S.tot = {}; end(); }); },
         home() { api.home(); }
