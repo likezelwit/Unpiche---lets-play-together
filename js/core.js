@@ -42,7 +42,7 @@
     const m = document.createElement('div'); m.className = 'modal';
     m.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html + '<button class="btn" data-close>Mengerti</button></div>';
     m.onclick = e => { if (e.target === m || e.target.closest('[data-close]')) m.remove(); };
-    document.body.appendChild(m); return m;
+    document.body.appendChild(m); UP.sfx('open'); return m;
   };
   UP.confirm = (title, text, okLabel, onOk) => {
     const m = UP.modal('<h2>' + title + '</h2><p class="mute">' + text + '</p><button class="btn pink" data-yes>' + okLabel + '</button>');
@@ -50,6 +50,28 @@
     m.querySelector('[data-close]').className = 'btn ghost';
     m.querySelector('[data-yes]').onclick = () => { m.remove(); onOk(); };
   };
+
+  /* Timer ring (SVG circular progress) — dipakai game bertimer untuk tampilan wow. */
+  const RING_R = 54, RING_C = 2 * Math.PI * RING_R;
+  UP.ringHTML = (id, label) =>
+    '<div class="ring" data-ring="' + id + '"><svg viewBox="0 0 128 128" aria-hidden="true">' +
+    '<circle class="bg" cx="64" cy="64" r="' + RING_R + '"/>' +
+    '<circle class="fg" cx="64" cy="64" r="' + RING_R + '" data-ring-fg="' + id + '"/></svg>' +
+    '<span class="timer" data-t>' + (label == null ? '' : label) + '</span></div>';
+  UP.ringUpdate = (id, frac) => {
+    const fg = document.querySelector('[data-ring-fg="' + id + '"]');
+    if (fg) fg.style.strokeDashoffset = RING_C * (1 - Math.max(0, Math.min(1, frac)));
+  };
+  /* Suara ketukan global: tiap tap elemen interaktif bunyi "click"/"back"/"start".
+     Dipasang di fase capture agar bunyi seketika, sebelum handler game. */
+  document.addEventListener('click', e => {
+    const el = e.target.closest('[data-a],.btn,.chip,.seat,.ib,.tile,.hero,.sw,[data-intro-go],[data-game]');
+    if (!el || el.disabled) return;
+    const d = el.dataset || {};
+    if (d.nav === 'home') UP.sfx('back');
+    else if (el.classList.contains('tile') || el.classList.contains('hero') || el.hasAttribute('data-intro-go')) UP.sfx('start');
+    else UP.sfx('click');
+  }, true);
 
   /* Timer & cleanup yang otomatis dibersihkan saat keluar dari game. */
   let timers = [], cleanups = [];

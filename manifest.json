@@ -1,0 +1,15 @@
+{
+  "name": "UnpicHe — Party Game Indonesia",
+  "short_name": "UnpicHe",
+  "description": "Kumpulan party game Indonesia: Penyusup, Bom Estafet, Tebak Kepala, Sebut 3, Tabu, Jujur atau Tantangan. Satu HP, ramai-ramai.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d0d12",
+  "theme_color": "#0d0d12",
+  "lang": "id",
+  "icons": [
+    { "src": "assets/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

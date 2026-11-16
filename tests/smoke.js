@@ -7,7 +7,7 @@ function boot(){
   const w=dom.window; w.scrollTo=()=>{}; w.console.error=(...a)=>errors.push(a.join(' '));
   w.addEventListener('error',e=>errors.push('ERR '+e.message));
   let off=0; const real=w.Date.now; w.Date.now=()=>real.call(w.Date)+off; w.__bump=ms=>{off+=ms};
-  for(const f of ['js/core.js','js/games/penyusup.js','js/games/tebak-kepala.js','js/games/bom-estafet.js','js/games/sebut-tiga.js','js/games/jujur-tantangan.js','js/games/tabu.js','js/app.js']) w.eval(fs.readFileSync(path.join(root,f),'utf8'));
+  for(const f of ['js/core.js','js/audio.js','js/stats.js','js/confetti.js','js/games/penyusup.js','js/games/tebak-kepala.js','js/games/bom-estafet.js','js/games/sebut-tiga.js','js/games/jujur-tantangan.js','js/games/tabu.js','js/app.js']) w.eval(fs.readFileSync(path.join(root,f),'utf8'));
   return w;
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));

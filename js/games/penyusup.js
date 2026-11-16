@@ -14,7 +14,21 @@
     ['Coca Cola|Coca Cola', 'Pepsi|Pepsi'], ['Indomie|Indomie', 'Mie Sedaap|Mie Sedaap'], ['Gojek|Gojek', 'Grab|Grab'],
     ['Shopee|Shopee', 'Tokopedia|Tokopedia'], ['YouTube|YouTube', 'TikTok|TikTok'], ['Indomaret|Indomaret', 'Alfamart|Alfamart'],
     ['Aqua|Aqua', 'Le Minerale|Le Minerale'], ['WhatsApp|WhatsApp', 'Telegram|Telegram'], ['Burger|Burger', 'Hot Dog|Hot Dog'],
-    ['Pesawat|Airplane', 'Helikopter|Helicopter'], ['Payung|Umbrella', 'Jas Hujan|Raincoat']
+    ['Pesawat|Airplane', 'Helikopter|Helicopter'], ['Payung|Umbrella', 'Jas Hujan|Raincoat'],
+    ['Sarapan|Breakfast', 'Makan Malam|Dinner'], ['Lemari|Cupboard', 'Rak Buku|Bookshelf'],
+    ['Topi|Hat', 'Kupluk|Beanie'], ['Sikat|Brush', 'Sisir|Comb'],
+    ['Kemeja|Shirt', 'Kaos|T-shirt'], ['Dompet|Wallet', 'Tas Punggung|Backpack'],
+    ['Lampu|Lamp', 'Lilin|Candle'], ['Kipas|Fan', 'AC|Air Conditioner'],
+    ['Spidol|Marker', 'Kapur|Chalk'], ['Buku|Book', 'Majalah|Magazine'],
+    ['Piano|Piano', 'Biola|Violin'], ['Drum|Drum', 'Gitar|Guitar'],
+    ['Gula|Sugar', 'Garam|Salt'], ['Merah|Red', 'Jingga|Orange'],
+    ['Senin|Monday', 'Selasa|Tuesday'], ['Pagi|Morning', 'Sore|Afternoon'],
+    ['Dingin|Cold', 'Panas|Hot'], ['Trotoar|Sidewalk', 'Jalan|Road'],
+    ['Kertas|Paper', 'Karton|Cardboard'], ['Sendok|Spoon', 'Garpu|Fork'],
+    ['Piring|Plate', 'Mangkok|Bowl'], ['Jendela|Window', 'Pintu|Door'],
+    ['Tangga|Stairs', 'Lift|Elevator'], ['Sapu|Broom', 'Pel|Mop'],
+    ['Jam|Clock', 'Weker|Alarm Clock'], ['Sabuk|Belt', 'Dasi|Tie'],
+    ['Kacamata|Glasses', 'Lens|Contact Lens'], ['Sarung|Sarong', 'Jubah|Robe']
   ];
   const MAXP = 30, MINC = 2; // maks pemain, minimal warga
   const CDS = [['10', '10 detik'], ['20', '20 detik'], ['30', '30 detik'], ['60', '1 menit'], ['180', '3 menit'], ['custom', 'Atur']];
@@ -49,7 +63,10 @@
       const fmt = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
       const tick = total => r => {
         const t = root.querySelector('[data-t]'), b = root.querySelector('[data-bar]');
-        if (t) t.textContent = fmt(r); if (b) b.style.width = Math.max(0, r / (total * 10)) + '%';
+        if (t) t.textContent = fmt(r);
+        UP.ringUpdate('pc', r / (total * 1000));
+        if (b) b.style.width = Math.max(0, r / (total * 10)) + '%';
+        if (r < 6000 && t && t._l !== Math.ceil(r / 1000)) { t._l = Math.ceil(r / 1000); UP.sfx('tick'); }
       };
       /* Penyusup dan Mr. White bebas (0 juga boleh), asal warga tetap minimal MINC. */
       function limits() {
@@ -114,7 +131,7 @@
         let y0 = null, opened = false;
         const H = () => rv.clientHeight || 400;
         const set = (v, anim) => { cv.style.transition = anim ? 'transform .35s var(--ease)' : 'none'; cv.style.transform = 'translateY(' + (-v) + 'px)'; };
-        const seen = () => { if (!opened) { opened = true; btn.hidden = false; UP.vibrate(25); } };
+        const seen = () => { if (!opened) { opened = true; btn.hidden = false; UP.sfx('reveal'); UP.vibrate(25); } };
         cv.onpointerdown = e => { y0 = e.clientY; try { cv.setPointerCapture(e.pointerId); } catch (x) {} set(0, false); };
         cv.onpointermove = e => { if (y0 == null) return; const dy = Math.max(0, Math.min(H(), y0 - e.clientY)); set(dy, false); if (dy > H() * .4) seen(); };
         const up = () => { if (y0 == null) return; y0 = null; set(0, true); };
@@ -143,10 +160,10 @@
         const i = S.order[S.ti], p = S.p[i], nxt = S.order[S.ti + 1];
         api.view('<div class="stage pink"><div class="pills"><span class="pill">Babak ' + S.round + '</span><span class="pill">Giliran ' + (S.ti + 1) + ' dari ' + S.order.length + '</span></div>' +
           '<div class="center"><span class="av big ' + avc(i) + '">' + (S.ti + 1) + '</span><h2>' + esc(p.n) + '</h2><p>Sebutkan ciri-ciri kata, benda, atau makhluk yang kamu dapat. Jangan menyebut katanya langsung!</p>' +
-          (S.cd ? '<div class="timer" data-t>' + fmt(S.sec * 1000) + '</div><div class="tbar"><i data-bar></i></div>' : '') + '</div>' +
+          (S.cd ? UP.ringHTML('pc', fmt(S.sec * 1000)) : '') + '</div>' +
           '<p>' + (nxt != null ? 'Berikutnya: <b>' + esc(S.p[nxt].n) + '</b>' : 'Giliran terakhir. Setelah ini voting!') + '</p></div>' +
           '<button class="btn big" data-a="clued">' + (S.cd ? 'Lewati sisa waktu' : 'Sudah beri ciri-ciri') + '</button>');
-        if (S.cd) tm = UP.timer(S.sec, tick(S.sec), () => { UP.beep(330, .35, .15, 'square'); UP.vibrate(200); clued(); });
+        if (S.cd) tm = UP.timer(S.sec, tick(S.sec), () => { UP.sfx('wrong'); UP.vibrate(200); clued(); });
       }
       function clued() { stopT(); S.ti++; S.ti >= S.order.length ? vote() : clue(); }
 
@@ -167,7 +184,8 @@
       }
       function elim() {
         if (S.pk == null) return UP.toast('Ketuk kursi si tertuduh dulu.');
-        stopT(); S.p[S.pk].a = false; S.last = S.pk; S.ph = 'elim'; save(); elimView();
+        stopT(); S.p[S.pk].a = false; S.last = S.pk; S.ph = 'elim'; save();
+        UP.sfx('wrong'); UP.vibrate(120); elimView();
       }
       function elimView() {
         const p = S.p[S.last];
@@ -191,11 +209,13 @@
         S.pts = S.p.map(p => S.winner === 'civ' ? (p.r === 'c' ? 2 : 0)
           : S.winner === 'inf' ? (!p.a ? 0 : p.r === 'u' ? 4 : p.r === 'w' ? 3 : 0)
           : (p.r === 'w' ? 6 : 0));
+        UP.confetti(); UP.sfx('win');
+        UP.stats.record('penyusup', { winners: S.p.filter((p, i) => S.pts[i] > 0).map(p => p.n) });
         S.p.forEach((p, i) => { S.tot[p.n] = (S.tot[p.n] || 0) + S.pts[i]; });
         S.ph = 'end'; save(); end();
       }
       function end() {
-        const t = { civ: ['Warga menang! 🎉', 'Semua penyusup dan Mr. White berhasil dibongkar.'], inf: ['Penyusup menang! 😈', 'Mereka berhasil berbaur sampai akhir.'], w: ['Mr. White menang! 🤯', 'Tebakannya tepat sasaran.'] }[S.winner];
+        const t = { civ: ['Warga menang!', 'Semua penyusup dan Mr. White berhasil dibongkar.'], inf: ['Penyusup menang!', 'Mereka berhasil berbaur sampai akhir.'], w: ['Mr. White menang!', 'Tebakannya tepat sasaran.'] }[S.winner];
         const order = S.p.map((p, i) => i).sort((a, b) => (S.tot[S.p[b].n] || 0) - (S.tot[S.p[a].n] || 0));
         api.view('<div class="center"><h2>' + t[0] + '</h2><p class="mute">' + t[1] + '</p></div>' +
           '<div class="card col"><div class="row"><span class="mute">Kata warga</span><b>' + esc(UP.w(S.civ)) + '</b></div><div class="row"><span class="mute">Kata penyusup</span><b>' + esc(UP.w(S.und)) + '</b></div></div>' +
@@ -224,7 +244,7 @@
         gok() {
           const g = (root.querySelector('#gv').value || '').trim().toLowerCase(); if (!g) return UP.toast('Ketik tebakanmu dulu.');
           const ok = S.civ.split('|').some(x => x.trim().toLowerCase() === g);
-          if (ok) { S.winner = 'w'; finish(); } else { UP.toast('Salah! Permainan berlanjut.'); after(); }
+          if (ok) { S.winner = 'w'; finish(); } else { UP.sfx('wrong'); UP.toast('Salah! Permainan berlanjut.'); after(); }
         },
         gno() { after(); },
         again: start, tosetup: setup,

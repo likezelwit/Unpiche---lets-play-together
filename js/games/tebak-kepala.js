@@ -9,7 +9,8 @@
     { id: 'aksi', n: 'Aksi (Peragakan!)|Actions (Act It Out!)', e: '🤸', w: 'Berenang|Swimming;Menari|Dancing;Tidur|Sleeping;Memancing|Fishing;Bersin|Sneezing;Menyetir|Driving;Selfie|Taking a Selfie;Mencuci Baju|Washing Clothes;Bermain Gitar|Playing Guitar;Tinju|Boxing;Naik Motor|Riding a Motorbike;Menangis|Crying;Memasak|Cooking;Mendaki|Hiking;Menggosok Gigi|Brushing Teeth;Tertawa|Laughing;Menelepon|Making a Call;Terbang|Flying;Menjahit|Sewing;Karaoke|Karaoke' },
     { id: 'film', n: 'Film & Dongeng|Movies & Tales', e: '🎬', w: 'Cinderella|Cinderella;Si Kancil|The Mouse-deer;Malin Kundang|Malin Kundang;Superman|Superman;Spider-Man|Spider-Man;Frozen|Frozen;Harry Potter|Harry Potter;Titanic|Titanic;Batman|Batman;Upin & Ipin|Upin & Ipin;Doraemon|Doraemon;Shrek|Shrek;Lion King|The Lion King;Bawang Merah Bawang Putih|Bawang Merah & Bawang Putih;Finding Nemo|Finding Nemo;Aladdin|Aladdin;Toy Story|Toy Story;Avatar|Avatar;Naruto|Naruto;Sangkuriang|Sangkuriang' },
     { id: 'olahraga', n: 'Olahraga|Sports', e: '⚽', w: 'Sepak Bola|Football;Bulu Tangkis|Badminton;Basket|Basketball;Renang|Swimming;Voli|Volleyball;Tenis Meja|Table Tennis;Balap Motor|MotoGP;Panjat Tebing|Rock Climbing;Sepak Takraw|Sepak Takraw;Pencak Silat|Pencak Silat;Golf|Golf;Yoga|Yoga;Lari Maraton|Marathon;Skateboard|Skateboarding;Angkat Besi|Weightlifting;Catur|Chess;Selancar|Surfing;Tinju|Boxing' },
-    { id: 'khas', n: 'Khas Indonesia|Very Indonesian', e: '🇮🇩', w: 'Becak|Pedicab;Batik|Batik;Angklung|Angklung;Wayang Kulit|Shadow Puppet;Gudeg|Gudeg;Kopi Tubruk|Tubruk Coffee;Tahu Tempe|Tofu & Tempeh;Kebaya|Kebaya;Garuda|Garuda;Panjat Pinang|Greased Pole Climb;Lomba Makan Kerupuk|Cracker Eating Contest;Gotong Royong|Mutual Cooperation;Mudik|Going Home for Eid;Warung|Small Shop;Angkot|Minibus;Ondel-ondel|Ondel-ondel;Reog Ponorogo|Reog Ponorogo;Rujak|Rujak;Dangdut|Dangdut;Monas|National Monument' }
+    { id: 'khas', n: 'Khas Indonesia|Very Indonesian', e: '🇮🇩', w: 'Becak|Pedicab;Batik|Batik;Angklung|Angklung;Wayang Kulit|Shadow Puppet;Gudeg|Gudeg;Kopi Tubruk|Tubruk Coffee;Tahu Tempe|Tofu & Tempeh;Kebaya|Kebaya;Garuda|Garuda;Panjat Pinang|Greased Pole Climb;Lomba Makan Kerupuk|Cracker Eating Contest;Gotong Royong|Mutual Cooperation;Mudik|Going Home for Eid;Warung|Small Shop;Angkot|Minibus;Ondel-ondel|Ondel-ondel;Reog Ponorogo|Reog Ponorogo;Rujak|Rujak;Dangdut|Dangdut;Monas|National Monument' },
+    { id: 'sains', n: 'Sains & Alam|Science & Nature', e: '🔬', w: 'Atom|Atom;Magnet|Magnet;Vulkan|Volcano;Gempa|Earthquake;Komet|Comet;Planet|Planet;Sel|Cell;DNA|DNA;Fotosintesis|Photosynthesis;Gravitasi|Gravity;Litium|Lithium;Cahaya|Light;Molekul|Molecule;Fosil|Fossil;Aurora|Aurora;Lubang Hitam|Black Hole;Ekosistem|Ecosystem;Kuarsa|Quartz' }
   ];
   const WORDS = id => CATS.find(c => c.id === id).w.split(';');
   UP.reg({
@@ -56,8 +57,8 @@
       function count() {
         S.ph = 'count'; let n = 3;
         (function tick() {
-          api.view('<div class="stage"><div class="big-num" style="margin:auto">' + n + '</div></div>'); UP.beep(520, .12);
-          if (n > 1) { n--; UP.later(tick, 900); } else UP.later(play, 900);
+          api.view('<div class="stage"><div class="big-num" style="margin:auto">' + n + '</div></div>');
+          if (n > 1) { UP.sfx('countbeep'); n--; UP.later(tick, 900); } else { UP.sfx('countgo'); UP.later(play, 900); }
         })();
       }
       function nextWord() {
@@ -66,14 +67,14 @@
       }
       function play() {
         S.ph = 'play'; R = { ok: [], sk: [] }; armed = true; base = null;
-        api.view('<div class="stage" id="st"><div><div class="timer" id="tm">' + S.dur + '</div><div class="tbar"><i id="tb"></i></div></div><div class="word" id="w"></div>' +
+        api.view('<div class="stage" id="st"><div>' + UP.ringHTML('tk', S.dur) + '</div><div class="word" id="w"></div>' +
           '<div class="row" style="gap:12px"><button class="btn white" data-a="sk">Lewati</button><button class="btn ok" data-a="ok">Benar ✓</button></div></div>');
         nextWord();
-        tl = UP.timer(S.dur, r => { const t = root.querySelector('#tm'); if (!t) return; t.textContent = Math.ceil(r / 1000); root.querySelector('#tb').style.width = (r / (S.dur * 1000) * 100) + '%'; if (r < 6000 && Math.ceil(r / 1000) !== t._l) { t._l = Math.ceil(r / 1000); UP.beep(900, .05, .08); } }, finishRound);
+        tl = UP.timer(S.dur, r => { const t = root.querySelector('[data-t]'); if (!t) return; t.textContent = Math.ceil(r / 1000); UP.ringUpdate('tk', r / (S.dur * 1000)); if (r < 6000 && Math.ceil(r / 1000) !== t._l) { t._l = Math.ceil(r / 1000); UP.sfx('tick'); } }, finishRound);
         if (S.tilt) tiltOn();
       }
       function flash(c) { const st = root.querySelector('#st'); if (!st) return; st.classList.add(c); setTimeout(() => st.classList.remove(c), 260); }
-      function act(good) { if (S.ph !== 'play') return; (good ? R.ok : R.sk).push(cur); flash(good ? 'flash-ok' : 'flash-bad'); UP.beep(good ? 880 : 300, .1); UP.vibrate(good ? 40 : 15); nextWord(); }
+      function act(good) { if (S.ph !== 'play') return; (good ? R.ok : R.sk).push(cur); flash(good ? 'flash-ok' : 'flash-bad'); UP.sfx(good ? 'correct' : 'pass'); UP.vibrate(good ? 40 : 15); nextWord(); }
       function tiltOn() {
         const h = e => {
           if (e.beta == null || S.ph !== 'play') return;
@@ -86,7 +87,7 @@
       }
       function finishRound() {
         if (S.ph !== 'play') return; if (tl) tl.stop();
-        UP.beep(200, .5, .2, 'square'); UP.vibrate([200, 80, 200]);
+        UP.sfx('wrong'); UP.vibrate([200, 80, 200]);
         S.sc[S.turn] += R.ok.length; S.last = { ok: R.ok, sk: R.sk }; S.ph = 'result'; save(); result();
       }
       function result() {
@@ -98,6 +99,7 @@
       function final() {
         S.ph = 'final'; save();
         const order = S.p.map((n, i) => ({ n, s: S.sc[i], i })).sort((a, b) => b.s - a.s), top = order[0].s;
+        UP.confetti(); UP.sfx('win'); UP.stats.record('tebak-kepala', { winners: order.filter(o => o.s === top).map(o => o.n) });
         api.view('<div class="center"><h2>' + order.filter(o => o.s === top).map(o => esc(o.n)).join(' & ') + ' menang! 🏆</h2></div><div class="score">' +
           order.map(o => '<div class="s ' + (o.s === top ? 'first' : '') + '"><span class="av c' + (o.i % 6) + '">' + (o.i + 1) + '</span>' + esc(o.n) + '<b>' + o.s + '</b></div>').join('') + '</div><button class="btn big" data-a="again">Main lagi</button><button class="btn ghost" data-a="home">Ke beranda</button>');
       }

@@ -668,3 +668,50 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ==========================================================================
+   15. V2 — Timer ring, settings, stats, confetti, polish
+   ========================================================================== */
+
+/* Timer ring (SVG circular progress). Lingkaran menyusut saat waktu berjalan. */
+.ring { position: relative; width: 128px; height: 128px; display: inline-grid; place-items: center; }
+.ring svg { position: absolute; inset: 0; width: 128px; height: 128px; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 10; }
+.ring circle.bg { stroke: rgba(255, 255, 255, .18); }
+.ring circle.fg { stroke: #fff; stroke-linecap: round; stroke-dasharray: 339.29; stroke-dashoffset: 0; transition: stroke-dashoffset .25s linear, stroke .3s; }
+#bm.hot .ring circle.fg, .ring.hot circle.fg { stroke: var(--bad); }
+.ring .timer { font-size: 2.4rem; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; }
+.ring.big { width: 160px; height: 160px; }
+.ring.big svg { width: 160px; height: 160px; }
+.ring.big .timer { font-size: 3rem; }
+
+/* Settings panel rows */
+.set-row { padding: 12px 0; border-top: 1px solid rgba(255, 255, 255, .06); }
+.set-row:first-of-type { border-top: 0; }
+
+/* Stats strip di beranda */
+.stat-strip { display: flex; gap: var(--sp-4); flex-wrap: wrap; justify-content: center; padding: var(--sp-2) var(--sp-5); margin: 0 0 var(--sp-2); }
+.stat-strip span { font-size: var(--fs-sm); color: var(--mute); display: inline-flex; align-items: center; gap: 4px; }
+.stat-strip b { color: var(--ink); }
+
+/* Stats modal boxes */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.stat-box { padding: var(--sp-4); border-radius: var(--r-md); background: var(--card-2); text-align: center; }
+.stat-box b { display: block; font-size: 2rem; font-weight: 900; color: var(--sun); line-height: 1.1; }
+.stat-box small { color: var(--mute); font-size: var(--fs-xs); }
+
+/* Badge "sudah main Nx" di pojok kiri atas tile */
+.tile .played { position: absolute; left: 8px; top: 8px; padding: 3px 9px; border-radius: var(--r-pill); background: rgba(0, 0, 0, .5); color: #fff; font-weight: 900; font-size: var(--fs-xs); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+
+/* Hero pill dengan ikon */
+.hero .go { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Bom hot: ring & ledakan merah, pulse */
+#bm.hot { box-shadow: inset 0 0 0 4px rgba(255, 75, 80, .35); }
+#bm.hot .bomb { animation-duration: .35s; }
+
+/* Big-num count: tanpa stroke, shadow halus */
+.big-num { -webkit-text-stroke: 0; text-shadow: 0 4px 0 rgba(0, 0, 0, .2); }
+
+/* Pulse CTA dihapus: animasi scale terus-menerus bikin tombol tidak stabil
+   untuk klik (actionability) & mengganggu. Gunakan scale hanya saat :active. */
