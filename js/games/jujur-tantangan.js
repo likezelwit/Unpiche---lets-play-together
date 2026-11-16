@@ -34,7 +34,7 @@
         S.ph = 'setup';
         api.view('<h2>Pemain</h2>' + UP.playersHTML(2, 12) + '<h3>Tingkat keseruan</h3><div class="seg">' + LV.map((l, i) => '<button class="' + (S.lv === i ? 'on' : '') + '" data-a="lv" data-i="' + i + '">' + l[1] + ' ' + l[0] + '</button>').join('') + '</div><button class="btn big" data-a="start">Mulai</button>', true);
       }
-      function start() { S.p = UP.cleanNames(); S.turn = 0; S.skips = S.p.map(() => 0); S.used = { t: [], d: [] }; choose(); }
+      function start() { UP.pause(() => { S.p = UP.cleanNames(); S.turn = 0; S.skips = S.p.map(() => 0); S.used = { t: [], d: [] }; choose(); }, 500); }
       function choose() {
         S.ph = 'choose'; save();
         api.view(pills() + '<div class="center"><span class="av big c' + (S.turn % 8) + '">' + (S.turn + 1) + '</span><h2>' + esc(S.p[S.turn]) + ', pilih!</h2></div><button class="btn big" data-a="t">Jujur</button><button class="btn pink big" data-a="d">Tantangan</button>');
@@ -50,9 +50,9 @@
       }
       api.on({
         ...api.pl(setup, 2, 12), lv(el) { S.lv = +el.dataset.i; setup(); }, start,
-        t() { draw('t'); }, d() { draw('d'); },
-        skip() { S.cur.skipped = true; S.skips[S.turn]++; show(); },
-        done() { S.turn = (S.turn + 1) % S.p.length; choose(); }
+        t() { UP.pause(() => draw('t'), 400); }, d() { UP.pause(() => draw('d'), 400); },
+        skip() { UP.pause(() => { S.cur.skipped = true; S.skips[S.turn]++; show(); }, 400); },
+        done() { UP.pause(() => { S.turn = (S.turn + 1) % S.p.length; choose(); }, 500); }
       });
       if (S.ph === 'choose') choose(); else if (S.ph === 'card' && S.cur) show(); else setup();
     }

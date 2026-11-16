@@ -45,8 +45,10 @@
       }
       function start() {
         if (!S.sel.length) return UP.toast('Pilih minimal satu kategori.');
-        S.p = UP.cleanNames(); S.sc = S.p.map(() => 0); S.turn = 0; S.qi = 0;
-        S.queue = UP.shuffle(S.sel.flatMap(WORDS)); S.ph = 'ready'; save(); ready();
+        UP.pause(() => {
+          S.p = UP.cleanNames(); S.sc = S.p.map(() => 0); S.turn = 0; S.qi = 0;
+          S.queue = UP.shuffle(S.sel.flatMap(WORDS)); S.ph = 'ready'; save(); ready();
+        }, 500);
       }
       function ready() {
         S.ph = 'ready'; save();
@@ -87,7 +89,9 @@
       function finishRound() {
         if (S.ph !== 'play') return; if (tl) tl.stop();
         UP.vibrate([200, 80, 200]);
-        S.sc[S.turn] += R.ok.length; S.last = { ok: R.ok, sk: R.sk }; S.ph = 'result'; save(); result();
+        S.sc[S.turn] += R.ok.length; S.last = { ok: R.ok, sk: R.sk }; S.ph = 'result'; save();
+        UP.jingle(R.ok.length > 0 ? 'win' : 'lose');
+        UP.pause(result, 500);
       }
       function result() {
         const L = S.last, lastTurn = S.turn + 1 >= S.p.length;
@@ -96,10 +100,12 @@
           '<button class="btn big" data-a="nextturn">' + (lastTurn ? 'Lihat hasil akhir' : 'Giliran ' + esc(S.p[S.turn + 1])) + '</button>');
       }
       function final() {
-        S.ph = 'final'; save();
-        const order = S.p.map((n, i) => ({ n, s: S.sc[i], i })).sort((a, b) => b.s - a.s), top = order[0].s;
-        api.view('<div class="center"><h2>' + order.filter(o => o.s === top).map(o => esc(o.n)).join(' & ') + ' menang! 🏆</h2></div><div class="score">' +
-          order.map(o => '<div class="s ' + (o.s === top ? 'first' : '') + '"><span class="av c' + (o.i % 8) + '">' + (o.i + 1) + '</span>' + esc(o.n) + '<b>' + o.s + '</b></div>').join('') + '</div><button class="btn big" data-a="again">Main lagi</button><button class="btn ghost" data-a="home">Ke beranda</button>');
+        S.ph = 'final'; save(); UP.jingle('win');
+        UP.pause(() => {
+          const order = S.p.map((n, i) => ({ n, s: S.sc[i], i })).sort((a, b) => b.s - a.s), top = order[0].s;
+          api.view('<div class="center"><h2>' + order.filter(o => o.s === top).map(o => esc(o.n)).join(' & ') + ' menang! 🏆</h2></div><div class="score">' +
+            order.map(o => '<div class="s ' + (o.s === top ? 'first' : '') + '"><span class="av c' + (o.i % 8) + '">' + (o.i + 1) + '</span>' + esc(o.n) + '<b>' + o.s + '</b></div>').join('') + '</div><button class="btn big" data-a="again">Main lagi</button><button class="btn ghost" data-a="home">Ke beranda</button>');
+        }, 600);
       }
       api.on({
         ...api.pl(setup, 2, 12),
@@ -108,11 +114,11 @@
         start,
         go() {
           if (S.tilt && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => {});
-          count();
+          UP.pause(count, 400);
         },
         ok() { act(true); }, sk() { act(false); },
-        nextturn() { S.turn++; if (S.turn >= S.p.length) final(); else ready(); },
-        again() { S = { ph: 'setup', sel: S.sel, dur: S.dur, tilt: S.tilt }; setup(); }, home() { api.home(); }
+        nextturn() { UP.pause(() => { S.turn++; if (S.turn >= S.p.length) final(); else ready(); }, 450); },
+        again() { UP.pause(() => { S = { ph: 'setup', sel: S.sel, dur: S.dur, tilt: S.tilt }; setup(); }, 400); }, home() { api.home(); }
       });
       if (S.ph === 'ready') ready(); else if (S.ph === 'result') result(); else if (S.ph === 'final') final(); else setup();
     }

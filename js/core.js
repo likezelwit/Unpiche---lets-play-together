@@ -110,6 +110,30 @@
       o.start(); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + d); o.stop(c.currentTime + d);
     } catch (e) {}
   };
+  /* Jingle: rangkaian nada pendek untuk momen besar (menang, kalah, skip, start).
+     Tidak butuh file mp3 — disintesis dari oscillator agar ringan & tumpang tindih. */
+  UP.jingle = (name) => {
+    if (!UP.sound || noAudio) return;
+    const c = ctx(); if (!c) return;
+    if (c.state === 'suspended') c.resume().catch(() => {});
+    const SEQ = {
+      win:  [[523.25, 0, .16], [659.25, 130, .16], [783.99, 260, .16], [1046.5, 390, .22]],
+      lose: [[392, 0, .18, 'sawtooth'], [349.23, 160, .18, 'sawtooth'], [261.63, 340, .24, 'sawtooth']],
+      skip: [[440, 0, .12], [329.63, 140, .14]],
+      start: [[440, 0, .1], [659.25, 110, .12]]
+    };
+    const seq = SEQ[name]; if (!seq) return;
+    const t0 = c.currentTime;
+    seq.forEach(([f, at, v, type]) => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(.0001, t0 + at / 1000);
+      g.gain.exponentialRampToValueAtTime(v, t0 + at / 1000 + .015);
+      g.gain.exponentialRampToValueAtTime(.0001, t0 + at / 1000 + .26);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0 + at / 1000); o.stop(t0 + at / 1000 + .28);
+    });
+  };
   UP.toast = msg => {
     document.querySelectorAll('.toast').forEach(t => t.remove());
     const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
@@ -129,15 +153,37 @@
   };
 
   /* Timer & cleanup yang otomatis dibersihkan saat keluar dari game. */
-  let timers = [], cleanups = [];
-  /* opsi o.start / o.end / o.stop: nama suara, atau null untuk membisukan.
-     Bawaan: mulai = start_the_timer, habis = clock_chime, dihentikan manual = stop_the_timer. */
+  let timers = [], cleanups = [], paused = false;
+  /* Jeda singkat (default 0.5 detik) sebelum transisi besar antar layar, supaya
+     suara/animasi umpan balik sempat terdengar & terlihat sebelum layar berganti.
+     Saat jeda aktif, klik data-a diabaikan (lihat mountGame) agar tidak dobel-tap.
+     Di lingkungan tes (jsdom) jeda dijalankan sinkron supaya tes tetap cepat. */
+  UP.isPaused = () => paused;
+  UP.pause = (fn, ms) => {
+    if (noAudio) return fn();                          /* jsdom: langsung jalan */
+    paused = true;
+    const t = setTimeout(() => { paused = false; try { fn(); } catch (e) {} }, ms == null ? 500 : ms);
+    timers.push(t); return t;
+  };
+  /* opsi o.start / o.end / o.stop / o.tickLast: nama suara atau null untuk membisukan.
+     Bawaan: mulai = start_the_timer, habis = clock_chime, dihentikan manual = stop_the_timer.
+     o.tickLast (detik, default 0 = mati): bunyikan "tik" sintetis tiap detik di detik terakhir. */
   UP.timer = (sec, onTick, onEnd, o) => {
     o = o || {};
-    const end = Date.now() + sec * 1000; let done = false;
+    const end = Date.now() + sec * 1000; let done = false, lastSec = -1;
     const snd = (k, d) => { const n = o[k] === undefined ? d : o[k]; if (n) UP.sfx(n); };
     const stop = () => { if (done) return; done = true; clearInterval(iv); snd('stop', 'stop_the_timer'); };
-    const iv = setInterval(() => { const r = end - Date.now(); if (r <= 0) { if (!done) { done = true; clearInterval(iv); snd('end', 'clock_chime'); onEnd(); } } else onTick(r); }, 200);
+    const iv = setInterval(() => {
+      const r = end - Date.now();
+      if (r <= 0) { if (!done) { done = true; clearInterval(iv); snd('end', 'clock_chime'); onEnd(); } }
+      else {
+        onTick(r);
+        if (o.tickLast && o.tickLast > 0) {
+          const s = Math.ceil(r / 1000);
+          if (s <= o.tickLast && s > 0 && s !== lastSec) { lastSec = s; UP.beep(s <= 3 ? 1000 : 700, .05, .08); }
+        }
+      }
+    }, 200);
     timers.push(iv); snd('start', 'start_the_timer'); onTick(sec * 1000); return { stop };
   };
   UP.interval = (fn, ms) => { const iv = setInterval(fn, ms); timers.push(iv); return () => clearInterval(iv); };
@@ -145,6 +191,7 @@
   UP.onCleanup = fn => cleanups.push(fn);
   const runCleanup = () => {
     timers.forEach(t => { clearInterval(t); clearTimeout(t); }); timers = [];
+    paused = false;
     cleanups.forEach(f => { try { f(); } catch (e) {} }); cleanups = [];
   };
   UP.clearAll = runCleanup;
@@ -199,6 +246,7 @@
     root.onclick = e => {
       const el = e.target.closest('[data-a]');
       if (!el || !root.contains(el) || el.disabled) return;
+      if (UP.isPaused()) return;                       /* lagi jeda transisi: abaikan tap */
       const f = handlers[el.dataset.a]; if (f) f(el, e);
     };
     root.oninput = e => {

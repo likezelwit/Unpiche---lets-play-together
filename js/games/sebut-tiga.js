@@ -27,37 +27,42 @@
         api.view('<h2>Pemain</h2>' + UP.playersHTML(2, 12) + '<h3>Target poin</h3><div class="seg">' + [3, 5, 7].map(t => '<button class="' + (S.target === t ? 'on' : '') + '" data-a="tg" data-i="' + t + '">' + t + ' poin</button>').join('') + '</div>' +
           '<h3>Waktu menjawab</h3><div class="seg">' + [7, 10, 15].map(t => '<button class="' + (S.time === t ? 'on' : '') + '" data-a="tm" data-i="' + t + '">' + t + ' detik</button>').join('') + '</div><button class="btn big" data-a="start">Mulai</button>', true);
       }
-      function start() { S.p = UP.cleanNames(); S.sc = S.p.map(() => 0); S.turn = 0; S.used = []; card(); turn(); }
+      function start() { UP.pause(() => { S.p = UP.cleanNames(); S.sc = S.p.map(() => 0); S.turn = 0; S.used = []; card(); turn(); }, 500); }
       function turn() {
         S.ph = 'turn'; save();
         api.view(board() + '<div class="center"><span class="av big c' + (S.turn % 8) + '">' + (S.turn + 1) + '</span><h2>Giliran ' + esc(S.p[S.turn]) + '</h2><div class="card" style="width:100%"><div class="word" style="font-size:clamp(1.5rem,7vw,2.2rem);color:var(--blue)">' + esc(UP.w(S.card)) + '</div></div><p class="mute">Baca dulu kartunya, lalu tekan mulai.</p></div><button class="btn big" data-a="run">Mulai ' + S.time + ' detik</button>');
       }
       function run() {
-        S.ph = 'run';
-        api.view('<div class="stage pink" id="st"><div><div class="timer" id="tm">' + S.time + '</div><div class="tbar"><i id="tb"></i></div></div><div class="word" style="font-size:clamp(1.5rem,7vw,2.2rem)">' + esc(UP.w(S.card)) + '</div><div class="row" style="gap:12px"><button class="btn bad" data-a="no">Gagal</button><button class="btn ok" data-a="yes">Berhasil ✓</button></div></div>');
-        tl = UP.timer(S.time, r => { const t = root.querySelector('#tm'); if (!t) return; const s = Math.ceil(r / 1000); t.textContent = s; root.querySelector('#tb').style.width = (r / (S.time * 1000) * 100) + '%'; if (s <= 3 && t._l !== s) { t._l = s; UP.beep(900, .06); } },
-          () => { UP.vibrate(250); UP.toast('Waktu habis!'); judge(false); });
+        UP.pause(() => {
+          S.ph = 'run';
+          api.view('<div class="stage pink" id="st"><div><div class="timer" id="tm">' + S.time + '</div><div class="tbar"><i id="tb"></i></div></div><div class="word" style="font-size:clamp(1.5rem,7vw,2.2rem)">' + esc(UP.w(S.card)) + '</div><div class="row" style="gap:12px"><button class="btn bad" data-a="no">Gagal</button><button class="btn ok" data-a="yes">Berhasil ✓</button></div></div>');
+          tl = UP.timer(S.time, r => { const t = root.querySelector('#tm'); if (!t) return; const s = Math.ceil(r / 1000); t.textContent = s; root.querySelector('#tb').style.width = (r / (S.time * 1000) * 100) + '%'; if (s <= 3 && t._l !== s) { t._l = s; UP.beep(900, .06); } },
+            () => { UP.vibrate(250); UP.jingle('lose'); UP.toast('Waktu habis!'); judge(false); });
+        }, 400);
       }
       function judge(ok) {
         if (tl) { tl.stop(); tl = null; }
-        UP.clearAll(); if (ok) { S.sc[S.turn]++; UP.beep(880, .15); }
+        UP.clearAll();
+        if (ok) { S.sc[S.turn]++; UP.beep(880, .15); UP.jingle('win'); } else { UP.jingle('lose'); }
         S.turn++;
         if (S.turn >= S.p.length) {
           S.turn = 0; const mx = Math.max(...S.sc);
-          if (mx >= S.target) return finish();
+          if (mx >= S.target) return UP.pause(finish, 500);
         }
-        card(); turn();
+        UP.pause(() => { card(); turn(); }, 500);
       }
       function finish() {
-        S.ph = 'end'; save();
-        const o = S.p.map((n, i) => ({ n, s: S.sc[i], i })).sort((a, b) => b.s - a.s), top = o[0].s;
-        api.view('<div class="center"><h2>' + o.filter(x => x.s === top).map(x => esc(x.n)).join(' & ') + ' menang! 🏆</h2></div><div class="score">' +
-          o.map(x => '<div class="s ' + (x.s === top ? 'first' : '') + '"><span class="av c' + (x.i % 8) + '">' + (x.i + 1) + '</span>' + esc(x.n) + '<b>' + x.s + '</b></div>').join('') + '</div><button class="btn big" data-a="again">Main lagi</button><button class="btn ghost" data-a="home">Ke beranda</button>');
+        S.ph = 'end'; save(); UP.jingle('win');
+        UP.pause(() => {
+          const o = S.p.map((n, i) => ({ n, s: S.sc[i], i })).sort((a, b) => b.s - a.s), top = o[0].s;
+          api.view('<div class="center"><h2>' + o.filter(x => x.s === top).map(x => esc(x.n)).join(' & ') + ' menang! 🏆</h2></div><div class="score">' +
+            o.map(x => '<div class="s ' + (x.s === top ? 'first' : '') + '"><span class="av c' + (x.i % 8) + '">' + (x.i + 1) + '</span>' + esc(x.n) + '<b>' + x.s + '</b></div>').join('') + '</div><button class="btn big" data-a="again">Main lagi</button><button class="btn ghost" data-a="home">Ke beranda</button>');
+        }, 600);
       }
       api.on({
         ...api.pl(setup, 2, 12), tg(el) { S.target = +el.dataset.i; setup(); }, tm(el) { S.time = +el.dataset.i; setup(); },
         start, run, yes() { judge(true); }, no() { judge(false); },
-        again() { S = { ph: 'setup', target: S.target, time: S.time }; setup(); }, home() { api.home(); }
+        again() { UP.pause(() => { S = { ph: 'setup', target: S.target, time: S.time }; setup(); }, 400); }, home() { api.home(); }
       });
       if (S.ph === 'turn') turn(); else if (S.ph === 'end') finish(); else setup();
     }

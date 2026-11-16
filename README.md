@@ -39,7 +39,7 @@ File ada di `assets/sounds/*.mp3` dan dimainkan lewat `UP.sfx('nama')` (`js/core
 | `hot_open` / `hot_close` | kartu rahasia ditarik terbuka / dilepas (Penyusup) |
 | `reveal_civilian` / `reveal_imposter` | pengumuman peran setelah eliminasi (Penyusup) |
 
-Nada sintetis (`UP.beep`) tetap dipakai untuk benar/salah dan hitung mundur 3-2-1 karena tidak ada file suaranya.
+Nada sintetis (`UP.beep`) tetap dipakai untuk benar/salah dan hitung mundur 3-2-1 karena tidak ada file suaranya. `UP.jingle('win'|'lose'|'skip'|'start')` menambahkan rangkaian nada pendek untuk momen besar (menang, kalah, skip) — disintesis dari oscillator, tidak butuh file mp3. `UP.pause(fn, ms=500)` memberi jeda singkat sebelum transisi antar layar supaya suara/animasi umpan balik sempat terdengar; selama jeda aktif, klik `data-a` diabaikan agar tidak dobel-tap. Opsi `tickLast` pada `UP.timer` membunyikan "tik" tiap detik di detik terakhir.
 
 ## Menjalankan
 ```bash

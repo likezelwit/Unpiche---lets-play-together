@@ -37,7 +37,7 @@
       }
       function start() {
         if (!S.packs.length) return UP.toast('Pilih minimal satu paket.');
-        S.p = UP.cleanNames(); S.boom = S.p.map(() => 0); S.hold = 0; S.used = []; S.rounds = 0; ready();
+        UP.pause(() => { S.p = UP.cleanNames(); S.boom = S.p.map(() => 0); S.hold = 0; S.used = []; S.rounds = 0; ready(); }, 500);
       }
       function prompt() {
         const all = S.packs.flatMap(k => PACKS[k].l), pool = all.filter(x => !S.used.includes(x));
@@ -48,15 +48,17 @@
         api.view('<div class="center"><span class="bomb">💣</span><h2>' + esc(S.p[S.hold]) + ' mulai duluan</h2><p class="mute">Setelah ditekan, sumbu menyala. Jangan sampai bom meledak di tanganmu.</p></div><button class="btn pink big" data-a="light">Mulai!</button><button class="btn ghost" data-a="score">Lihat skor</button>');
       }
       function light() {
-        S.ph = 'play'; prompt(); save(); UP.sfx('start_the_timer');
-        const [a, b] = FUSE[S.fuse], boomAt = Date.now() + UP.rand(a, b) * 1000; let nextBeep = 0;
-        draw();
-        stopLoop = UP.interval(() => {
-          const now = Date.now(), rem = boomAt - now;
-          if (rem <= 0) return explode();
-          const hot = rem < 6000, st = root.querySelector('#bm'); if (st) st.classList.toggle('hot', hot);
-          if (now >= nextBeep) { UP.beep(hot ? 1000 : 700, .04, .07); nextBeep = now + Math.max(140, Math.min(800, rem / 9)); }
-        }, 80);
+        UP.pause(() => {
+          S.ph = 'play'; prompt(); save(); UP.sfx('start_the_timer');
+          const [a, b] = FUSE[S.fuse], boomAt = Date.now() + UP.rand(a, b) * 1000; let nextBeep = 0;
+          draw();
+          stopLoop = UP.interval(() => {
+            const now = Date.now(), rem = boomAt - now;
+            if (rem <= 0) return explode();
+            const hot = rem < 6000, st = root.querySelector('#bm'); if (st) st.classList.toggle('hot', hot);
+            if (now >= nextBeep) { UP.beep(hot ? 1000 : 700, .04, .07); nextBeep = now + Math.max(140, Math.min(800, rem / 9)); }
+          }, 80);
+        }, 400);
       }
       function draw() {
         const nx = (S.hold + 1) % S.p.length;
@@ -65,7 +67,8 @@
       function explode() {
         if (stopLoop) stopLoop(); stopLoop = null;
         S.boom[S.hold]++; S.rounds++; S.pen = UP.pick(PENALTY); S.ph = 'boom'; save();
-        UP.beep(120, .6, .25, 'sawtooth'); UP.vibrate([300, 100, 300]); boomView();
+        UP.beep(120, .6, .25, 'sawtooth'); UP.jingle('lose'); UP.vibrate([300, 100, 300]);
+        UP.pause(boomView, 500);
       }
       function boomView() {
         api.view('<div class="center"><div class="boom">💥</div><h2>' + esc(S.p[S.hold]) + ' kena ledakan!</h2><div class="card"><h3>Hukuman</h3><p style="font-size:1.2rem">' + esc(UP.w(S.pen)) + '</p></div></div><button class="btn big" data-a="again">Ronde baru</button><button class="btn ghost" data-a="score">Lihat skor</button>');
@@ -81,8 +84,8 @@
         pack(el) { const k = el.dataset.i, i = S.packs.indexOf(k); i >= 0 ? S.packs.splice(i, 1) : S.packs.push(k); setup(); },
         fuse(el) { S.fuse = el.dataset.i; setup(); }, start, light,
         pass() { S.hold = (S.hold + 1) % S.p.length; prompt(); UP.beep(520, .05); draw(); },
-        again() { ready(); }, score: scoreView, resume() { ready(); },
-        newgame() { S = { ph: 'setup', packs: S.packs, fuse: S.fuse }; setup(); }, home() { api.home(); }
+        again() { UP.pause(ready, 450); }, score() { UP.pause(scoreView, 400); }, resume() { UP.pause(ready, 400); },
+        newgame() { UP.pause(() => { S = { ph: 'setup', packs: S.packs, fuse: S.fuse }; setup(); }, 400); }, home() { api.home(); }
       });
       if (S.ph === 'ready') ready(); else if (S.ph === 'boom') boomView(); else if (S.ph === 'score') scoreView(); else setup();
     }

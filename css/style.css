@@ -51,7 +51,7 @@
   --sh-lg: 0 26px 60px -20px rgba(0, 0, 0, .9);
 
   --ease: cubic-bezier(.22, 1, .36, 1);
-  --t-fast: .12s; --t-base: .2s; --t-page: .38s;
+  --t-fast: .12s; --t-base: .2s; --t-page: .5s;
 
   --app-w: 430px;
   --tap: 46px;
@@ -103,16 +103,18 @@ input { touch-action: manipulation; }
 noscript { display: block; padding: var(--sp-5); text-align: center; }
 
 /* 4. AURA & SHELL ---------------------------------------------------------
-   Latar hitam, diwarnai tiga cahaya dari tema aktif di seluruh layar. */
+   Latar hitam, diwarnai cahaya dari tema aktif di seluruh layar (bukan hanya
+   di bagian depan). Tiap game punya 2-3 warna sendiri — tidak warna-warni. */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(70vmax 56vmax at -8% -6%, color-mix(in srgb, var(--a) 62%, transparent), transparent 62%),
-    radial-gradient(64vmax 52vmax at 108% 34%, color-mix(in srgb, var(--b) 52%, transparent), transparent 62%),
-    radial-gradient(74vmax 60vmax at 22% 112%, color-mix(in srgb, var(--c) 52%, transparent), transparent 62%),
+    radial-gradient(78vmax 62vmax at -8% -6%, color-mix(in srgb, var(--a) 74%, transparent), transparent 60%),
+    radial-gradient(72vmax 58vmax at 108% 28%, color-mix(in srgb, var(--b) 66%, transparent), transparent 60%),
+    radial-gradient(84vmax 68vmax at 22% 116%, color-mix(in srgb, var(--c) 62%, transparent), transparent 60%),
+    radial-gradient(64vmax 52vmax at 50% 50%, color-mix(in srgb, var(--a) 16%, transparent), transparent 72%),
     var(--base);
 }
 html[data-theme="home"] body::before {
