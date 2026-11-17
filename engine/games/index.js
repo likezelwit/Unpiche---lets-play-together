@@ -1,0 +1,26 @@
+// games/index.js — Registri semua game. Tambah game baru = buat file modul + daftarkan di sini.
+import penyusup from './penyusup.js';
+import dahiKata from './dahiKata.js';
+import tabu from './tabu.js';
+import bomChaos from './bomChaos.js';
+import bomEstafet from './bomEstafet.js';
+import cariBarang from './cariBarang.js';
+import cariWarna from './cariWarna.js';
+import sebutTiga from './sebutTiga.js';
+import suaraTerbalik from './suaraTerbalik.js';
+import tebakAngka from './tebakAngka.js';
+import cocokkanWarna from './cocokkanWarna.js';
+import jujurBerani from './jujurBerani.js';
+import memori from './memori.js';
+import campur from './campur.js';
+
+const daftar = [penyusup, dahiKata, tabu, bomChaos, bomEstafet, cariBarang, cariWarna, sebutTiga, suaraTerbalik, tebakAngka, cocokkanWarna, jujurBerani, memori, campur];
+const peta = new Map(daftar.map((g) => [g.id, g]));
+
+const GAME = {
+  semua: () => daftar,
+  ambil: (id) => peta.get(id),
+  // Metadata untuk UI (tanpa fungsi `buat`)
+  meta: () => daftar.map(({ buat, ...m }) => m),
+};
+export default GAME;

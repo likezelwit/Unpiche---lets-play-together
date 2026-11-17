@@ -1,0 +1,259 @@
+// lib/host.js — Mesin Host: pengganti server.js. Berjalan di browser PEMBUAT ROOM (host).
+// Host menjalankan state machine + logika game, lalu menulis tampilan per-pemain lewat `transport`.
+// Mesin ini tidak tahu apa-apa soal Firebase: semua I/O lewat objek `transport` (mudah diuji).
+//
+// transport = {
+//   tulisMeta(patch)        // tulis ke rooms/KODE/meta
+//   tulisSkor(peta)         // { idPemain: skor }
+//   tulisState(peta)        // { idPemain: stringJSON | null }  (tampilan game khusus tiap pemain; null = hapus)
+//   hapusPemain(ids)        // hapus node pemain yang sudah putus (saat kembali ke lobi)
+// }
+import GAME from './games/index.js';
+import { buatTimer, FAKTOR } from './util.js';
+import { ambilKonten } from './konten.js';
+
+export const DURASI_HITUNG_MUNDUR = 3;
+export const MAKS_PEMAIN = 12;
+
+// State machine: LOBI -> HITUNG_MUNDUR -> BERMAIN -> HASIL -> LOBI
+const TRANSISI = {
+  LOBI: ['HITUNG_MUNDUR'],
+  HITUNG_MUNDUR: ['BERMAIN', 'LOBI'],
+  BERMAIN: ['HASIL', 'LOBI'],
+  HASIL: ['LOBI', 'HITUNG_MUNDUR'],
+};
+
+export function pengaturanBawaan(idMode) {
+  const meta = GAME.ambil(idMode) || GAME.ambil('penyusup');
+  return { ronde: 3, durasi: 60, mrWhite: true, ...meta.bawaan };
+}
+
+export class MesinHost {
+  /**
+   * @param {object} p
+   * @param {string} p.kode
+   * @param {string} p.idHost
+   * @param {object} p.transport
+   * @param {() => number} [p.waktuServer] jam acuan yang sama untuk semua perangkat
+   * @param {{mode?:string,pengaturan?:object,status?:string,hasil?:object|null}} [p.awal] dipakai saat host berganti
+   */
+  constructor({ kode, idHost, transport, waktuServer = Date.now, awal = {} }) {
+    this.t = transport;
+    this.waktu = waktuServer;
+    const mode = GAME.ambil(awal.mode) ? awal.mode : 'penyusup';
+    this.room = {
+      kode, idHost, mode,
+      status: awal.status || 'LOBI',
+      hasil: awal.hasil || null,
+      pengaturan: { ...pengaturanBawaan(mode), ...(awal.pengaturan || {}) },
+      pemain: [],
+    };
+    this.rt = null;            // { meta, instance, ctx } game yang sedang jalan
+    this.hitung = null;        // interval hitung mundur
+    this.menungguKirim = false;
+    this.stateTerakhir = new Map(); // id -> json terakhir (tanpa _t) agar tidak menulis ulang yang sama
+    this.skorTerakhir = '';
+    this.mati = false;
+  }
+
+  // ───────────── Sinkron dengan Firebase ─────────────
+  /** daftar = [{ id, nama, avatar, siap, terhubung, urut }] dari Firebase. Objek pemain dipertahankan (referensi stabil). */
+  perbaruiPemain(daftar) {
+    const urut = [...daftar].sort((a, b) => (a.urut || 0) - (b.urut || 0) || (a.id < b.id ? -1 : 1));
+    const lama = new Map(this.room.pemain.map((p) => [p.id, p]));
+    this.room.pemain = urut.map((d) => {
+      const p = lama.get(d.id) || { id: d.id, skor: 0 };
+      p.nama = d.nama; p.avatar = d.avatar; p.siap = Boolean(d.siap); p.terhubung = Boolean(d.terhubung);
+      return p;
+    });
+    if (this.room.status === 'BERMAIN' && this.rt) this.jadwalKirim();
+  }
+
+  // ───────────── Tampilan ─────────────
+  papanSkor() {
+    return [...this.room.pemain]
+      .map((p) => ({ id: p.id, nama: p.nama, avatar: p.avatar, skor: p.skor, terhubung: p.terhubung }))
+      .sort((a, b) => b.skor - a.skor);
+  }
+
+  siarkanMeta(ekstra = {}) {
+    const r = this.room;
+    this.t.tulisMeta({
+      idHost: r.idHost, mode: r.mode, status: r.status, pengaturan: r.pengaturan,
+      hasil: r.hasil ? JSON.stringify(r.hasil) : null, ...ekstra,
+    });
+  }
+
+  /** Hapus tampilan game lama di semua pemain supaya tidak ada layar basi saat game baru dimulai. */
+  bersihState() {
+    const peta = {};
+    this.room.pemain.forEach((p) => { peta[p.id] = null; });
+    this.stateTerakhir.clear();
+    if (Object.keys(peta).length) this.t.tulisState(peta);
+  }
+
+  galat(pesan) { this.t.tulisMeta({ galat: { pesan, t: Date.now() } }); }
+
+  pindahStatus(baru) {
+    if (!TRANSISI[this.room.status]?.includes(baru)) throw new Error(`Transisi tidak valid: ${this.room.status} -> ${baru}`);
+    this.room.status = baru;
+  }
+
+  // Tulis skor + tampilan tiap pemain. Digabung per tick supaya banyak sinkron() = satu tulisan.
+  jadwalKirim() {
+    if (this.menungguKirim || this.mati) return;
+    this.menungguKirim = true;
+    setTimeout(() => { this.menungguKirim = false; this.kirimSekarang(); }, 0);
+  }
+
+  kirimSekarang() {
+    if (this.mati) return;
+    const peta = {};
+    this.room.pemain.forEach((p) => { peta[p.id] = p.skor; });
+    const skorJson = JSON.stringify(peta);
+    if (skorJson !== this.skorTerakhir) { this.skorTerakhir = skorJson; this.t.tulisSkor(peta); }
+
+    if (!this.rt?.instance || this.room.status !== 'BERMAIN') return;
+    const papan = this.papanSkor();
+    const batch = {};
+    for (const p of this.room.pemain) {
+      let tampilan;
+      try { tampilan = this.rt.instance.lihat(p.id); } catch (e) { console.error('Galat lihat():', this.rt.meta.id, e); continue; }
+      const json = JSON.stringify({ jenis: this.rt.meta.id, ...tampilan, papanSkor: papan });
+      if (this.stateTerakhir.get(p.id) === json) continue;
+      this.stateTerakhir.set(p.id, json);
+      // `_t` = jam server saat dibuat; klien memakainya untuk mengoreksi sisaMs bila state dibaca belakangan
+      batch[p.id] = json.slice(0, -1) + `,"_t":${this.waktu()}}`;
+    }
+    if (Object.keys(batch).length) this.t.tulisState(batch);
+  }
+
+  // ───────────── Aksi host di lobi ─────────────
+  pilihMode(mode) {
+    if (this.room.status !== 'LOBI' || !GAME.ambil(mode)) return;
+    this.room.mode = mode;
+    this.room.pengaturan = pengaturanBawaan(mode);
+    this.siarkanMeta();
+  }
+
+  ubahPengaturan(kunci, nilai) {
+    if (this.room.status !== 'LOBI') return;
+    const opsi = GAME.ambil(this.room.mode).opsi[kunci];
+    const sah = Array.isArray(opsi) ? opsi.includes(nilai) : typeof opsi === 'boolean' && typeof nilai === 'boolean';
+    if (!sah) return;
+    this.room.pengaturan[kunci] = nilai;
+    this.siarkanMeta();
+  }
+
+  /** Host memulai: LOBI -> HITUNG_MUNDUR -> BERMAIN. Mengembalikan { ok, pesan }. */
+  mulai() {
+    const r = this.room;
+    if (r.status !== 'LOBI') return { ok: false, pesan: 'Permainan sudah berjalan.' };
+    const meta = GAME.ambil(r.mode);
+    const aktif = r.pemain.filter((p) => p.terhubung);
+    if (aktif.length < meta.minPemain) return { ok: false, pesan: `${meta.nama} butuh minimal ${meta.minPemain} pemain.` };
+    if (!aktif.every((p) => p.siap || p.id === r.idHost)) return { ok: false, pesan: 'Masih ada yang belum siap.' };
+
+    this.pindahStatus('HITUNG_MUNDUR');
+    let sisa = DURASI_HITUNG_MUNDUR;
+    this.siarkanMeta({ hitung: sisa });
+    clearInterval(this.hitung);
+    this.hitung = setInterval(() => {
+      if (this.mati) return clearInterval(this.hitung);
+      this.t.tulisMeta({ hitung: sisa });
+      if (sisa-- > 0) return;
+      clearInterval(this.hitung);
+      this.jalankanGame().catch((e) => console.error('Galat jalankanGame:', e));
+    }, 1000 * FAKTOR);
+    return { ok: true };
+  }
+
+  // Konteks yang diberikan ke setiap game — satu-satunya pintu game ke dunia luar
+  buatCtx() {
+    const room = this.room;
+    return {
+      ...buatTimer(),
+      kode: room.kode,
+      pengaturan: { ...room.pengaturan },
+      registri: () => GAME.semua(),
+      pemain: () => room.pemain,
+      aktif: () => room.pemain.filter((p) => p.terhubung),
+      nama: (id) => room.pemain.find((p) => p.id === id)?.nama ?? '—',
+      skor: (id) => room.pemain.find((p) => p.id === id)?.skor ?? 0,
+      tambahSkor: (id, n) => { const p = room.pemain.find((x) => x.id === id); if (p) p.skor += n; },
+      konten: (jenis, jumlah, opsi) => ambilKonten(jenis, jumlah, opsi),
+      sinkron: () => this.jadwalKirim(),
+      selesai: () => this.selesaiGame(),
+    };
+  }
+
+  async jalankanGame() {
+    const r = this.room;
+    const meta = GAME.ambil(r.mode);
+    r.pemain.forEach((p) => { p.skor = 0; });
+    r.hasil = null;
+    this.skorTerakhir = '';
+    this.bersihState();
+    const rt = { meta, instance: null, ctx: null };
+    rt.ctx = this.buatCtx();
+    this.rt = rt;
+    this.pindahStatus('BERMAIN');
+    this.siarkanMeta({ hitung: null });
+    try {
+      rt.instance = meta.buat(rt.ctx);
+      await rt.instance.mulai();
+      rt.ctx.sinkron();
+    } catch (e) {
+      console.error('Galat memulai game:', meta.id, e);
+      this.galat('Gagal memulai permainan. Coba lagi.');
+      this.kembaliKeLobi();
+    }
+  }
+
+  selesaiGame() {
+    const rt = this.rt;
+    const r = this.room;
+    if (!rt || r.status !== 'BERMAIN') return;
+    rt.ctx.bersihTimer();
+    this.rt = null;
+    const papan = this.papanSkor();
+    r.hasil = { mode: r.mode, papanSkor: papan, ringkasan: rt.instance?.ringkasan?.() ?? null };
+    this.pindahStatus('HASIL');
+    this.kirimSekarang(); // pastikan skor terakhir tertulis sebelum layar hasil
+    this.siarkanMeta();
+  }
+
+  /** Host menekan "kembali ke lobi" (atau game gagal / host berganti). */
+  kembaliKeLobi() {
+    const r = this.room;
+    this.rt?.ctx.bersihTimer();
+    this.rt = null;
+    clearInterval(this.hitung);
+    const pergi = r.pemain.filter((p) => !p.terhubung).map((p) => p.id);
+    r.pemain = r.pemain.filter((p) => p.terhubung);
+    if (pergi.length) this.t.hapusPemain(pergi);
+    if (r.status !== 'LOBI') this.pindahStatus('LOBI');
+    r.hasil = null;
+    this.bersihState();
+    this.siarkanMeta({ hitung: null });
+  }
+
+  /** Aksi pemain dalam game; game memvalidasi sendiri. */
+  async aksi(idPemain, aksi, data) {
+    const rt = this.rt;
+    if (!rt?.instance || this.room.status !== 'BERMAIN' || typeof aksi !== 'string') return;
+    if (!this.room.pemain.some((p) => p.id === idPemain)) return;
+    try {
+      await rt.instance.tangani(idPemain, aksi, data && typeof data === 'object' ? data : {});
+      rt.ctx.sinkron();
+    } catch (e) { console.error('Galat tangani():', rt.meta.id, aksi, e); }
+  }
+
+  /** Dipanggil saat tidak lagi menjadi host / room ditutup. */
+  hancurkan() {
+    this.mati = true;
+    this.rt?.ctx.bersihTimer();
+    this.rt = null;
+    clearInterval(this.hitung);
+  }
+}

@@ -1,0 +1,128 @@
+// data/konten.js — Konten bawaan (bahasa Indonesia). Struktur: { jenis: { kategori: [item] } }
+export default {
+  kata_dahi: {
+    hewan: ['Kucing', 'Gajah', 'Jerapah', 'Komodo', 'Kecoa', 'Pinguin', 'Bebek', 'Kuda Nil', 'Cicak', 'Kupu-kupu', 'Ikan Paus', 'Burung Hantu', 'Orang Utan', 'Kambing', 'Lele'],
+    makanan: ['Nasi Goreng', 'Bakso', 'Rendang', 'Martabak', 'Seblak', 'Cilok', 'Gudeg', 'Sate Ayam', 'Es Teler', 'Pempek', 'Klepon', 'Indomie', 'Gorengan', 'Soto', 'Batagor'],
+    tempat: ['Monas', 'Pantai Kuta', 'Candi Borobudur', 'Bandara', 'Kebun Binatang', 'Mall', 'Rumah Sakit', 'Pasar', 'Stasiun', 'Bioskop', 'Warnet', 'Gunung Bromo', 'Perpustakaan', 'Pom Bensin'],
+    benda: ['Remote TV', 'Payung', 'Sandal Jepit', 'Kipas Angin', 'Charger', 'Galon', 'Gembok', 'Sapu Lidi', 'Panci', 'Helm', 'Dompet', 'Headset', 'Kasur', 'Rice Cooker'],
+    aktivitas: ['Rebahan', 'Ngegibah', 'Mancing', 'Karaoke', 'Nyontek', 'Antre Sembako', 'Joget TikTok', 'Mabar', 'Ngopi', 'Mudik', 'Begadang', 'Selfie', 'Gotong Royong', 'Healing'],
+    budaya: ['Reog Ponorogo', 'Wayang Kulit', 'Angklung', 'Batik', 'Tari Kecak', 'Gamelan', 'Ondel-ondel', 'Tumpeng', 'Kebaya', 'Keris', 'Rumah Gadang', 'Dangdut'],
+  },
+  pasangan_kata: {
+    umum: [
+      ['Pisang', 'Mangga'], ['Kopi', 'Teh'], ['Bakso', 'Mie Ayam'], ['Sepeda', 'Motor'], ['Kucing', 'Anjing'],
+      ['Nasi Goreng', 'Mie Goreng'], ['Pantai', 'Kolam Renang'], ['Guru', 'Dosen'], ['Sendok', 'Garpu'], ['Sabun', 'Sampo'],
+      ['Gitar', 'Ukulele'], ['Hujan', 'Gerimis'], ['Martabak', 'Pancake'], ['Es Teh', 'Es Jeruk'], ['Dokter', 'Perawat'],
+      ['Kereta', 'Bus'], ['Rumah', 'Apartemen'], ['Semangka', 'Melon'], ['Kulkas', 'Freezer'], ['Laptop', 'Tablet'],
+      ['Jeruk', 'Lemon'], ['Sate', 'Kebab'], ['Mi Instan', 'Bihun'], ['Bantal', 'Guling'], ['Payung', 'Jas Hujan'],
+      ['Pensil', 'Pulpen'], ['Kapal', 'Perahu'], ['Singa', 'Harimau'], ['Tomat', 'Cabai'], ['Cokelat', 'Permen'],
+      ['Susu', 'Yoghurt'], ['Tas', 'Ransel'], ['Sandal', 'Sepatu'], ['Roti', 'Kue'], ['Instagram', 'TikTok'],
+      ['Gojek', 'Grab'], ['Nyamuk', 'Lalat'], ['Bulan', 'Matahari'], ['Gunung', 'Bukit'], ['Kemeja', 'Kaos'],
+    ].map(([kataWarga, kataPenyusup]) => ({ kataWarga, kataPenyusup })),
+  },
+  tabu: {
+    umum: [
+      ['Pizza', 'Italia', 'keju', 'roti', 'bulat', 'restoran'], ['Hujan', 'air', 'langit', 'basah', 'payung', 'awan'],
+      ['Kopi', 'minum', 'kafein', 'cangkir', 'pahit', 'kafe'], ['Sepeda', 'roda', 'pedal', 'kayuh', 'dua', 'naik'],
+      ['Bioskop', 'film', 'layar', 'tonton', 'tiket', 'popcorn'], ['Dokter', 'sakit', 'rumah sakit', 'obat', 'periksa', 'pasien'],
+      ['Ulang Tahun', 'kue', 'lilin', 'tahun', 'kado', 'pesta'], ['Handphone', 'telepon', 'layar', 'pesan', 'WA', 'pulsa'],
+      ['Banjir', 'air', 'hujan', 'rumah', 'tinggi', 'Jakarta'], ['Macet', 'jalan', 'mobil', 'lama', 'padat', 'kendaraan'],
+      ['Gitar', 'senar', 'musik', 'petik', 'alat', 'nyanyi'], ['Pantai', 'laut', 'pasir', 'ombak', 'renang', 'liburan'],
+      ['Sekolah', 'guru', 'murid', 'belajar', 'kelas', 'PR'], ['Pelangi', 'warna', 'hujan', 'langit', 'tujuh', 'indah'],
+      ['Kucing', 'meong', 'hewan', 'bulu', 'peliharaan', 'anjing'], ['Es Krim', 'dingin', 'manis', 'cone', 'beku', 'makan'],
+      ['Kulkas', 'dingin', 'makanan', 'pintu', 'listrik', 'es'], ['Nasi Goreng', 'nasi', 'goreng', 'telur', 'kecap', 'sarapan'],
+      ['Pesawat', 'terbang', 'bandara', 'langit', 'pilot', 'sayap'], ['Hantu', 'seram', 'malam', 'takut', 'setan', 'putih'],
+      ['Selfie', 'foto', 'kamera', 'diri', 'HP', 'tongkat'], ['Mudik', 'pulang', 'kampung', 'Lebaran', 'keluarga', 'macet'],
+      ['Gaji', 'uang', 'bulan', 'kerja', 'bos', 'tanggal'], ['Tidur', 'mimpi', 'malam', 'kasur', 'bantal', 'ngantuk'],
+    ].map(([kata, ...terlarang]) => ({ kata, terlarang })),
+  },
+  tantangan_bom: {
+    umum: [
+      'Tirukan suara kucing yang sedang marah', 'Sebut 5 nama buah dalam 5 detik', 'Joget TikTok 5 detik',
+      'Ceritakan mantan paling absurd tanpa menyebut nama', 'Bicara seperti pembawa berita selama 10 detik',
+      'Tunjuk orang yang paling sering telat', 'Nyanyikan reff lagu dangdut apa saja', 'Peragakan jalan ala model di catwalk',
+      'Sebut 3 hal yang bikin kamu ilfeel', 'Pasang muka paling jelek selama 5 detik', 'Gombali orang di sebelah kananmu',
+      'Tiru gaya bicara guru killer', 'Sebut 4 jenis mi dalam 4 detik', 'Bilang "aku sayang kalian" dengan suara ngebass',
+      'Peragakan orang kebelet pipis', 'Ceritakan kebiasaan anehmu', 'Tiru suara ayam jago bangun pagi',
+      'Tunjuk siapa yang paling mungkin jadi sultan', 'Bicara tanpa membuka mulut selama 5 detik',
+      'Sebut 5 hewan berawalan huruf K', 'Jelaskan cara membuat teh dengan gaya sangat emosional', 'Pura-pura jadi robot rusak',
+      'Sebut 3 aplikasi yang paling sering kamu buka', 'Tirukan ekspresi saat melihat kecoa terbang',
+      'Jawab dengan nada opera: "Aku lapar!"', 'Pilih: ketemu mantan atau ketemu dosen killer? Jelaskan!',
+      'Tunjuk siapa yang paling lama mandi', 'Berbisik seolah memberi rahasia negara', 'Sebut 3 makanan yang tidak cocok pakai nanas',
+      'Peragakan gaya ngomong sambil kumur-kumur',
+    ],
+  },
+  kategori_estafet: {
+    umum: [
+      'Nama hewan', 'Merek motor', 'Makanan khas daerah', 'Nama buah', 'Kota di Indonesia', 'Judul film', 'Nama penyanyi',
+      'Merek minuman', 'Alat dapur', 'Nama warna', 'Benda di kamar mandi', 'Jajanan SD', 'Nama kendaraan', 'Nama pekerjaan',
+      'Nama aplikasi', 'Bagian tubuh', 'Benda di sekolah', 'Cabang olahraga', 'Nama sayuran', 'Nama negara', 'Nama pulau',
+      'Merek sepatu', 'Alat musik', 'Bumbu dapur', 'Alasan telat', 'Barang di dalam tas', 'Hal yang ada di pasar',
+      'Kata berawalan huruf S', 'Nama bunga', 'Minuman hangat',
+    ],
+  },
+  cari_barang: {
+    umum: [
+      'Benda yang bisa dipakai di kepala', 'Benda berbentuk bulat', 'Sesuatu yang berbunyi kalau ditekan', 'Benda yang lebih tua darimu',
+      'Sesuatu yang ada tulisannya', 'Benda yang bisa dilipat', 'Benda yang bisa menyala', 'Sesuatu yang terasa lembut',
+      'Benda dari kayu', 'Sesuatu yang wangi', 'Benda yang bisa dipakai menulis', 'Sesuatu yang bergambar wajah',
+      'Benda dari logam', 'Sesuatu yang dipakai saat hujan', 'Benda berbentuk kotak', 'Sesuatu yang berpasangan',
+      'Benda yang biasa ada di dapur', 'Sesuatu yang kamu pakai setiap hari', 'Benda yang bisa dibuka-tutup', 'Sesuatu yang bisa ditiup',
+    ],
+  },
+  cari_warna: {
+    umum: [
+      { nama: 'Merah', hex: '#E53935', teks: '#FFFFFF' }, { nama: 'Biru', hex: '#1E88E5', teks: '#FFFFFF' },
+      { nama: 'Hijau', hex: '#43A047', teks: '#FFFFFF' }, { nama: 'Kuning', hex: '#FDD835', teks: '#1A1033' },
+      { nama: 'Ungu', hex: '#8E24AA', teks: '#FFFFFF' }, { nama: 'Oranye', hex: '#FB8C00', teks: '#1A1033' },
+      { nama: 'Pink', hex: '#F06292', teks: '#1A1033' }, { nama: 'Cokelat', hex: '#6D4C41', teks: '#FFFFFF' },
+      { nama: 'Hitam', hex: '#212121', teks: '#FFFFFF' }, { nama: 'Putih', hex: '#FAFAFA', teks: '#1A1033' },
+      { nama: 'Abu-abu', hex: '#9E9E9E', teks: '#1A1033' }, { nama: 'Tosca', hex: '#26C6DA', teks: '#1A1033' },
+    ],
+  },
+  sebut_3: {
+    umum: [
+      'Sebut 3 merek mi instan', 'Sebut 3 kota di Pulau Jawa', 'Sebut 3 hewan yang bisa terbang', 'Sebut 3 buah yang berkulit kasar',
+      'Sebut 3 alasan telat masuk kelas', 'Sebut 3 benda tajam di dapur', 'Sebut 3 lagu dangdut', 'Sebut 3 makanan pedas',
+      'Sebut 3 isi tas sekolah', 'Sebut 3 merek HP', 'Sebut 3 nama sungai', 'Sebut 3 pahlawan nasional',
+      'Sebut 3 aplikasi belanja online', 'Sebut 3 hewan berkaki empat', 'Sebut 3 jajanan pinggir jalan',
+      'Sebut 3 olahraga yang pakai bola', 'Sebut 3 benda yang bisa dilipat', 'Sebut 3 sayuran hijau', 'Sebut 3 minuman dingin',
+      'Sebut 3 gunung di Indonesia', 'Sebut 3 benda yang berbunyi', 'Sebut 3 pekerjaan yang pakai seragam',
+      'Sebut 3 hal yang dilakukan saat bosan', 'Sebut 3 kata berawalan huruf B', 'Sebut 3 merek sepatu',
+      'Sebut 3 hal yang bikin kesal', 'Sebut 3 alat tulis', 'Sebut 3 benda berwarna merah', 'Sebut 3 tempat wisata di Bali',
+    ],
+  },
+  suara_terbalik: {
+    umum: [
+      'Selamat pagi dunia', 'Aku lapar sekali', 'Nasi goreng enak', 'Jangan lupa bayar', 'Kucing makan ikan', 'Ayo main bersama',
+      'Besok libur dong', 'Tolong ambilkan air', 'Saya suka es teh', 'Mana remote televisi', 'Kita pulang sekarang',
+      'Bakso pakai sambal', 'Hari ini panas banget', 'Tidur lebih awal', 'Buka pintunya dong', 'Selamat ulang tahun',
+      'Terima kasih banyak', 'Dompetku ketinggalan', 'Ada nyamuk di kamar', 'Siapa yang makan kuenya', 'Ayo kita karaoke',
+      'Aku tidak mau mandi', 'Hujan turun deras sekali',
+    ],
+  },
+  jujur: {
+    umum: [
+      'Apa kebohongan terakhir yang kamu ucapkan?', 'Siapa orang di ruangan ini yang paling kamu percaya?',
+      'Apa hal paling memalukan yang pernah kamu alami?', 'Apa kebiasaan burukmu yang tidak ada yang tahu?',
+      'Aplikasi apa yang paling sering kamu buka diam-diam?', 'Pernah menangis karena film? Film apa?',
+      'Makanan apa yang kamu pura-pura suka?', 'Siapa di sini yang menurutmu paling gampang baper?',
+      'Pernah nyontek? Kapan?', 'Apa mimpi paling aneh yang kamu ingat?', 'Apa hal yang kamu sesali bulan ini?',
+      'Apa hal paling nekat yang pernah kamu lakukan?', 'Apa yang kamu lakukan kalau punya uang 1 miliar hari ini?',
+      'Pernah ghosting orang? Kenapa?', 'Apa julukan paling memalukan yang pernah kamu punya?',
+      'Siapa teman di sini yang paling lucu menurutmu dan kenapa?', 'Apa lagu yang diam-diam kamu suka tapi malu mengakuinya?',
+      'Apa kebohongan terbesarmu ke orang tua?',
+    ],
+  },
+  berani: {
+    umum: [
+      'Joget 10 detik tanpa musik', 'Tiru gaya jalan temanmu di sebelah kanan', 'Bicara dengan logat Jawa medok sampai ronde berikutnya',
+      'Selfie dengan wajah paling jelek lalu tunjukkan ke semua', 'Nyanyikan lagu anak-anak dengan gaya metal',
+      'Peragakan adegan sinetron sedih selama 15 detik', 'Gombali satu orang pilihan teman-teman',
+      'Jadi patung selama 15 detik, teman boleh menggoda', 'Pura-pura jadi presenter infotainment membahas teman sebelahmu',
+      'Lakukan push up 5 kali', 'Tirukan suara hewan pilihan teman-teman', 'Bikin pantun untuk semua orang di sini',
+      'Berdiri satu kaki sampai giliran berikutnya', 'Ucapkan "aku paling keren sedunia" 3 kali dengan bangga',
+      'Tampilkan gaya model majalah selama 5 detik', 'Bacakan kalimat terakhir di chat-mu dengan suara dramatis',
+    ],
+  },
+};
