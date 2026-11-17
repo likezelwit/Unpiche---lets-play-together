@@ -1,40 +1,57 @@
-# UnpicHe — Party Game Indonesia
+# UnpicHe 🎉
 
-Satu aplikasi, banyak permainan, satu HP untuk ramai-ramai. Situs statis (HTML + CSS + JavaScript murni), tanpa build step.
+Party game full-stack dengan **14 game** dalam satu sistem lobi/room. Semua teks, variabel, dan komentar berbahasa Indonesia.
 
-## Game
-| Game | Terinspirasi | Pemain |
-|---|---|---|
-| Penyusup | Undercover | 3–30 |
-| Tebak Kepala | Heads Up / Guess Up | 2–12 |
-| Bom Estafet | Picoboom (klasik) | 2–12 |
-| Sebut 3 | Picoboom (Name 3) | 2–12 |
-| Jujur atau Tantangan | Picoboom (Truth or Dare) | 2–12 |
-| Tabu | Picoboom (Taboo) | 2 tim |
-
-Konten tersimpan sebagai `"Indonesia|English"` dan bisa ditampilkan dalam Indonesia, English, atau dua bahasa lewat pilihan di beranda.
-
-## Alur Penyusup
-Keterangan peran → atur pemain, jumlah penyusup dan Mr. White (bebas, 0 boleh; warga minimal 2), hitung mundur → kartu rahasia (tarik ke atas) → tiap babak kursi diacak → giliran ciri-ciri → voting (ketuk kursi lalu eliminasi, atau *Semua pilih skip*) → poin dan *Lanjut main*. Poin: warga menang +2, penyusup selamat +4, Mr. White selamat +3 atau tebakan benar +6.
-
-Setiap game menampilkan layar keterangan saat dibuka. Isi lewat `intro: {pills, roles, notesTitle, notes}` di `UP.reg`; tanpa `intro`, layar memakai daftar `how`.
+| # | Game | Inspirasi | Min. pemain |
+|---|------|-----------|-------------|
+| 1 | Siapa Penyusup? (Warga / Penyusup / Mr. White) | Undercover | 3 |
+| 2 | Dahi Kata (sensor miring HP) | Heads Up! | 2 |
+| 3 | Tabu | Tabu | 4 |
+| 4 | Bom Chaos (tantangan konyol + bom acak) | Picoboom | 2 |
+| 5 | Bom Estafet (oper bom ke siapa saja, tersingkir) | Hot potato | 3 |
+| 6 | Cari Barangnya! | Scavenger hunt | 2 |
+| 7 | Cari Warna | Scavenger hunt | 2 |
+| 8 | Sebut 3 | Name 3 | 2 |
+| 9 | Suara Terbalik (rekam + putar terbalik) | — | 2 |
+| 10 | Tebak Angka | Higher/lower | 2 |
+| 11 | Cocokkan Warna (gaya Stroop) | Stroop | 2 |
+| 12 | Jujur atau Berani | Truth or Dare | 2 |
+| 13 | Memori (urutan warna, gaya Simon) | Simon | 2 |
+| 14 | Campur (playlist acak dari game lain) | — | 2 |
 
 ## Menjalankan
 ```bash
-npx serve .        # atau: python3 -m http.server
-npm i && npm test  # uji alur semua game (jsdom)
+# Backend (Node 18+). Tanpa MongoDB/Redis pun jalan (otomatis memakai memori + konten lokal)
+cd server
+cp .env.example .env        # kosongkan MONGO_URI / REDIS_URL bila belum punya
+npm install
+npm run dev                 # http://localhost:4000
+npm run seed                # (opsional) isi MongoDB dengan konten bawaan
+npm test                    # uji bot acak: semua 14 game harus sampai HASIL tanpa galat
+
+# Frontend
+cd ../client
+cp .env.local.example .env.local
+npm install
+npm run dev                 # http://localhost:3000
 ```
+**Main di HP:** sensor miring (Dahi Kata) dan mikrofon (Suara Terbalik) hanya jalan di **HTTPS** (atau localhost).
+Untuk tes di jaringan lokal pakai tunnel HTTPS (mis. `ngrok http 3000` dan `ngrok http 4000`) lalu isi
+`NEXT_PUBLIC_API_URL` dan `CLIENT_URL`.
 
-## Deploy ke Vercel
-1. Push folder ini ke GitHub.
-2. Di Vercel: **Add New → Project**, pilih repo. Framework: *Other*. Tanpa build command, output directory dikosongkan (root).
+## Arsitektur
+- **Plugin game**: tiap game = satu modul di `server/games/` dengan kontrak `{ id, nama, minPemain, opsi, buat(ctx) }`
+  → `buat` mengembalikan `{ mulai(), tangani(idPemain, aksi, data), lihat(idPemain) }`. Daftarkan di `games/index.js`.
+- **Satu event generik**: klien kirim `game:aksi {aksi, data}`; server balas `game:state` yang **berbeda per pemain**
+  (rahasia seperti kata penyusup tidak pernah dikirim ke pemain lain).
+- **State machine**: `LOBI → HITUNG_MUNDUR → BERMAIN → HASIL → LOBI` (divalidasi di server).
+- **Timer di server**; klien hanya menghitung mundur dari `sisaMs` (bebas selisih jam perangkat).
+- **Penyimpanan**: state room hidup di memori server dan dicerminkan ke Redis; arsip & statistik ke MongoDB.
+- **Sambung ulang**: refresh halaman otomatis masuk kembali ke room & layar game terakhir.
 
-## Menambah game baru
-1. Buat `js/games/nama-game.js` dan daftarkan dengan `UP.reg({ id, name, tagline, emoji, cat, players, how:[...], mount(root, api){...} })`.
-2. Tambahkan `<script src="js/games/nama-game.js">` di `index.html` sebelum `js/app.js`.
-3. Kategori beranda ada di `js/app.js` (`CATS`).
-
-`api` menyediakan `save/load/clear` (progres per game, otomatis tersimpan), `view(html)`, `on({aksi: fn})` untuk tombol `data-a="aksi"`, dan `pl()` untuk komponen daftar pemain. Timer lewat `UP.timer / UP.interval / UP.later` dibersihkan otomatis saat pindah halaman, jadi game lain tidak terganggu.
-
-## Catatan konten
-Bank kata ditulis sendiri (ID + EN), bukan disalin dari aplikasi referensi. Bank kata Heads Up/Guess Up, Picoboom, dan Undercover diunduh dari server aplikasi masing-masing, bukan tertanam di APK, sehingga tidak dapat diakses. Tambah atau ubah konten langsung di tiap file game.
+## Batasan yang perlu diketahui
+- Timer & state game berjalan di **memori satu instance** server. Untuk multi-instance perlu `@socket.io/redis-adapter`,
+  sticky session, dan memindahkan state game ke Redis.
+- Belum ada rate-limit, moderasi nama, dan ikon PWA (`public/manifest.json` masih `icons: []`).
+- Logika game sudah diuji otomatis (bot acak), tetapi **perangkat nyata belum**: sensor miring, rekam suara,
+  dan tata letak di berbagai ukuran HP perlu dicoba langsung.
