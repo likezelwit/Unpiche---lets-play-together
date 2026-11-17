@@ -1,5 +1,5 @@
 'use client';
-// Dipakai bersama oleh "Cari Barangnya!" dan "Cari Warna" — target berupa teks atau objek warna {nama, hex, teks}.
+// Layar "Cari Barangnya!" (target berupa teks, juri memvoting).
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, BarWaktu, Pesan, Kartu, TombolJuri } from '@/components/ui';
 

@@ -1,6 +1,9 @@
 'use client';
 import { usePermainan } from '@/context/PermainanContext';
-import { Layar, Tombol, Pesan, Kartu } from '@/components/ui';
+import { Layar, Pesan, Kartu } from '@/components/ui';
+import { TahanLayar } from '@/components/ui/interaksi';
+
+const NAMA_KATEGORI = { klasik: 'Klasik', kacau: 'Kacau', santai: 'Santai' };
 
 export default function BomChaos({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
@@ -21,17 +24,21 @@ export default function BomChaos({ s, meta }) {
     );
   }
 
-  return (
+  // Pemegang: seluruh layar jadi area "tahan 1 detik" untuk oper bom + ganti tantangan
+  const isi = (
     <Layar warna={sayaPegang ? '#FFE14D' : meta.warna}>
-      <p className="font-bold">Ronde {s.rondeKe} dari {s.total}</p>
+      <p className="font-bold">Ronde {s.rondeKe} dari {s.total} · gaya {NAMA_KATEGORI[s.kategori] ?? s.kategori}</p>
       <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
         <div className="anim-goyang text-8xl" style={{ animationDuration: `${Math.max(0.12, 0.3 - s.jumlahOper * 0.02)}s` }}>💣</div>
         <p className="text-lg font-bold">{sayaPegang ? 'Bom ada di tanganmu!' : `Bom ada di ${s.pemegangNama}`}</p>
         <Kartu key={s.tantangan} className="anim-pop w-full"><p className="text-3xl font-black leading-tight">{s.tantangan}</p></Kartu>
       </div>
-      {sayaPegang
-        ? <Tombol warna="#1A1033" onClick={() => { navigator.vibrate?.(40); aksi('oper'); }}>Selesai! Oper ke {s.berikutNama} ➜</Tombol>
-        : <p className="text-center text-lg font-bold">Tonton dan jadi juri 😈</p>}
+      <p className="pb-16 text-center text-lg font-bold">
+        {sayaPegang ? `Sudah selesai? Tahan layar 1 detik → oper ke ${s.berikutNama}` : 'Tonton dan jadi juri 😈'}
+      </p>
     </Layar>
   );
+  return sayaPegang
+    ? <TahanLayar ms={1000} label={`Tahan 1 detik: oper ke ${s.berikutNama}`} onSelesai={() => aksi('oper')} className="min-h-[calc(100dvh-var(--bar,0px))]">{isi}</TahanLayar>
+    : isi;
 }

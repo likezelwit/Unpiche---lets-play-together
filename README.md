@@ -5,20 +5,25 @@ Sekarang **tanpa server sendiri**: hanya Next.js (Vercel) + Firebase Realtime Da
 
 | # | Game | Min. pemain |
 |---|------|-------------|
-| 1 | Siapa Penyusup? (Warga / Penyusup / Mr. White) | 3 |
+| 1 | Siapa Penyusup? (Warga / Penyusup / Mr. White, 3–20 pemain) | 3 |
 | 2 | Dahi Kata (sensor miring HP) | 2 |
 | 3 | Tabu | 4 |
 | 4 | Bom Chaos | 2 |
 | 5 | Bom Estafet | 3 |
 | 6 | Cari Barangnya! | 2 |
-| 7 | Cari Warna | 2 |
+| 7 | Cocokkan Warna (foto benda, dinilai % kemiripan warna) | 2 |
 | 8 | Sebut 3 | 2 |
 | 9 | Suara Terbalik (rekam + putar terbalik) | 2 |
 | 10 | Tebak Angka | 2 |
-| 11 | Cocokkan Warna | 2 |
+| 11 | Racik Warna (racik warna serupa dengan slider, dinilai %) | 2 |
 | 12 | Jujur atau Berani | 2 |
 | 13 | Memori | 2 |
 | 14 | Campur (playlist acak) | 2 |
+
+## Dua mode
+- **1 HP rame-rame (halaman depan):** satu HP dioper bergiliran, tanpa room/Firebase. 11 game (semua kecuali Tebak Angka, Memori, Campur).
+- **Online:** geser saklar di atas ke **kiri dan tahan 2 detik**. Geser ke kanan untuk kembali ke 1 HP.
+- Batas pemain sekarang **20**. Bila `database.rules.json` kamu membatasi jumlah pemain, naikkan juga di sana.
 
 ## Setup Firebase (sekali saja)
 1. **Authentication → Sign-in method → Anonymous → Enable.**

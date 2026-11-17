@@ -4,7 +4,7 @@ import { antara, sisa, buatPengatur } from '../util.js';
 export default {
   id: 'memori', nama: 'Memori', emoji: '🧠', warna: '#81C784',
   deskripsi: 'Perhatikan urutan warna yang menyala, lalu ulangi persis sama. Urutan makin panjang, yang salah tersingkir!',
-  minPemain: 2, maksPemain: 12, opsi: {}, bawaan: {},
+  minPemain: 2, maksPemain: 20, opsi: {}, bawaan: {},
 
   buat(ctx) {
     let seq = [], hidup = [], jawab = {}, ronde = 0;

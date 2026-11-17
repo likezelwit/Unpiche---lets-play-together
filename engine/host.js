@@ -13,7 +13,7 @@ import { buatTimer, FAKTOR } from './util.js';
 import { ambilKonten } from './konten.js';
 
 export const DURASI_HITUNG_MUNDUR = 3;
-export const MAKS_PEMAIN = 12;
+export const MAKS_PEMAIN = 20;
 
 // State machine: LOBI -> HITUNG_MUNDUR -> BERMAIN -> HASIL -> LOBI
 const TRANSISI = {
@@ -25,7 +25,7 @@ const TRANSISI = {
 
 export function pengaturanBawaan(idMode) {
   const meta = GAME.ambil(idMode) || GAME.ambil('penyusup');
-  return { ronde: 3, durasi: 60, mrWhite: true, ...meta.bawaan };
+  return { ronde: 3, durasi: 60, ...meta.bawaan };
 }
 
 export class MesinHost {
@@ -139,7 +139,10 @@ export class MesinHost {
   ubahPengaturan(kunci, nilai) {
     if (this.room.status !== 'LOBI') return;
     const opsi = GAME.ambil(this.room.mode).opsi[kunci];
-    const sah = Array.isArray(opsi) ? opsi.includes(nilai) : typeof opsi === 'boolean' && typeof nilai === 'boolean';
+    const sah = Array.isArray(opsi) ? opsi.includes(nilai)
+      : typeof opsi === 'boolean' ? typeof nilai === 'boolean'
+      : opsi && typeof opsi === 'object' ? Number.isInteger(nilai) && nilai >= opsi.min && nilai <= opsi.maks // stepper angka
+      : false;
     if (!sah) return;
     this.room.pengaturan[kunci] = nilai;
     this.siarkanMeta();
@@ -153,6 +156,8 @@ export class MesinHost {
     const aktif = r.pemain.filter((p) => p.terhubung);
     if (aktif.length < meta.minPemain) return { ok: false, pesan: `${meta.nama} butuh minimal ${meta.minPemain} pemain.` };
     if (!aktif.every((p) => p.siap || p.id === r.idHost)) return { ok: false, pesan: 'Masih ada yang belum siap.' };
+    const masalah = meta.validasi?.(r.pengaturan, aktif.length);
+    if (masalah) return { ok: false, pesan: masalah };
 
     this.pindahStatus('HITUNG_MUNDUR');
     let sisa = DURASI_HITUNG_MUNDUR;

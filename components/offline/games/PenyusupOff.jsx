@@ -1,0 +1,148 @@
+'use client';
+// Siapa Penyusup? versi 1 HP: HP dioper satu per satu untuk melihat kata (kartu geser), lalu diskusi lisan & voting bersama.
+import { useState } from 'react';
+import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
+import { IsiKata, LembarKata } from '@/components/ui/interaksi';
+import { OperHP, PilihPemain, acak } from '../kit';
+import { ambilKonten } from '@/engine/konten.js';
+import { normal } from '@/engine/util.js';
+import { susunKomposisi } from '@/engine/games/penyusup.js';
+
+const NAMA_PERAN = { warga: 'Warga', penyusup: 'Penyusup', mrwhite: 'Mr. White' };
+const EMOJI_PERAN = { warga: '👤', penyusup: '🕵️', mrwhite: '🤫' };
+
+function bagi(pemain, opsi) {
+  const [pas] = ambilKonten('pasangan_kata', 1);
+  const tukar = Math.random() < 0.5;
+  const kataWarga = tukar ? pas.kataPenyusup : pas.kataWarga, kataPenyusup = tukar ? pas.kataWarga : pas.kataPenyusup;
+  const ids = acak(pemain.map((p) => p.id));
+  const k = susunKomposisi(ids.length, opsi.penyusup, opsi.mrWhite);
+  const peran = {};
+  ids.forEach((id, i) => { peran[id] = i < k.penyusup ? 'penyusup' : i < k.penyusup + k.mrWhite ? 'mrwhite' : 'warga'; });
+  return {
+    fase: 'bagi', langkah: 'oper', idx: 0, urutBagi: acak(pemain.map((p) => p.id)), peran, kataWarga, kataPenyusup, komposisi: k,
+    hidup: [...ids], putaran: 1, urutBicara: acak(ids), pilihan: null, diusir: null, pemenang: null, alasan: '', tebakan: '', salah: false,
+  };
+}
+
+export default function PenyusupOff({ pemain, opsi, meta, selesai }) {
+  const [g, setG] = useState(() => bagi(pemain, opsi));
+  const [cek, setCek] = useState(null); // id pemain yang sedang cek kata
+  const p = (id) => pemain.find((x) => x.id === id);
+  const ubah = (x) => setG((a) => ({ ...a, ...x }));
+  const kataDari = (id) => (g.peran[id] === 'mrwhite' ? null : g.peran[id] === 'penyusup' ? g.kataPenyusup : g.kataWarga);
+  const K = g.komposisi;
+  const info = <p className="rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-center text-sm font-black">👤 Warga {K.warga} · 🕵️ Penyusup {K.penyusup}{K.mrWhite > 0 ? ` · 🤫 Mr. White ${K.mrWhite}` : ''}</p>;
+
+  function cekMenang(hidup, putaran) {
+    const warga = hidup.filter((id) => g.peran[id] === 'warga').length, musuh = hidup.length - warga;
+    if (musuh === 0) return ubah({ fase: 'akhir', hidup, pemenang: 'warga', alasan: 'Semua penyusup berhasil diusir!' });
+    if (musuh >= warga) return ubah({ fase: 'akhir', hidup, pemenang: 'musuh', alasan: 'Penyusup bertahan sampai akhir!' });
+    ubah({ fase: 'diskusi', hidup, putaran: putaran + 1, urutBicara: acak(hidup), pilihan: null, diusir: null });
+  }
+
+  // ───── 1) Bagi kata satu per satu
+  if (g.fase === 'bagi') {
+    const cur = p(g.urutBagi[g.idx]);
+    if (g.langkah === 'oper') {
+      return <OperHP pemain={cur} warna={meta.warna} kecilNomor={`Pemain ${g.idx + 1} dari ${pemain.length}`} judul="Oper HP ke" isi="Pemain lain jangan mengintip ya!" tombol={`Aku ${cur.nama} — lihat kataku`} tengah={g.idx === 0 ? info : null} onSiap={() => ubah({ langkah: 'lihat' })} />;
+    }
+    const mr = g.peran[cur.id] === 'mrwhite';
+    return (
+      <Layar warna={meta.warna}>
+        <Pesan emoji="🕵️" judul={`Halo, ${cur.nama}!`} isi={mr ? 'Kamu tidak punya kata. Pura-pura tahu dan tebak kata warga!' : 'Geser kartu ke atas, ingat kata ini baik-baik.'} anim={false} />
+        <IsiKata kata={kataDari(cur.id)} mrWhite={mr} tinggi={340} />
+        <Tombol warna="#1A1033" onClick={() => (g.idx + 1 < pemain.length ? ubah({ idx: g.idx + 1, langkah: 'oper' }) : ubah({ fase: 'diskusi' }))}>
+          {g.idx + 1 < pemain.length ? 'Sudah hafal — sembunyikan & oper ➜' : 'Sudah hafal — mulai diskusi ➜'}
+        </Tombol>
+      </Layar>
+    );
+  }
+
+  // ───── 2) Diskusi
+  if (g.fase === 'diskusi') {
+    return (
+      <Layar warna={meta.warna}>
+        <p className="font-bold">Putaran {g.putaran}</p>
+        <h2 className="text-3xl font-black">Beri petunjuk satu per satu!</h2>
+        <p className="font-medium">Tiap orang menyebut 1 kata petunjuk (lisan) sesuai urutan, lalu diskusikan siapa yang janggal.</p>
+        {info}
+        <Kartu className="flex flex-col gap-2">
+          {g.urutBicara.map((id, i) => <p key={id} className="font-black">{i + 1}. {p(id).avatar} {p(id).nama}</p>)}
+        </Kartu>
+        <div>
+          <p className="mb-2 text-sm font-black">🔒 Lupa katamu? Ketuk namamu, lalu geser kartu:</p>
+          <div className="flex flex-wrap gap-2">
+            {g.hidup.map((id) => <button key={id} onClick={() => setCek(id)} className="rounded-full border-4 border-[#1A1033] bg-white px-3 py-1 font-black active:translate-y-[2px]">{p(id).avatar} {p(id).nama}</button>)}
+          </div>
+        </div>
+        {cek && <LembarKata nama={p(cek).nama} kata={kataDari(cek)} mrWhite={g.peran[cek] === 'mrwhite'} onTutup={() => setCek(null)} />}
+        <Tombol warna="#1A1033" className="mt-auto" onClick={() => ubah({ fase: 'vote', pilihan: null })}>🗳️ Mulai voting</Tombol>
+      </Layar>
+    );
+  }
+
+  // ───── 3) Voting bersama
+  if (g.fase === 'vote') {
+    return (
+      <Layar warna={meta.warna}>
+        <h2 className="text-3xl font-black">Siapa yang diusir?</h2>
+        <p className="font-medium">Hitung suara bersama (acungkan jari serentak), lalu ketuk orang yang paling banyak dipilih.</p>
+        <PilihPemain daftar={g.hidup.map(p)} pilihan={g.pilihan} onPilih={(id) => ubah({ pilihan: id })} />
+        <div className="mt-auto flex flex-col gap-3">
+          <Tombol warna="#FF5CA8" terang={false} disabled={!g.pilihan} onClick={() => {
+            const peran = g.peran[g.pilihan], hidup = g.hidup.filter((x) => x !== g.pilihan);
+            ubah({ fase: 'hasilVote', diusir: { id: g.pilihan, peran }, hidup });
+          }}>🚪 Usir {g.pilihan ? p(g.pilihan).nama : '…'}</Tombol>
+          <Tombol warna="#FFFFFF" terang={false} kecil onClick={() => cekMenang(g.hidup, g.putaran)}>🤝 Suara seri — tidak ada yang diusir</Tombol>
+        </div>
+      </Layar>
+    );
+  }
+
+  // ───── 4) Hasil voting
+  if (g.fase === 'hasilVote') {
+    const d = g.diusir;
+    return (
+      <Layar warna={meta.warna}>
+        <Pesan emoji={EMOJI_PERAN[d.peran]} judul={`${p(d.id).nama} diusir!`} isi={`Ternyata dia ${NAMA_PERAN[d.peran]}.`} />
+        {d.peran === 'mrwhite'
+          ? <Tombol warna="#1A1033" onClick={() => ubah({ fase: 'tebak', tebakan: '', salah: false })}>🎯 Mr. White menebak kata warga</Tombol>
+          : <Tombol warna="#1A1033" onClick={() => cekMenang(g.hidup, g.putaran)}>Lanjut ➜</Tombol>}
+      </Layar>
+    );
+  }
+
+  // ───── 5) Mr. White menebak
+  if (g.fase === 'tebak') {
+    return (
+      <Layar warna={meta.warna}>
+        <form className="flex flex-1 flex-col justify-center gap-3" onSubmit={(e) => {
+          e.preventDefault();
+          if (normal(g.tebakan) === normal(g.kataWarga)) ubah({ fase: 'akhir', pemenang: 'musuh', alasan: 'Mr. White berhasil menebak kata warga!' });
+          else cekMenang(g.hidup, g.putaran);
+        }}>
+          <Pesan emoji="🎯" judul={`Kesempatan terakhir, ${p(g.diusir.id).nama}!`} isi="Tebak kata yang dipegang para warga. Benar = pihakmu menang!" />
+          <input value={g.tebakan} onChange={(e) => ubah({ tebakan: e.target.value })} placeholder="Tebakanmu…" autoFocus
+            className="rounded-2xl border-4 border-[#1A1033] bg-white px-4 py-3 text-2xl font-bold outline-none" />
+          <Tombol type="submit" warna="#1A1033" disabled={!g.tebakan.trim()}>Tebak!</Tombol>
+        </form>
+      </Layar>
+    );
+  }
+
+  // ───── 6) Akhir
+  return (
+    <Layar warna={meta.warna}>
+      <Pesan emoji={g.pemenang === 'warga' ? '🎉' : '🕵️'} judul={g.pemenang === 'warga' ? 'Warga menang!' : 'Penyusup menang!'} isi={g.alasan} />
+      <Kartu className="flex flex-col gap-2">
+        <p className="font-black">Kata warga: {g.kataWarga} · Kata penyusup: {g.kataPenyusup}</p>
+        {pemain.map((x) => <p key={x.id} className="font-bold">{x.avatar} {x.nama}: {EMOJI_PERAN[g.peran[x.id]]} {NAMA_PERAN[g.peran[x.id]]}</p>)}
+      </Kartu>
+      <div className="mt-auto grid grid-cols-2 gap-3">
+        <Tombol warna="#FFFFFF" terang={false} className="!text-xl" onClick={() => setG(bagi(pemain, opsi))}>🔁 Main lagi</Tombol>
+        <Tombol warna="#1A1033" className="!text-xl" onClick={() => selesai(`${g.pemenang === 'warga' ? 'Warga' : 'Penyusup'} menang. ${g.alasan}`)}>Selesai</Tombol>
+      </div>
+    </Layar>
+  );
+}

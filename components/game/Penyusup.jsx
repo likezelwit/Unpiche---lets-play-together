@@ -2,18 +2,19 @@
 import { useState } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, BarWaktu, Pesan, Kartu } from '@/components/ui';
+import { CekKata, IsiKata } from '@/components/ui/interaksi';
 
 const NAMA_PERAN = { warga: 'Warga', penyusup: 'Penyusup', mrwhite: 'Mr. White' };
 
-function KataSaya({ s }) {
-  const [lihat, setLihat] = useState(false);
+// Cek kata: kartu rahasia yang digeser ke atas (lihat components/ui/interaksi.jsx)
+function KataSaya({ s }) { return <CekKata kata={s.kataSaya} mrWhite={s.mrWhite} />; }
+
+function Komposisi({ k }) {
+  if (!k) return null;
   return (
-    <button
-      onPointerDown={() => setLihat(true)} onPointerUp={() => setLihat(false)} onPointerLeave={() => setLihat(false)}
-      className="w-full rounded-2xl border-4 border-[#1A1033] bg-[#1A1033] px-4 py-3 text-white active:scale-[0.98]">
-      <span className="block text-xs font-bold opacity-70">Tekan & tahan untuk melihat kata rahasiamu</span>
-      <span className="block text-3xl font-black">{lihat ? (s.mrWhite ? '🤫 Kamu Mr. White — tanpa kata!' : s.kataSaya) : '••••••'}</span>
-    </button>
+    <p className="rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-center text-sm font-black">
+      👤 Warga {k.warga} · 🕵️ Penyusup {k.penyusup}{k.mrWhite > 0 ? ` · 🤫 Mr. White ${k.mrWhite}` : ''}
+    </p>
   );
 }
 
@@ -43,8 +44,9 @@ export default function Penyusup({ s, meta }) {
   if (s.fase === 'peran') {
     return (
       <Layar warna={meta.warna}>
-        <Pesan emoji="🕵️" judul="Lihat kata rahasiamu" isi={s.mrWhite ? 'Kamu tidak punya kata. Pura-pura tahu dan tebak kata warga!' : 'Ingat baik-baik. Jangan sampai ketahuan temanmu!'} />
-        <KataSaya s={s} />
+        <Pesan emoji="🕵️" judul="Lihat kata rahasiamu" isi={s.mrWhite ? 'Kamu tidak punya kata. Pura-pura tahu dan tebak kata warga!' : 'Geser kartu ke atas, ingat baik-baik. Jangan sampai ketahuan temanmu!'} />
+        <Komposisi k={s.komposisi} />
+        <IsiKata kata={s.kataSaya} mrWhite={s.mrWhite} tinggi={340} />
         <BarWaktu sisaMs={s.sisaMs} totalMs={15000} versi={s._n} />
       </Layar>
     );
@@ -77,6 +79,7 @@ export default function Penyusup({ s, meta }) {
     return (
       <Layar warna={meta.warna}>
         <h2 className="text-3xl font-black">Siapa yang mencurigakan?</h2>
+        <Komposisi k={s.komposisi} />
         <DaftarPetunjuk s={s} />
         {s.sayaHidup ? (
           <div className="grid grid-cols-2 gap-3">

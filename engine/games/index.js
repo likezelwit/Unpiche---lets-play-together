@@ -5,7 +5,7 @@ import tabu from './tabu.js';
 import bomChaos from './bomChaos.js';
 import bomEstafet from './bomEstafet.js';
 import cariBarang from './cariBarang.js';
-import cariWarna from './cariWarna.js';
+import racikWarna from './racikWarna.js';
 import sebutTiga from './sebutTiga.js';
 import suaraTerbalik from './suaraTerbalik.js';
 import tebakAngka from './tebakAngka.js';
@@ -14,7 +14,7 @@ import jujurBerani from './jujurBerani.js';
 import memori from './memori.js';
 import campur from './campur.js';
 
-const daftar = [penyusup, dahiKata, tabu, bomChaos, bomEstafet, cariBarang, cariWarna, sebutTiga, suaraTerbalik, tebakAngka, cocokkanWarna, jujurBerani, memori, campur];
+const daftar = [penyusup, dahiKata, tabu, bomChaos, bomEstafet, cariBarang, cocokkanWarna, racikWarna, sebutTiga, suaraTerbalik, tebakAngka, jujurBerani, memori, campur];
 const peta = new Map(daftar.map((g) => [g.id, g]));
 
 const GAME = {

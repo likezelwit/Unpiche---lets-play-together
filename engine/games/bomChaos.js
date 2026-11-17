@@ -3,9 +3,9 @@ import { acak, antara, sisa } from '../util.js';
 
 export default {
   id: 'bom_chaos', nama: 'Bom Chaos', emoji: '💣', warna: '#FF5CA8',
-  deskripsi: 'Lakukan tantangan konyol lalu oper HP sebelum bom (timer acak 10–40 detik) meledak di tanganmu!',
-  minPemain: 2, maksPemain: 12,
-  opsi: { ronde: [3, 5, 8, 10] }, bawaan: { ronde: 5 },
+  deskripsi: 'Pilih gaya: klasik, kacau, atau santai. Lakukan tantangannya, tahan layar 1 detik untuk oper sebelum bom (timer acak 10–40 detik) meledak!',
+  minPemain: 2, maksPemain: 20,
+  opsi: { kategori: ['klasik', 'kacau', 'santai'], ronde: [3, 5, 8, 10] }, bawaan: { kategori: 'klasik', ronde: 5 },
 
   buat(ctx) {
     let daftar = [], urutan = [], pos = 0, rondeKe = 0, timerBom = null;
@@ -40,7 +40,7 @@ export default {
 
     return {
       async mulai() {
-        daftar = await ctx.konten('tantangan_bom', 100);
+        daftar = await ctx.konten('tantangan_bom', 100, { kategori: ctx.pengaturan.kategori });
         urutan = acak(ctx.aktif().map((p) => p.id));
         mulaiRonde(urutan[0]);
       },
@@ -55,7 +55,7 @@ export default {
           berikutNama: s.fase === 'main' ? ctx.nama(berikutnya()) : null, tantangan: s.tantangan,
           korbanId: s.korbanId, korbanNama: s.korbanId ? ctx.nama(s.korbanId) : null,
           jumlahOper: s.jumlahOper, rondeKe: Math.min(rondeKe, ctx.pengaturan.ronde), total: ctx.pengaturan.ronde,
-          sisaMs: sisa(s.berakhir),
+          sisaMs: sisa(s.berakhir), kategori: ctx.pengaturan.kategori,
         };
       },
     };

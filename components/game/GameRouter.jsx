@@ -13,14 +13,15 @@ import SebutTiga from './SebutTiga';
 import SuaraTerbalik from './SuaraTerbalik';
 import TebakAngka from './TebakAngka';
 import CocokkanWarna from './CocokkanWarna';
+import RacikWarna from './RacikWarna';
 import JujurBerani from './JujurBerani';
 import Memori from './Memori';
 import Campur from './Campur';
 
 const KOMPONEN = {
   dahi_kata: DahiKata, tabu: Tabu, penyusup: Penyusup, bom_chaos: BomChaos, bom_estafet: BomEstafet,
-  cari_barang: Carian, cari_warna: Carian, sebut_3: SebutTiga, suara_terbalik: SuaraTerbalik,
-  tebak_angka: TebakAngka, cocokkan_warna: CocokkanWarna, jujur_berani: JujurBerani, memori: Memori, campur: Campur,
+  cari_barang: Carian, sebut_3: SebutTiga, suara_terbalik: SuaraTerbalik,
+  tebak_angka: TebakAngka, cocokkan_warna: CocokkanWarna, racik_warna: RacikWarna, jujur_berani: JujurBerani, memori: Memori, campur: Campur,
 };
 
 export default function GameRouter() {

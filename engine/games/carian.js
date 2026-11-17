@@ -3,7 +3,7 @@ import { sisa, hitungJuri, buatPengatur } from '../util.js';
 
 export default function buatCarian(meta, jenisKonten) {
   return {
-    ...meta, minPemain: 2, maksPemain: 12,
+    ...meta, minPemain: 2, maksPemain: 20,
     opsi: { ronde: [3, 5, 8], durasi: [30, 45, 60] }, bawaan: { ronde: 5, durasi: 45 },
 
     buat(ctx) {

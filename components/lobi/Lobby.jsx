@@ -3,16 +3,19 @@
 import { useEffect, useState } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, Kartu, Chip } from '@/components/ui';
+import { Stepper, GeserMode } from '@/components/ui/interaksi';
+import { batasMusuh } from '@/engine/games/penyusup.js';
 
 const AVATAR = ['😎', '🤠', '🥳', '🤪', '😈', '🐱', '🦊', '🐸', '🐼', '👽', '🤖', '🦄'];
-const LABEL_OPSI = { ronde: 'Ronde', durasi: 'Durasi (detik)', mrWhite: 'Mr. White' };
+const LABEL_OPSI = { ronde: 'Ronde', durasi: 'Durasi (detik)', kategori: 'Kategori', penyusup: 'Penyusup', mrWhite: 'Mr. White' };
+const huruf = (v) => (typeof v === 'string' ? v.charAt(0).toUpperCase() + v.slice(1) : v);
 
-export default function Lobby() {
+export default function Lobby({ mode, onUbahMode }) {
   const { room } = usePermainan();
-  return room ? <RuangTunggu /> : <Beranda />;
+  return room ? <RuangTunggu /> : <Beranda mode={mode} onUbahMode={onUbahMode} />;
 }
 
-function Beranda() {
+function Beranda({ mode, onUbahMode }) {
   const { buatRoom, gabung, terhubung, galat, setGalat } = usePermainan();
   const [nama, setNama] = useState('');
   const [avatar, setAvatar] = useState('😎');
@@ -52,8 +55,9 @@ function Beranda() {
 
   return (
     <Layar warna="#FFF8E7" className="justify-center">
-      <h1 className="text-6xl font-black tracking-tight">Unpic<span className="text-[#5B2EFF]">He</span></h1>
-      <p className="-mt-3 text-lg font-medium">14 game pesta dalam satu room. Tebak, curiga, dan oper bomnya!</p>
+      {onUbahMode && <GeserMode mode={mode} onUbah={onUbahMode} />}
+      <h1 className="text-6xl font-black tracking-tight">Unpic<span className="text-[#5B2EFF]">He</span> <span className="text-2xl">🌐</span></h1>
+      <p className="-mt-3 text-lg font-medium">Main online: tiap teman pakai HP sendiri. Buat room, bagikan kodenya!</p>
 
       <label className="flex flex-col gap-2 font-bold">
         Nama panggilan
@@ -89,6 +93,7 @@ function RuangTunggu() {
   const aktif = room.pemain.filter((p) => p.terhubung);
   const cukup = meta && aktif.length >= meta.minPemain;
   const semuaSiap = aktif.every((p) => p.siap || p.id === room.idHost);
+  const masalah = meta?.validasi?.(room.pengaturan, aktif.length) ?? null;
 
   useEffect(() => { if (galat) { const t = setTimeout(() => setGalat(''), 4000); return () => clearTimeout(t); } }, [galat, setGalat]);
 
@@ -144,10 +149,18 @@ function RuangTunggu() {
             <div key={kunci} className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-black">{LABEL_OPSI[kunci] ?? kunci}:</span>
               {Array.isArray(opsi)
-                ? opsi.map((o) => <Chip key={o} aktif={room.pengaturan[kunci] === o} disabled={!sayaHost} onClick={() => ubahPengaturan(kunci, o)}>{o}</Chip>)
-                : [true, false].map((o) => <Chip key={String(o)} aktif={room.pengaturan[kunci] === o} disabled={!sayaHost} onClick={() => ubahPengaturan(kunci, o)}>{o ? 'Aktif' : 'Mati'}</Chip>)}
+                ? opsi.map((o) => <Chip key={o} aktif={room.pengaturan[kunci] === o} disabled={!sayaHost} onClick={() => ubahPengaturan(kunci, o)}>{huruf(o)}</Chip>)
+                : typeof opsi === 'object'
+                  ? <Stepper label={LABEL_OPSI[kunci]} nilai={Number(room.pengaturan[kunci]) || 0} min={opsi.min} maks={Math.min(opsi.maks, kunci === 'penyusup' || kunci === 'mrWhite' ? Math.max(1, batasMusuh(aktif.length)) : opsi.maks)} disabled={!sayaHost} onUbah={(v) => ubahPengaturan(kunci, v)} />
+                  : [true, false].map((o) => <Chip key={String(o)} aktif={room.pengaturan[kunci] === o} disabled={!sayaHost} onClick={() => ubahPengaturan(kunci, o)}>{o ? 'Aktif' : 'Mati'}</Chip>)}
             </div>
           ))}
+          {room.mode === 'penyusup' && (
+            <p className="text-sm font-bold">
+              👤 Warga: {Math.max(0, aktif.length - (Number(room.pengaturan.penyusup) || 0) - (Number(room.pengaturan.mrWhite) || 0))}
+              {' '}· Kosongkan salah satu (0) kalau tidak mau ada Penyusup / Mr. White, tapi minimal 1 dari keduanya.
+            </p>
+          )}
         </Kartu>
       )}
 
@@ -163,12 +176,13 @@ function RuangTunggu() {
         </ul>
       </section>
 
+      {masalah && sayaHost && cukup && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-3 font-bold">⚠️ {masalah}</p>}
       {galat && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-4 py-3 font-bold">{galat}</p>}
 
       <div className="mt-auto pt-2">
         {sayaHost ? (
-          <Tombol className="w-full" onClick={aksiMulai} disabled={!cukup || !semuaSiap || mengajukan}>
-            {!cukup ? `Butuh minimal ${meta?.minPemain} pemain` : !semuaSiap ? 'Menunggu yang lain siap' : 'Mulai main!'}
+          <Tombol className="w-full" onClick={aksiMulai} disabled={!cukup || !semuaSiap || mengajukan || Boolean(masalah)}>
+            {!cukup ? `Butuh minimal ${meta?.minPemain} pemain` : masalah ? 'Atur jumlah peran dulu' : !semuaSiap ? 'Menunggu yang lain siap' : 'Mulai main!'}
           </Tombol>
         ) : (
           <Tombol warna={saya?.siap ? '#FFFFFF' : '#2EE6A6'} terang={false} className="w-full" onClick={() => siap(!saya?.siap)}>

@@ -1,0 +1,188 @@
+'use client';
+// components/ui/interaksi.jsx — Kontrol sentuh khas UnpicHe: tahan layar, kartu geser, stepper, saklar mode.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { INK } from '@/components/ui';
+
+/* ───────────── Tahan layar N ms ─────────────
+   Seluruh area jadi tombol: tahan sampai bar penuh, baru `onSelesai` dipanggil. Lepas sebelum penuh = batal. */
+export function TahanLayar({ ms = 1000, onSelesai, disabled = false, label = 'Tahan layar 1 detik', className = '', style, children }) {
+  const [p, setP] = useState(0);
+  const mulai = useRef(0), raf = useRef(0);
+  const cb = useRef(onSelesai); cb.current = onSelesai;
+
+  const berhenti = useCallback(() => { cancelAnimationFrame(raf.current); mulai.current = 0; setP(0); }, []);
+  const langkah = useCallback(() => {
+    if (!mulai.current) return;
+    const pr = Math.min(1, (performance.now() - mulai.current) / ms);
+    setP(pr);
+    if (pr >= 1) {
+      mulai.current = 0;
+      navigator.vibrate?.(45);
+      cb.current?.();
+      setTimeout(() => setP(0), 120);
+      return;
+    }
+    raf.current = requestAnimationFrame(langkah);
+  }, [ms]);
+  const turun = (e) => {
+    if (disabled) return;
+    try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch {}
+    mulai.current = performance.now();
+    raf.current = requestAnimationFrame(langkah);
+  };
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  useEffect(() => { if (disabled) berhenti(); }, [disabled, berhenti]);
+
+  return (
+    <div onPointerDown={turun} onPointerUp={berhenti} onPointerCancel={berhenti} onContextMenu={(e) => e.preventDefault()}
+      style={{ touchAction: 'none', WebkitTouchCallout: 'none', ...style }} className={`relative select-none ${className}`}>
+      {children}
+      {!disabled && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="relative mx-auto max-w-md overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-white text-center shadow-[5px_5px_0_#1A1033]">
+            <div className="absolute inset-y-0 left-0 bg-[#2EE6A6]" style={{ width: `${p * 100}%` }} />
+            <p className="relative px-4 py-3 text-lg font-black">👆 {label}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ───────────── Kartu rahasia yang digeser ke atas ─────────────
+   Kata ada di belakang kartu. Geser kartu ke atas untuk mengintip; lepas = kartu turun menutup lagi. */
+export function KartuGeser({ tinggi = 320, judul = 'KARTU RAHASIA', petunjuk = 'Geser kartu ke atas untuk mengintip', warna = '#5B2EFF', children }) {
+  const [dy, setDy] = useState(0);
+  const [seret, setSeret] = useState(false);
+  const awal = useRef(0);
+  const turun = (e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} awal.current = e.clientY + dy; setSeret(true); };
+  const gerak = (e) => { if (seret) setDy(Math.max(0, Math.min(tinggi * 0.94, awal.current - e.clientY))); };
+  const lepas = () => { setSeret(false); setDy(0); };
+  return (
+    <div style={{ height: tinggi }} className="relative w-full overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] shadow-[5px_5px_0_#1A1033]">
+      {/* belakang kartu: separuh bawah, terlihat saat kartu naik */}
+      <div className="absolute inset-x-0 bottom-0 grid h-[55%] place-items-center px-4 text-center">{children}</div>
+      <div onPointerDown={turun} onPointerMove={gerak} onPointerUp={lepas} onPointerCancel={lepas}
+        style={{ background: warna, transform: `translateY(${-dy}px)`, transition: seret ? 'none' : 'transform .28s cubic-bezier(.2,1.2,.4,1)', touchAction: 'none' }}
+        className="absolute inset-0 flex cursor-grab flex-col items-center justify-center gap-2 rounded-b-3xl border-b-4 border-[#1A1033] px-4 text-center text-white">
+        <span className="text-6xl">🂠</span>
+        <p className="text-2xl font-black">{judul}</p>
+        <p className="text-base font-bold opacity-90">{petunjuk}</p>
+        <span className="anim-goyang mt-1 text-3xl" aria-hidden>⬆️</span>
+      </div>
+    </div>
+  );
+}
+
+/* Lembar setengah layar berisi kartu geser (kata di belakang kartu). */
+export function LembarKata({ kata, mrWhite = false, nama, onTutup }) {
+  const [t, setT] = useState(320);
+  useEffect(() => { setT(Math.round(Math.min(420, Math.max(260, window.innerHeight * 0.5)))); }, []);
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-[#1A1033]/70" onClick={onTutup}>
+      <div className="mx-auto w-full max-w-md rounded-t-3xl border-4 border-b-0 border-[#1A1033] bg-[#FFE14D] p-4 pb-[max(1rem,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
+        <div className="mb-3 flex items-center justify-between">
+          <p className="text-lg font-black">{nama ? `Kata ${nama}` : 'Kata rahasiamu'}</p>
+          <button onClick={onTutup} className="rounded-xl border-4 border-[#1A1033] bg-white px-3 py-1 font-black">Tutup ✕</button>
+        </div>
+        <IsiKata kata={kata} mrWhite={mrWhite} tinggi={t} />
+      </div>
+    </div>
+  );
+}
+
+/* Cek kata kapan saja: tombol kecil membuka lembar setengah layar berisi kartu geser. */
+export function CekKata({ kata, mrWhite = false, nama, label = '🔒 Cek kataku' }) {
+  const [buka, setBuka] = useState(false);
+  return (
+    <>
+      <button onClick={() => setBuka(true)} className="w-full rounded-2xl border-4 border-[#1A1033] bg-[#1A1033] px-4 py-3 text-lg font-black text-white active:scale-[0.98]">{label}</button>
+      {buka && <LembarKata kata={kata} mrWhite={mrWhite} nama={nama} onTutup={() => setBuka(false)} />}
+    </>
+  );
+}
+
+export function IsiKata({ kata, mrWhite, tinggi = 320 }) {
+  return (
+    <KartuGeser tinggi={tinggi}>
+      {mrWhite
+        ? <div><div className="text-5xl">🤫</div><p className="text-2xl font-black leading-tight">Kamu Mr. White</p><p className="font-bold">Tidak punya kata. Pura-pura tahu!</p></div>
+        : <div><p className="text-sm font-black opacity-60">KATAMU</p><p className="break-words text-5xl font-black leading-tight">{kata}</p></div>}
+    </KartuGeser>
+  );
+}
+
+/* ───────────── Stepper angka (− 2 +) ───────────── */
+export function Stepper({ nilai, min = 0, maks = 9, onUbah, disabled, label }) {
+  const btn = 'h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-white text-2xl font-black leading-none disabled:opacity-40 active:translate-y-[2px]';
+  return (
+    <div className="flex items-center gap-2" role="group" aria-label={label}>
+      <button className={btn} disabled={disabled || nilai <= min} onClick={() => onUbah(nilai - 1)} aria-label="Kurangi">−</button>
+      <span className="w-8 text-center text-2xl font-black tabular-nums">{nilai}</span>
+      <button className={btn} disabled={disabled || nilai >= maks} onClick={() => onUbah(nilai + 1)} aria-label="Tambah">+</button>
+    </div>
+  );
+}
+
+/* ───────────── Saklar mode: 1 HP (kanan) ⇄ Online (kiri) ─────────────
+   • Offline → Online : geser kenop ke kiri lalu TAHAN 2 detik (agar tidak kepencet).
+   • Online → Offline : cukup geser ke kanan. */
+const TAHAN_ONLINE_MS = 2000;
+export function GeserMode({ mode, onUbah }) {
+  const jalur = useRef(null);
+  const [pos, setPos] = useState(mode === 'offline' ? 1 : 0); // 0 = kiri (online), 1 = kanan (offline)
+  const [seret, setSeret] = useState(false);
+  const [tahan, setTahan] = useState(0); // 0..1
+  const timer = useRef(null), mulaiTahan = useRef(0), raf = useRef(0), posRef = useRef(pos);
+  useEffect(() => { setPos(mode === 'offline' ? 1 : 0); posRef.current = mode === 'offline' ? 1 : 0; }, [mode]);
+
+  const batalTahan = () => { clearTimeout(timer.current); cancelAnimationFrame(raf.current); mulaiTahan.current = 0; setTahan(0); };
+  const hitung = () => {
+    if (!mulaiTahan.current) return;
+    setTahan(Math.min(1, (performance.now() - mulaiTahan.current) / TAHAN_ONLINE_MS));
+    raf.current = requestAnimationFrame(hitung);
+  };
+  useEffect(() => () => batalTahan(), []);
+
+  const hitungPos = (x) => { const r = jalur.current.getBoundingClientRect(); const lebarKenop = 56; return Math.max(0, Math.min(1, (x - r.left - lebarKenop / 2) / (r.width - lebarKenop))); };
+  const turun = (e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} setSeret(true); };
+  const gerak = (e) => {
+    if (!seret) return;
+    const p = hitungPos(e.clientX); posRef.current = p; setPos(p);
+    if (mode === 'offline') {
+      if (p <= 0.04 && !mulaiTahan.current) {
+        mulaiTahan.current = performance.now(); raf.current = requestAnimationFrame(hitung);
+        timer.current = setTimeout(() => { navigator.vibrate?.(60); batalTahan(); setSeret(false); onUbah('online'); }, TAHAN_ONLINE_MS);
+      } else if (p > 0.04 && mulaiTahan.current) batalTahan();
+    }
+  };
+  const lepas = () => {
+    if (!seret) return;
+    setSeret(false);
+    const p = posRef.current;
+    if (mode === 'online' && p >= 0.9) { navigator.vibrate?.(40); onUbah('offline'); return; }
+    batalTahan();
+    setPos(mode === 'offline' ? 1 : 0);
+  };
+
+  const kiri = `calc(${pos} * (100% - 56px))`;
+  return (
+    <div className="w-full select-none">
+      <div ref={jalur} className="relative h-16 overflow-hidden rounded-full border-4 border-[#1A1033] bg-white shadow-[4px_4px_0_#1A1033]">
+        <div className="absolute inset-y-0 left-0 bg-[#2EE6A6]" style={{ width: `${tahan * 100}%` }} />
+        <span className={`absolute left-5 top-1/2 -translate-y-1/2 text-base font-black transition-opacity ${mode === 'offline' ? 'opacity-100' : 'opacity-0'}`}>🌐 Online</span>
+        <span className={`absolute right-5 top-1/2 -translate-y-1/2 text-base font-black transition-opacity ${mode === 'online' ? 'opacity-100' : 'opacity-0'}`}>1 HP 📱</span>
+        <div onPointerDown={turun} onPointerMove={gerak} onPointerUp={lepas} onPointerCancel={lepas} role="switch" aria-checked={mode === 'online'} aria-label="Mode permainan"
+          style={{ left: kiri, transition: seret ? 'none' : 'left .25s cubic-bezier(.2,1.2,.4,1)', touchAction: 'none', background: mode === 'offline' ? '#FFE14D' : '#5B2EFF', color: mode === 'offline' ? INK : '#fff' }}
+          className="absolute top-1 grid h-12 w-14 cursor-grab place-items-center rounded-full border-4 border-[#1A1033] text-2xl shadow-[2px_2px_0_#1A1033]">
+          {mode === 'offline' ? '📱' : '🌐'}
+        </div>
+      </div>
+      <p className="mt-2 text-center text-sm font-bold">
+        {mode === 'offline'
+          ? (tahan > 0 ? `Tahan terus… ${Math.max(0, Math.ceil((1 - tahan) * 2))} detik lagi` : '← Geser ke kiri & tahan 2 detik untuk main online')
+          : 'Geser ke kanan untuk kembali ke 1 HP rame-rame →'}
+      </p>
+    </div>
+  );
+}

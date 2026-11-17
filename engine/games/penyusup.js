@@ -1,11 +1,31 @@
 // games/penyusup.js — Inspirasi: Undercover. Peran: Warga, Penyusup (kata mirip), Mr. White (tanpa kata).
 import { acak, normal, sisa, buatPengatur } from '../util.js';
 
+/** Batas penyusup + Mr. White: warga harus tetap lebih banyak dari mereka. */
+export const batasMusuh = (jumlah) => Math.max(1, Math.floor((jumlah - 1) / 2));
+
+/** Susun jumlah peran yang aman untuk `jumlah` pemain: total musuh minimal 1, dan warga selalu lebih banyak. */
+export function susunKomposisi(jumlah, penyusup, mrWhite) {
+  let p = Math.max(0, Number(penyusup) || 0), m = Math.max(0, Number(mrWhite) || 0);
+  if (p + m < 1) p = 1;
+  while (p + m > batasMusuh(jumlah) && p + m > 1) { if (p >= m && p > 0) p--; else m--; }
+  return { penyusup: p, mrWhite: m, warga: jumlah - p - m };
+}
+
+export function validasiPeran(pengaturan, jumlah) {
+  const peny = Number(pengaturan.penyusup) || 0, mr = Number(pengaturan.mrWhite) || 0;
+  if (peny + mr < 1) return 'Minimal harus ada 1 Penyusup atau Mr. White.';
+  if (peny + mr > batasMusuh(jumlah)) return `Untuk ${jumlah} pemain, Penyusup + Mr. White maksimal ${batasMusuh(jumlah)}.`;
+  return null;
+}
+
 export default {
   id: 'penyusup', nama: 'Siapa Penyusup?', emoji: '🕵️', warna: '#2EE6A6',
   deskripsi: 'Semua dapat kata yang sama, kecuali Penyusup yang katanya mirip. Ada juga Mr. White yang tidak punya kata! Beri petunjuk, lalu voting.',
-  minPemain: 3, maksPemain: 12,
-  opsi: { mrWhite: true }, bawaan: { mrWhite: true },
+  minPemain: 3, maksPemain: 20,
+  // Jumlah Penyusup & Mr. White diatur host lewat stepper. Isi 0 untuk meniadakan, tapi total minimal 1.
+  opsi: { penyusup: { min: 0, maks: 9 }, mrWhite: { min: 0, maks: 9 } }, bawaan: { penyusup: 1, mrWhite: 0 },
+  validasi: (pengaturan, jumlah) => validasiPeran(pengaturan, jumlah),
 
   buat(ctx) {
     const s = {
@@ -13,7 +33,7 @@ export default {
       suara: {}, tally: [], diusir: null, pemenang: null, alasan: '',
     };
     const peran = {};
-    let kataWarga = '', kataPenyusup = '', hidup = [];
+    let kataWarga = '', kataPenyusup = '', hidup = [], komposisi = { penyusup: 0, mrWhite: 0, warga: 0 };
     const { atur } = buatPengatur(ctx, s);
     const jumlahWarga = () => hidup.filter((id) => peran[id] === 'warga').length;
 
@@ -64,9 +84,9 @@ export default {
         kataPenyusup = tukar ? pasangan.kataWarga : pasangan.kataPenyusup;
         const ids = acak(ctx.aktif().map((p) => p.id));
         hidup = [...ids];
-        const nPeny = ids.length >= 8 ? 2 : 1;
-        const pakaiMr = ctx.pengaturan.mrWhite && ids.length >= 4;
-        ids.forEach((id, i) => { peran[id] = i < nPeny ? 'penyusup' : pakaiMr && i === nPeny ? 'mrwhite' : 'warga'; });
+        komposisi = susunKomposisi(ids.length, ctx.pengaturan.penyusup, ctx.pengaturan.mrWhite); // pengaman bila pengaturan tak sesuai jumlah pemain
+        const nPeny = komposisi.penyusup, nMr = komposisi.mrWhite;
+        ids.forEach((id, i) => { peran[id] = i < nPeny ? 'penyusup' : i < nPeny + nMr ? 'mrwhite' : 'warga'; });
         atur('peran', 15000, mulaiPutaran);
       },
       tangani(id, aksi, data) {
@@ -87,7 +107,7 @@ export default {
         const r = peran[id];
         const tampilDiusir = s.diusir && ['hasil_vote', 'tebak_mrwhite', 'selesai'].includes(s.fase);
         return {
-          fase: s.fase, putaran: s.putaran, sisaMs: sisa(s.berakhir),
+          fase: s.fase, putaran: s.putaran, sisaMs: sisa(s.berakhir), komposisi,
           petunjuk: s.petunjuk.map((p) => ({ ...p, nama: ctx.nama(p.id) })),
           pemain: ctx.pemain().map((p) => ({ id: p.id, nama: p.nama, avatar: p.avatar })),
           hidup, giliranId: s.giliranId, giliranNama: s.giliranId ? ctx.nama(s.giliranId) : null,

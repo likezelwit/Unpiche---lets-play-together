@@ -4,8 +4,8 @@ import { acak, sisa, buatPengatur } from '../util.js';
 export default {
   id: 'dahi_kata', nama: 'Dahi Kata', emoji: '🤳', warna: '#FFE14D',
   deskripsi: 'Taruh HP di dahi, teman memberi petunjuk. Miringkan HP ke bawah kalau benar, ke atas untuk lewati!',
-  minPemain: 2, maksPemain: 12,
-  opsi: { ronde: [1, 2, 3], durasi: [30, 60, 90] }, bawaan: { ronde: 1, durasi: 60 },
+  minPemain: 2, maksPemain: 20,
+  opsi: { ronde: [1, 2, 3], durasi: [30, 60, 90], kategori: ['semua', 'hewan', 'makanan', 'tempat', 'benda', 'aktivitas', 'budaya'] }, bawaan: { ronde: 1, durasi: 60, kategori: 'semua' },
 
   buat(ctx) {
     let daftar = [], urutan = [], giliran = -1, total = 0;
@@ -21,8 +21,10 @@ export default {
       }
       s.penebakId = urutan[giliran % urutan.length];
       s.benar = []; s.lewat = []; s.kata = null;
-      atur('bersiap', 15000, mulaiMain);
+      atur('bersiap', 15000, mulaiHitung);
     }
+    // Hitung mundur 3 detik: waktu menaruh HP di dahi sebelum sensor aktif
+    const mulaiHitung = () => atur('hitung', 3000, mulaiMain);
     function mulaiMain() {
       kataBerikut();
       atur('main', ctx.pengaturan.durasi * 1000, () => atur('jeda', 5000, giliranBerikut));
@@ -30,14 +32,14 @@ export default {
 
     return {
       async mulai() {
-        daftar = await ctx.konten('kata_dahi', 200);
+        daftar = await ctx.konten('kata_dahi', 200, { kategori: ctx.pengaturan.kategori });
         urutan = acak(ctx.aktif().map((p) => p.id));
         total = Math.min(urutan.length * ctx.pengaturan.ronde, ctx.pengaturan.maksGiliran ?? Infinity);
         giliranBerikut();
       },
       tangani(id, aksi) {
         if (id !== s.penebakId) return;
-        if (aksi === 'mulai' && s.fase === 'bersiap') return mulaiMain();
+        if (aksi === 'mulai' && s.fase === 'bersiap') return mulaiHitung();
         if (s.fase !== 'main') return;
         if (aksi === 'benar') { s.benar.push(s.kata); ctx.tambahSkor(id, 1); kataBerikut(); }
         else if (aksi === 'lewat') { s.lewat.push(s.kata); kataBerikut(); }

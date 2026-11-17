@@ -1,43 +1,53 @@
-// games/cocokkanWarna.js — Gaya Stroop: tekan warna TINTA tulisan, bukan arti katanya. Semua main bersamaan.
-import { pilih, sisa } from '../util.js';
-
-const WARNA = [
-  { kunci: 'merah', nama: 'MERAH', hex: '#E53935' }, { kunci: 'biru', nama: 'BIRU', hex: '#1E88E5' },
-  { kunci: 'hijau', nama: 'HIJAU', hex: '#43A047' }, { kunci: 'kuning', nama: 'KUNING', hex: '#FDD835' },
-  { kunci: 'ungu', nama: 'UNGU', hex: '#8E24AA' }, { kunci: 'oranye', nama: 'ORANYE', hex: '#FB8C00' },
-];
+// games/cocokkanWarna.js — Cocokkan Warna: sistem memilih satu warna, semua pemain berburu benda berwarna itu,
+// memotretnya, lalu sistem menghitung seberapa mirip warna benda dengan warna target (dalam persen).
+// Klien mengirim warna rata-rata di titik bidik foto (`hex`); persen dihitung host dengan fungsi yang sama untuk semua.
+import { pilih, sisa, buatPengatur } from '../util.js';
+import { kemiripan, hexSah, SKALA_FOTO } from '../warna.js';
 
 export default {
-  id: 'cocokkan_warna', nama: 'Cocokkan Warna', emoji: '🌈', warna: '#F06292',
-  deskripsi: 'Tulisan warna sengaja dibuat menipu! Tekan warna TINTA-nya, bukan arti katanya. Secepat mungkin!',
-  minPemain: 2, maksPemain: 12, opsi: { durasi: [20, 30, 45] }, bawaan: { durasi: 30 },
+  id: 'cocokkan_warna', nama: 'Cocokkan Warna', emoji: '📸', warna: '#BA68C8', butuhKamera: true,
+  deskripsi: 'Sistem memilih warna. Cari benda berwarna sama, foto, dan lihat seberapa persen warnanya cocok!',
+  minPemain: 2, maksPemain: 20, opsi: { ronde: [3, 5, 8], durasi: [30, 45, 60] }, bawaan: { ronde: 5, durasi: 45 },
 
   buat(ctx) {
-    const soal = [], idx = {}, kunciSampai = {};
-    const s = { fase: 'main', berakhir: 0 };
+    let daftar = [], rondeKe = 0;
+    const s = { fase: 'foto', target: null, berakhir: 0, kirim: {}, hasil: [] };
+    const { atur, batal } = buatPengatur(ctx, s);
+
+    function mulaiRonde() {
+      rondeKe++;
+      if (rondeKe > ctx.pengaturan.ronde) {
+        batal(); s.fase = 'selesai'; ctx.sinkron();
+        return ctx.timer(2500, () => ctx.selesai());
+      }
+      s.target = daftar.pop() ?? pilih(daftar); s.kirim = {}; s.hasil = [];
+      atur('foto', ctx.pengaturan.durasi * 1000, akhiriRonde);
+    }
+    function akhiriRonde() {
+      s.hasil = ctx.aktif().map((p) => {
+        const hex = s.kirim[p.id] ?? null;
+        const pct = hex ? kemiripan(hex, s.target.hex, SKALA_FOTO) : 0;
+        ctx.tambahSkor(p.id, Math.round(pct / 10)); // 0–10 poin per ronde
+        return { id: p.id, nama: p.nama, hex, pct };
+      }).sort((a, b) => b.pct - a.pct);
+      atur('hasil', 6000, mulaiRonde);
+    }
+
     return {
-      mulai() {
-        for (let i = 0; i < 150; i++) {
-          const kata = pilih(WARNA);
-          const tinta = Math.random() < 0.25 ? kata : pilih(WARNA.filter((w) => w.kunci !== kata.kunci));
-          soal.push({ kata: kata.nama, tinta: tinta.kunci, hex: tinta.hex });
-        }
-        const ms = ctx.pengaturan.durasi * 1000;
-        s.berakhir = Date.now() + ms;
-        ctx.timer(ms, () => { s.fase = 'selesai'; ctx.sinkron(); ctx.timer(3000, () => ctx.selesai()); });
-      },
+      async mulai() { daftar = await ctx.konten('cari_warna', 50); mulaiRonde(); },
       tangani(id, aksi, data) {
-        if (aksi !== 'jawab' || s.fase !== 'main' || (kunciSampai[id] || 0) > Date.now()) return;
-        const q = soal[(idx[id] || 0) % soal.length];
-        if (data.warna === q.tinta) ctx.tambahSkor(id, 1);
-        else { if (ctx.skor(id) > 0) ctx.tambahSkor(id, -1); kunciSampai[id] = Date.now() + 700; }
-        idx[id] = (idx[id] || 0) + 1;
+        if (aksi !== 'foto' || s.fase !== 'foto' || s.kirim[id] || !hexSah(data.hex)) return;
+        s.kirim[id] = data.hex.toUpperCase();
+        if (ctx.aktif().every((p) => s.kirim[p.id])) akhiriRonde();
       },
       lihat(id) {
-        const q = soal[(idx[id] || 0) % soal.length];
+        const saya = s.kirim[id] ?? null;
         return {
-          fase: s.fase, soal: { kata: q.kata, hex: q.hex }, warna: WARNA.map(({ kunci, nama, hex }) => ({ kunci, nama, hex })),
-          sisaMs: sisa(s.berakhir), kunciMs: Math.max(0, (kunciSampai[id] || 0) - Date.now()),
+          fase: s.fase, target: s.target, sisaMs: sisa(s.berakhir),
+          sayaSudah: Boolean(saya), sayaPct: saya ? kemiripan(saya, s.target.hex, SKALA_FOTO) : null, sayaHex: saya,
+          sudahKirim: Object.keys(s.kirim).length, jumlah: ctx.aktif().length,
+          hasil: s.fase === 'hasil' ? s.hasil : [],
+          rondeKe: Math.min(rondeKe, ctx.pengaturan.ronde), total: ctx.pengaturan.ronde,
         };
       },
     };

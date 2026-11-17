@@ -6,7 +6,7 @@ import { setFaktorWaktu } from '../engine/util.js';
 
 setFaktorWaktu(0.02);
 const AKSI = ['mulai', 'benar', 'lewat', 'tabu', 'oper', 'petunjuk', 'vote', 'tebak', 'nilai', 'ketemu', 'sudah', 'tahu',
-  'rekaman_siap', 'jawab', 'pilih', 'selesai', 'lewati', 'kirim'];
+  'rekaman_siap', 'jawab', 'pilih', 'selesai', 'lewati', 'kirim', 'foto', 'racik'];
 const WARNA = ['merah', 'biru', 'hijau', 'kuning', 'ungu', 'oranye'];
 const acak = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -42,7 +42,7 @@ function uji(idGame, jumlah) {
         mesin.aksi(id, acak(AKSI), {
           id: acak((st.papanSkor || []).map((p) => p.id)), kata: acak(['kopi', 'x', 'Pisang']),
           angka: rentang[0] + Math.floor(Math.random() * (rentang[1] - rentang[0] + 1)),
-          sah: Math.random() < 0.6, benar: Math.random() < 0.5, warna: acak(WARNA), tipe: acak(['jujur', 'berani']),
+          sah: Math.random() < 0.6, benar: Math.random() < 0.5, warna: acak(WARNA), hex: acak(['#E53935', '#1E88E5', '#43A047']), kunci: Math.random() < 0.5, tipe: acak(['jujur', 'berani']),
           nomor: st.nomor, urutan: Array.from({ length: st.panjang || 3 }, () => Math.floor(Math.random() * 4)),
         });
       }

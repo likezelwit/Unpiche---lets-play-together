@@ -37,7 +37,7 @@ export default {
     ].map(([kata, ...terlarang]) => ({ kata, terlarang })),
   },
   tantangan_bom: {
-    umum: [
+    klasik: [
       'Tirukan suara kucing yang sedang marah', 'Sebut 5 nama buah dalam 5 detik', 'Joget TikTok 5 detik',
       'Ceritakan mantan paling absurd tanpa menyebut nama', 'Bicara seperti pembawa berita selama 10 detik',
       'Tunjuk orang yang paling sering telat', 'Nyanyikan reff lagu dangdut apa saja', 'Peragakan jalan ala model di catwalk',
@@ -50,6 +50,32 @@ export default {
       'Jawab dengan nada opera: "Aku lapar!"', 'Pilih: ketemu mantan atau ketemu dosen killer? Jelaskan!',
       'Tunjuk siapa yang paling lama mandi', 'Berbisik seolah memberi rahasia negara', 'Sebut 3 makanan yang tidak cocok pakai nanas',
       'Peragakan gaya ngomong sambil kumur-kumur',
+    ],
+
+    kacau: [
+      'Teriak "AKU PALING GANTENG/CANTIK" sekeras mungkin', 'Joget sambil kayang (atau pura-pura kayang) 5 detik',
+      'Gonggong seperti anjing ke orang di sebelah kirimu', 'Rayu benda terdekat seolah itu gebetanmu', 'Berguling di lantai satu kali',
+      'Nyanyikan lagu nasional dengan gaya rapper', 'Peragakan adegan sinetron saat dituduh selingkuh', 'Lari di tempat sambil teriak "BANJIR!"',
+      'Tirukan 3 orang di sini sekaligus, suruh yang lain menebak', 'Bicara dengan suara bayi selama sisa giliranmu',
+      'Jadi ayam yang baru bertelur, lengkap dengan suaranya', 'Pura-pura jadi orang sakti yang baru keluar dari goa',
+      'Tukar posisi duduk dengan orang paling jauh darimu', 'Minta maaf ke semua orang dengan dramatis seperti di drama Korea',
+      'Peragakan orang yang terpeleset di kulit pisang', 'Cium tangan semua orang di sini seperti salim ke sesepuh',
+      'Bikin yel-yel untuk dirimu sendiri dan nyanyikan', 'Tiru gaya presiden pidato kemenangan',
+      'Gigit jari telunjukmu lalu bicara sampai 10 detik', 'Putar badan 5 kali lalu coba jalan lurus',
+      'Jadi pramugari/pramugara yang mengumumkan pesawat akan jatuh', 'Tebak: siapa paling mungkin viral di TikTok? Tunjuk lalu peluk dia',
+      'Ngedance bak orang kesurupan 5 detik', 'Bilang "aku cinta kamu" ke orang di sebelah kananmu dengan muka serius',
+      'Gambar kumis di udara sambil bicara bahasa Inggris logat Jawa',
+    ],
+    santai: [
+      'Sebut satu hal yang bikin kamu bersyukur hari ini', 'Sebut makanan favoritmu dan alasannya', 'Ceritakan liburan terbaik yang pernah kamu alami',
+      'Sebut satu lagu yang lagi sering kamu putar', 'Pilih satu teman di sini dan puji dia dengan tulus', 'Ceritakan hewan peliharaan (atau yang kamu inginkan)',
+      'Sebut 3 tempat yang ingin kamu kunjungi', 'Ceritakan film terakhir yang kamu tonton', 'Sebut satu hobi yang ingin kamu coba',
+      'Sebut kebiasaan kecil yang bikin harimu enak', 'Ceritakan momen lucu waktu sekolah', 'Sebut 3 jajanan masa kecil favoritmu',
+      'Sebut minuman favorit di cuaca hujan', 'Rekomendasikan satu serial atau film untuk orang di sebelahmu', 'Sebut satu skill yang ingin kamu kuasai tahun ini',
+      'Ceritakan hari paling menyenangkan minggu ini', 'Tebak jam berapa sekarang tanpa melihat HP', 'Sebut 3 benda yang selalu ada di tasmu',
+      'Sebut satu tempat makan favoritmu yang murah tapi enak', 'Ceritakan panggilan masa kecilmu', 'Sebut satu hal yang kamu suka dari kota tempat tinggalmu',
+      'Sebut warna favoritmu dan kenapa', 'Pilih: gunung atau pantai? Jelaskan singkat', 'Sebut satu kata semangat untuk grup ini',
+      'Sebut satu kenangan manis bersama orang di ruangan ini',
     ],
   },
   kategori_estafet: {

@@ -4,7 +4,7 @@ import { acak, sisa, hitungJuri, buatPengatur } from '../util.js';
 export default {
   id: 'sebut_3', nama: 'Sebut 3', emoji: '🗣️', warna: '#AED581',
   deskripsi: 'Sebutkan 3 hal dari kategori sebelum waktu habis. Teman-teman memvoting sah atau tidak!',
-  minPemain: 2, maksPemain: 12,
+  minPemain: 2, maksPemain: 20,
   opsi: { ronde: [1, 2, 3], durasi: [10, 15, 20] }, bawaan: { ronde: 2, durasi: 15 },
 
   buat(ctx) {

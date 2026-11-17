@@ -17,3 +17,9 @@ input { user-select: text; }
 .anim-kilat { animation: kilat 0.45s ease-out forwards; }
 .anim-naik { animation: naik 0.3s ease-out; }
 @media (prefers-reduced-motion: reduce) { .anim-goyang, .anim-pop, .anim-ledak, .anim-naik { animation: none; } }
+
+/* Slider racik warna */
+.slider-warna { -webkit-appearance: none; appearance: none; width: 100%; height: 34px; border-radius: 999px; border: 4px solid #1A1033; outline: none; touch-action: pan-y; }
+.slider-warna::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 38px; height: 38px; border-radius: 50%; background: #fff; border: 4px solid #1A1033; box-shadow: 3px 3px 0 #1A1033; cursor: grab; }
+.slider-warna::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 4px solid #1A1033; box-shadow: 3px 3px 0 #1A1033; cursor: grab; }
+.slider-warna:focus-visible { box-shadow: 0 0 0 4px #5B2EFF; }

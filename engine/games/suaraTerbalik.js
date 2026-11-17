@@ -5,7 +5,7 @@ import { acak, sisa, buatPengatur } from '../util.js';
 export default {
   id: 'suara_terbalik', nama: 'Suara Terbalik', emoji: '🔁', warna: '#7986CB',
   deskripsi: 'Rekam kalimat, HP memutarnya terbalik. Tebak kalimat aslinya! Butuh izin mikrofon.',
-  minPemain: 2, maksPemain: 12, opsi: { ronde: [1, 2] }, bawaan: { ronde: 1 },
+  minPemain: 2, maksPemain: 20, opsi: { ronde: [1, 2] }, bawaan: { ronde: 1 },
 
   buat(ctx) {
     let daftar = [], urutan = [], gi = -1, total = 0, sisaTebak = 0;

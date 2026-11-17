@@ -1,24 +1,59 @@
 'use client';
-// Router tingkat atas: memilih layar berdasarkan status room (LOBI → HITUNG_MUNDUR → BERMAIN → HASIL)
+// Router tingkat atas. Halaman depan = mode 1 HP rame-rame (daftar game). Geser saklar ke kiri & tahan 2 detik → online.
+//   Online: LOBI → HITUNG_MUNDUR → BERMAIN → HASIL → LOBI
+import { useEffect, useState } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import Lobby from '@/components/lobi/Lobby';
 import GameRouter from '@/components/game/GameRouter';
 import HasilAkhir from '@/components/game/HasilAkhir';
+import OfflineApp from '@/components/offline/OfflineApp';
 import { Layar } from '@/components/ui';
+import { GeserMode } from '@/components/ui/interaksi';
 
 export default function Aplikasi() {
   const { room, hitungMundur, idPemain, galat } = usePermainan();
-  if (!idPemain) return <Layar><div className="m-auto max-w-sm text-center text-xl font-black">{galat || "Memuat…"}</div></Layar>;
-  if (!room || room.status === 'LOBI') return <Lobby />;
-  if (room.status === 'HITUNG_MUNDUR') {
-    return (
-      <div className="grid min-h-dvh place-items-center bg-[#5B2EFF] text-white">
-        <div key={hitungMundur} className="anim-pop text-[9rem] font-black leading-none" aria-live="assertive">
-          {hitungMundur === null ? '…' : hitungMundur > 0 ? hitungMundur : 'GAS!'}
+  const [mode, setMode] = useState(null); // null = sedang menentukan; 'offline' | 'online'
+
+  // Awal: 1 HP. Kecuali ada tautan undangan (?kode=) atau sesi room sebelumnya → langsung online.
+  useEffect(() => {
+    let online = false;
+    try { online = new URLSearchParams(window.location.search).has('kode') || Boolean(localStorage.getItem('unpiche_sesi')); } catch {}
+    setMode(online ? 'online' : 'offline');
+  }, []);
+
+  if (mode === null) return <Layar><div className="m-auto text-center text-xl font-black">Memuat…</div></Layar>;
+
+  // Sedang berada di dalam room online → tampilan online, apa pun saklarnya
+  if (room) {
+    if (room.status === 'LOBI') return <Lobby />;
+    if (room.status === 'HITUNG_MUNDUR') {
+      return (
+        <div className="grid min-h-dvh place-items-center bg-[#5B2EFF] text-white">
+          <div key={hitungMundur} className="anim-pop text-[9rem] font-black leading-none" aria-live="assertive">
+            {hitungMundur === null ? '…' : hitungMundur > 0 ? hitungMundur : 'GAS!'}
+          </div>
         </div>
-      </div>
+      );
+    }
+    if (room.status === 'BERMAIN') return <GameRouter />;
+    return <HasilAkhir />;
+  }
+
+  if (mode === 'offline') return <OfflineApp mode={mode} onUbahMode={setMode} />;
+
+  // Online tapi belum masuk room: tunggu Firebase siap, saklar tetap bisa dipakai untuk kembali ke 1 HP
+  if (!idPemain) {
+    return (
+      <Layar>
+        <div className="m-auto flex w-full flex-col gap-6 text-center">
+          <div className="text-xl font-black">{galat || 'Menghubungkan ke server…'}</div>
+          <GeserMode mode={mode} onUbah={setMode} />
+        </div>
+      </Layar>
     );
   }
-  if (room.status === 'BERMAIN') return <GameRouter />;
-  return <HasilAkhir />;
+  return <Lobby mode={mode} onUbahMode={setMode} />;
 }
+
+
+

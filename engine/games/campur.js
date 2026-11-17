@@ -4,7 +4,7 @@ import { acak, sisa, buatTimer } from '../util.js';
 export default {
   id: 'campur', nama: 'Campur', emoji: '🎲', warna: '#FFD54F',
   deskripsi: 'Rangkaian acak mini-game dari semua mode. Tiap game singkat, skor dijumlahkan. Siap-siap kaget!',
-  minPemain: 2, maksPemain: 12, opsi: { ronde: [3, 5, 7] }, bawaan: { ronde: 5 },
+  minPemain: 2, maksPemain: 20, opsi: { ronde: [3, 5, 7] }, bawaan: { ronde: 5 },
 
   buat(ctx) {
     let playlist = [], i = 0, sub = null, subMeta = null, subCtx = null;
@@ -36,7 +36,7 @@ export default {
     return {
       mulai() {
         const n = ctx.aktif().length;
-        const layak = ctx.registri().filter((g) => g.id !== 'campur' && g.minPemain <= n);
+        const layak = ctx.registri().filter((g) => g.id !== 'campur' && !g.butuhKamera && g.minPemain <= n);
         const jumlah = ctx.pengaturan.ronde;
         const acakan = acak(layak);
         for (let k = 0; k < jumlah; k++) playlist.push(acakan[k % acakan.length]);

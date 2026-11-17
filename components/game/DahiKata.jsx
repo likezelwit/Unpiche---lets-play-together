@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
-import { Layar, Tombol, BarWaktu, Pesan, Kartu } from '@/components/ui';
+import { Layar, Tombol, BarWaktu, Pesan, Kartu, Detik } from '@/components/ui';
 import { useSensorMiring } from '@/hooks/useSensorMiring';
+import PanelSensor from './PanelSensor';
 
 export default function DahiKata({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
@@ -10,13 +11,14 @@ export default function DahiKata({ s, meta }) {
   const [kilat, setKilat] = useState(null);
   const awal = useRef({ benar: 0, lewat: 0 });
 
-  const { status, mintaIzin } = useSensorMiring({
+  const sensor = useSensorMiring({
     aktif: sayaPenebak && s.fase === 'main',
+    pantau: sayaPenebak && s.fase === 'bersiap', // uji sensor sebelum mulai
     onBawah: () => aksi('benar'),
     onAtas: () => aksi('lewat'),
   });
 
-  // Kilatan hijau/merah + getar saat benar/lewat (penebak tidak melihat layar, jadi pakai getar & suara dari teman)
+  // Kilatan hijau/merah + getar saat benar/lewat
   useEffect(() => {
     if (s.benar.length > awal.current.benar) { setKilat('#2EE6A6'); navigator.vibrate?.(80); }
     else if (s.lewat.length > awal.current.lewat) setKilat('#FF5C5C');
@@ -33,14 +35,25 @@ export default function DahiKata({ s, meta }) {
         <p className="font-bold">Giliran {s.giliran} dari {s.total}</p>
         {sayaPenebak ? (
           <>
-            <Pesan emoji="🤳" judul="Giliranmu menebak!" isi="Taruh HP di dahi, layar menghadap teman-temanmu. Miringkan ke bawah = benar, ke atas = lewati." />
-            <Tombol warna="#1A1033" onClick={async () => { await mintaIzin(); aksi('mulai'); }}>Mulai!</Tombol>
-            {status === 'ditolak' && <p className="text-center font-bold">Izin sensor ditolak — pakai tombol di layar.</p>}
+            <Pesan emoji="🤳" judul="Giliranmu menebak!" isi="Tekan Mulai, lalu ada hitung mundur 3 detik untuk menaruh HP di dahi (layar menghadap teman). Miring ke bawah = benar, ke atas = lewati." />
+            <PanelSensor {...sensor} />
+            <Tombol warna="#1A1033" onClick={async () => { await sensor.mintaIzin(); aksi('mulai'); }}>Mulai!</Tombol>
           </>
         ) : (
           <Pesan emoji="🗣️" judul={`${s.penebakNama} akan menebak`} isi="Kamu akan melihat katanya. Beri petunjuk TANPA menyebut kata itu!" />
         )}
         <BarWaktu sisaMs={s.sisaMs} totalMs={15000} versi={s._n} />
+      </Layar>
+    );
+  }
+
+  if (s.fase === 'hitung') {
+    return (
+      <Layar warna={meta.warna}>
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+          <p className="text-2xl font-black">{sayaPenebak ? 'Taruh HP di dahimu — layar menghadap teman!' : `${s.penebakNama} bersiap…`}</p>
+          <div key={Math.ceil(s.sisaMs / 1000)} className="anim-pop text-[8rem] font-black leading-none"><Detik sisaMs={s.sisaMs} versi={s._n} /></div>
+        </div>
       </Layar>
     );
   }
@@ -62,6 +75,7 @@ export default function DahiKata({ s, meta }) {
         <p className="text-lg font-bold">{sayaPenebak ? 'Kamu menebak — jangan lihat layar!' : `Beri petunjuk ke ${s.penebakNama}`}</p>
         <div key={s.kata} className="anim-pop break-words text-6xl font-black leading-tight">{s.kata}</div>
         <p className="text-xl font-black">✅ {s.benar.length} &nbsp; ⏭️ {s.lewat.length}</p>
+        {sayaPenebak && sensor.macet && <p className="rounded-xl bg-white px-3 py-1 text-sm font-bold">Sensor tidak aktif — teman bisa tekan tombol di bawah</p>}
       </div>
       {sayaPenebak && (
         <div className="grid grid-cols-2 gap-3">
