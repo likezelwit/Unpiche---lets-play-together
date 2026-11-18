@@ -11,8 +11,17 @@ import { susunKomposisi } from '@/engine/games/penyusup.js';
 const NAMA_PERAN = { warga: 'Warga', penyusup: 'Penyusup', mrwhite: 'Mr. White' };
 const EMOJI_PERAN = { warga: '👤', penyusup: '🕵️', mrwhite: '🤫' };
 
+// Riwayat pasangan kata yang sudah dipakai sesi ini (modul-level, bertahan selama tab terbuka).
+// Memastikan kata tak terulang antar permainan, supaya game tidak gampang ditebak / bosan.
+const riwayatPasangan = new Set();
+const kunciPasangan = (a, b) => `${a}|${b}`;
+
 function bagi(pemain, opsi) {
-  const [pas] = ambilKonten('pasangan_kata', 1);
+  // Ambil beberapa pasangan, lalu pilih yang belum terpakai di riwayat.
+  const kandidat = ambilKonten('pasangan_kata', 200);
+  const belumTerpakai = kandidat.filter((p) => !riwayatPasangan.has(kunciPasangan(p.kataWarga, p.kataPenyusup)));
+  const pas = (belumTerpakai.length ? belumTerpakai : kandidat)[0] ?? { kataWarga: 'Kucing', kataPenyusup: 'Lemari' };
+  riwayatPasangan.add(kunciPasangan(pas.kataWarga, pas.kataPenyusup));
   const tukar = Math.random() < 0.5;
   const kataWarga = tukar ? pas.kataPenyusup : pas.kataWarga, kataPenyusup = tukar ? pas.kataWarga : pas.kataPenyusup;
   const ids = acak(pemain.map((p) => p.id));
@@ -32,7 +41,11 @@ export default function PenyusupOff({ pemain, opsi, meta, tambah, selesai }) {
   const ubah = (x) => setG((a) => ({ ...a, ...x }));
   const kataDari = (id) => (g.peran[id] === 'mrwhite' ? null : g.peran[id] === 'penyusup' ? g.kataPenyusup : g.kataWarga);
   const K = g.komposisi;
-  const info = <p className="rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-center text-sm font-black">👤 Warga {K.warga} · 🕵️ Penyusup {K.penyusup}{K.mrWhite > 0 ? ` · 🤫 Mr. White ${K.mrWhite}` : ''}</p>;
+  // Hanya tampilkan "Penyusup" bila memang ada di komposisi.
+  const bagianInfo = [`👤 Warga ${K.warga}`];
+  if (K.penyusup > 0) bagianInfo.push(`🕵️ Penyusup ${K.penyusup}`);
+  if (K.mrWhite > 0) bagianInfo.push(`🤫 Mr. White ${K.mrWhite}`);
+  const info = <p className="rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-center text-sm font-black">{bagianInfo.join(' · ')}</p>;
 
   // Poin: warga menang → tiap warga +2 · penyusup/Mr. White menang → tiap penyusup/Mr. White +3
   function akhiri(pemenang, alasan, hidup = g.hidup) {
@@ -141,16 +154,19 @@ export default function PenyusupOff({ pemain, opsi, meta, tambah, selesai }) {
     );
   }
 
-  // ───── 6) Akhir
+  // ───── 6) Akhir — jika tak ada penyusup (mr white saja), tak tampilkan kata penyusup & judul sesuaikan.
+  const adaPenyusup = g.komposisi.penyusup > 0;
+  const judulAkhir = !adaPenyusup && g.pemenang !== 'warga' ? 'Mr. White menang!' : (g.pemenang === 'warga' ? 'Warga menang!' : 'Penyusup menang!');
+  const emojiAkhir = !adaPenyusup && g.pemenang !== 'warga' ? '🤫' : (g.pemenang === 'warga' ? '🎉' : '🕵️');
   return (
     <Layar warna={meta.warna}>
-      <Pesan emoji={g.pemenang === 'warga' ? '🎉' : '🕵️'} judul={g.pemenang === 'warga' ? 'Warga menang!' : 'Penyusup menang!'} isi={g.alasan} />
+      <Pesan emoji={emojiAkhir} judul={judulAkhir} isi={g.alasan} />
       <Kartu className="flex flex-col gap-2">
-        <p className="font-black">Kata warga: {g.kataWarga} · Kata penyusup: {g.kataPenyusup}</p>
+        <p className="font-black">Kata warga: {g.kataWarga}{adaPenyusup ? ` · Kata penyusup: ${g.kataPenyusup}` : ''}</p>
         {pemain.map((x) => <p key={x.id} className="font-bold">{x.avatar} {x.nama}: {EMOJI_PERAN[g.peran[x.id]]} {NAMA_PERAN[g.peran[x.id]]}</p>)}
       </Kartu>
       <p className="text-center font-black">🎯 Poin: warga menang +2 · penyusup/Mr. White menang +3 (tiap orang)</p>
-      <Tombol warna="#1A1033" className="mt-auto" onClick={() => selesai(`${g.pemenang === 'warga' ? 'Warga' : 'Penyusup'} menang. ${g.alasan}`)}>Lihat poin 🏆</Tombol>
+      <Tombol warna="#1A1033" className="mt-auto" onClick={() => selesai(`${judulAkhir} ${g.alasan}`)}>Lihat poin 🏆</Tombol>
     </Layar>
   );
 }

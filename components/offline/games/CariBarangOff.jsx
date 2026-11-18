@@ -1,15 +1,17 @@
 'use client';
-// Cari Barangnya! versi 1 HP: target muncul, siapa cepat menemukan → teman-teman menilai bersama.
+// Cari Barangnya! versi 1 HP: target muncul (lewat gacha), siapa cepat menemukan → teman-teman menilai bersama.
+// Revisi: target ditampilkan lewat animasi gacha dulu (3 detik), baru kemudian timer cari dimulai.
 import { useRef, useState } from 'react';
 import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
 import { BarSisa, PilihPemain, useTimer } from '../kit';
+import Gacha from '@/components/warna/Gacha';
 import { ambilKonten } from '@/engine/konten.js';
 
 export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
   const items = useRef(ambilKonten('cari_barang', 50));
   const [ronde, setRonde] = useState(1);
   const [target, setTarget] = useState(() => items.current.pop());
-  const [fase, setFase] = useState('cari'); // cari | pilih | nilai | hasil
+  const [fase, setFase] = useState('gacha'); // gacha | cari | pilih | nilai | hasil
   const [penantang, setPenantang] = useState(null);
   const [terkunci, setTerkunci] = useState([]);
   const [info, setInfo] = useState('');
@@ -23,18 +25,21 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
   function hasil(pesan) { t.henti(); setInfo(pesan); setFase('hasil'); }
   function berikut() {
     if (ronde >= opsi.ronde) return selesai();
-    setRonde(ronde + 1); setTarget(items.current.pop() ?? 'Benda apa saja yang berwarna biru'); setTerkunci([]); setPenantang(null); setSiapMulai(false); sisaCari.current = durasi;
+    setRonde(ronde + 1); setTarget(items.current.pop() ?? 'Benda apa saja yang berwarna biru'); setTerkunci([]); setPenantang(null); setSiapMulai(false); sisaCari.current = durasi; setFase('gacha');
   }
 
-  if (!siapMulai) {
+  // Fase GACHA: target "dikocok" 3 detik, baru kemudian timer cari dimulai.
+  if (fase === 'gacha' && !siapMulai) {
+    const palet = [{ nama: target, hex: meta.warna }, { nama: 'Lain', hex: '#FFFFFF' }];
     return (
       <Layar warna={meta.warna}>
         <p className="font-bold">Ronde {ronde} dari {opsi.ronde}</p>
-        <Pesan emoji="🔎" judul="Siap mencari?" isi="Semua pemain berdiri. Saat target muncul, berlomba cari bendanya!" />
-        <Tombol warna="#1A1033" onClick={() => { setSiapMulai(true); mulaiCari(durasi); }}>Tampilkan target!</Tombol>
+        <Gacha palet={palet} target={palet[0]} onSelesai={() => { setSiapMulai(true); mulaiCari(durasi); }} />
+        <p className="text-center text-lg font-bold">🎰 Mengundi target… siap-siap mencari!</p>
       </Layar>
     );
   }
+
   if (fase === 'hasil') {
     return (
       <Layar warna={meta.warna}>

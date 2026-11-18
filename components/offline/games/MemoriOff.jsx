@@ -1,90 +1,117 @@
 'use client';
-// Memori versi 1 HP: urutan warna yang makin PANJANG & makin CEPAT.
-// Tidak pakai ronde yang terus bergulir (permintaan revisi): tanpa batas ronde, makin jalan makin susah,
-// dan begitu ada yang salah menekan, permainan langsung berakhir → poin per level yang berhasil.
-import { useEffect, useRef, useState } from 'react';
-import { Layar, Tombol, Pesan, Kartu } from '@/components/ui';
-import { OperHP, acak } from '../kit';
+// Memories versi 1 HP: ingat urutan warna (gaya Simon). Tak pakai ronde — terus berjalan, makin lama makin susah.
+// Salah = tersingkir; terakhir bertahan menang. Satu HP dipakai bersama (oper saat putar urutan).
+import { useEffect, useMemo, useState } from 'react';
+import { Layar, Pesan, Kartu } from '@/components/ui';
+import { OperHP } from '../kit';
 import { antara } from '@/engine/util.js';
 
 const PAD = [
   { warna: '#E53935', nama: 'Merah' }, { warna: '#1E88E5', nama: 'Biru' },
   { warna: '#FDD835', nama: 'Kuning' }, { warna: '#43A047', nama: 'Hijau' },
 ];
+const LANGKAH_MS = 700;
 
-export default function MemoriOff({ pemain, meta, tambah, selesai }) {
-  const urutanPemain = useRef(acak(pemain.map((p) => p.id)));
-  const [gi, setGi] = useState(0);
-  const [fase, setFase] = useState('oper'); // oper | tonton | ulang | gagal
-  const [urutan, setUrutan] = useState([]);
+export default function MemoriOff({ pemain, opsi, meta, tambah, selesai }) {
+  const [seq, setSeq] = useState(() => [antara(0, 3), antara(0, 3)]);
+  const [hidup, setHidup] = useState(() => pemain.map((p) => p.id));
+  const [giliran, setGiliran] = useState(0); // index pemain yang sedang menjawab
+  const [fase, setFase] = useState('tonton'); // tonton | jawab | hasil | selesai
   const [nyala, setNyala] = useState(null);
   const [masukan, setMasukan] = useState([]);
-  const pemainIni = pemain.find((p) => p.id === urutanPemain.current[gi % urutanPemain.current.length]);
+  const [ronde, setRonde] = useState(1);
+  const [eliminasi, setEliminasi] = useState([]);
+  const p = (id) => pemain.find((x) => x.id === id);
+  const pemainSekarang = p(hidup[giliran]);
 
-  // Animasikan urutan: makin panjang urutannya, makin cepat menyala
+  // Animasikan urutan: tiap langkah menyala LANGKAH_MS.
   useEffect(() => {
-    if (fase !== 'tonton' || !urutan.length) return;
     setMasukan([]);
-    const cepat = Math.max(280, 700 - urutan.length * 28);
+    setNyala(null);
     const timer = [];
-    urutan.forEach((p, i) => {
-      timer.push(setTimeout(() => { setNyala(p); navigator.vibrate?.(20); }, 500 + i * cepat));
-      timer.push(setTimeout(() => setNyala(null), 500 + i * cepat + cepat * 0.6));
+    seq.forEach((pad, i) => {
+      timer.push(setTimeout(() => setNyala(pad), 600 + i * LANGKAH_MS));
+      timer.push(setTimeout(() => setNyala(null), 600 + i * LANGKAH_MS + LANGKAH_MS * 0.6));
     });
-    timer.push(setTimeout(() => setFase('ulang'), 500 + urutan.length * cepat + 250));
+    // Setelah urutan selesai → masuk fase jawab.
+    const selesaiTonton = 600 + seq.length * LANGKAH_MS + 400;
+    timer.push(setTimeout(() => setFase('jawab'), selesaiTonton));
     return () => timer.forEach(clearTimeout);
-  }, [fase, urutan]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const mulaiBaru = () => { setUrutan([antara(0, 3), antara(0, 3), antara(0, 3)]); setFase('tonton'); };
+  }, [seq, ronde]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function tekan(i) {
-    if (fase !== 'ulang') return;
-    navigator.vibrate?.(25);
-    setNyala(i); setTimeout(() => setNyala(null), 160);
+    if (fase !== 'jawab') return;
+    navigator.vibrate?.(30);
+    setNyala(i); setTimeout(() => setNyala(null), 180);
     const baru = [...masukan, i];
     setMasukan(baru);
-    if (urutan[baru.length - 1] !== i) return setFase('gagal'); // salah → berakhir
-    if (baru.length === urutan.length) {
-      // Berhasil! +1 poin untuk pemain ini, urutan ditambah 1, giliran pindah
-      tambah(pemainIni.id, 1);
-      setUrutan((u) => [...u, antara(0, 3)]);
-      setGi((g) => g + 1);
-      setTimeout(() => setFase('tonton'), 450);
+    if (baru.length === seq.length) {
+      // Cek jawaban pemain ini.
+      const benar = baru.every((v, idx) => v === seq[idx]);
+      if (benar) {
+        tambah(pemainSekarang.id, 1);
+        // Lanjut ke pemain berikutnya (urut hidup).
+        const next = (giliran + 1) % hidup.length;
+        if (next === 0) {
+          // Semua sudah jawab di ronde ini → naik level (tambah 1-2 langkah).
+          setRonde((r) => r + 1);
+          setSeq((s) => {
+            const tambahan = ronde >= 3 ? 2 : 1; // makin lama makin cepat memanjang
+            const baru2 = [...s];
+            for (let k = 0; k < tambahan; k++) baru2.push(antara(0, 3));
+            return baru2;
+          });
+          setGiliran(0);
+        } else {
+          setGiliran(next);
+        }
+        setFase('tonton');
+      } else {
+        // Salah → tersingkir.
+        setEliminasi((e) => [...e, pemainSekarang.id]);
+        const hidupBaru = hidup.filter((id) => id !== pemainSekarang.id);
+        if (hidupBaru.length <= 1) {
+          hidupBaru.forEach((id) => tambah(id, 3));
+          setHidup(hidupBaru); setFase('selesai');
+          return;
+        }
+        setHidup(hidupBaru);
+        // Posisi giliran: jika giliran terakhir tersingkir, reset ke 0.
+        setGiliran((g) => g >= hidupBaru.length ? 0 : g);
+        setFase('tonton');
+      }
     }
   }
 
-  if (fase === 'oper') {
-    return (
-      <OperHP pemain={pemainIni} warna={meta.warna} kecilNomor="Tanpa batas ronde — makin jalan makin susah!"
-        judul="Mulai dari:" isi="Urutan warna akan makin panjang & makin cepat. Salah menekan sekali saja → permainan berakhir!"
-        tombol="Aku siap!" onSiap={mulaiBaru} />
-    );
-  }
-
-  if (fase === 'gagal') {
+  if (fase === 'selesai') {
+    const pemenang = hidup.map(p);
     return (
       <Layar warna={meta.warna}>
-        <Pesan emoji="💥" judul={`Salah di urutan ke-${urutan.length}!`} isi={`Poin sudah masuk untuk tiap level yang berhasil dilewati.`} />
-        <Kartu className="text-center font-bold">Level tercapai: {urutan.length} · poin terakhir untuk: {pemainIni.nama}</Kartu>
-        <Tombol warna="#1A1033" className="mt-auto" onClick={() => selesai(`Memori berakhir di level ${urutan.length}.`)}>Lihat poin 🏆</Tombol>
+        <Pesan emoji="🏆" judul={`${pemenang.map((p) => p.nama).join(', ')} menang!`} isi="Bertahan sampai akhir dengan ingatan terbaik." />
+        <Kartu className="text-center">
+          <p className="text-sm font-black">Tersingkir:</p>
+          <p className="font-bold">{eliminasi.map((id) => p(id).nama).join(', ') || 'Tak ada'}</p>
+        </Kartu>
       </Layar>
     );
   }
 
-  const judul = fase === 'tonton'
-    ? `Perhatikan urutan ke-${urutan.length}…`
-    : fase === 'ulang' ? `${pemainIni.nama}, ulangi! (${masukan.length}/${urutan.length})` : 'Siap-siap…';
+  const judul = fase === 'tonton' ? 'Perhatikan urutannya…' : `Ulangi! ${masukan.length}/${seq.length}`;
   return (
     <Layar warna={meta.warna}>
-      <p className="font-bold">Level {urutan.length} · giliran {pemainIni.avatar} {pemainIni.nama}</p>
+      <p className="font-bold">Ronde {ronde} · {seq.length} langkah · {hidup.length} pemain bertahan</p>
       <h2 className="text-center text-3xl font-black leading-tight">{judul}</h2>
+      {fase === 'jawab' && (
+        <p className="text-center font-bold">Giliran: {pemainSekarang.avatar} {pemainSekarang.nama}</p>
+      )}
       <div className="grid flex-1 grid-cols-2 gap-3">
-        {PAD.map((p, i) => (
-          <button key={i} onClick={() => tekan(i)} aria-label={p.nama} disabled={fase !== 'ulang'}
-            style={{ background: p.warna, opacity: nyala === i ? 1 : 0.45, transform: nyala === i ? 'scale(1.04)' : 'scale(1)' }}
+        {PAD.map((pad, i) => (
+          <button key={i} onClick={() => tekan(i)} aria-label={pad.nama} disabled={fase !== 'jawab'}
+            style={{ background: pad.warna, opacity: nyala === i ? 1 : 0.45, transform: nyala === i ? 'scale(1.04)' : 'scale(1)' }}
             className="min-h-32 rounded-3xl border-4 border-[#1A1033] shadow-[5px_5px_0_#1A1033] transition-all duration-100" />
         ))}
       </div>
+      {fase === 'tonton' && <p className="text-center font-bold">👀 Semua perhatikan urutan yang menyala.</p>}
     </Layar>
   );
 }

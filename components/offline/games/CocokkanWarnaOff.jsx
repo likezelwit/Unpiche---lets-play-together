@@ -26,6 +26,8 @@ export default function CocokkanWarnaOff({ pemain, opsi, meta, tambah, selesai }
   const t = useTimer();
   const durasi = opsi.durasi * 1000;
   const cur = urutan[i];
+  // Latar ikut warna palet (warna pertama palet) supaya tema layar konsisten dengan palet pilihan.
+  const warnaLatar = palet[0]?.hex ?? meta.warna;
 
   function simpan(hex) {
     t.henti();
@@ -45,12 +47,12 @@ export default function CocokkanWarnaOff({ pemain, opsi, meta, tambah, selesai }
     setRonde(ronde + 1); setTarget(daftar.current.pop() ?? palet[0]); setI(0); setFotos([]); setHasil([]); setFase('hitung');
   }
 
-  if (fase === 'hitung') return <HitungMundur3 warna={meta.warna} judul={`Ronde ${ronde} dari ${opsi.ronde} — sistem akan mengacak warna!`} onSelesai={() => setFase('gacha')} />;
-  if (fase === 'gacha') return <Layar warna={meta.warna}><p className="font-bold">Ronde {ronde} dari {opsi.ronde}</p><Gacha key={ronde} palet={palet} target={target} onSelesai={() => setFase('oper')} /></Layar>;
-  if (fase === 'cek') return <Layar warna={meta.warna}><Mengecek hex={target.hex} /></Layar>;
+  if (fase === 'hitung') return <HitungMundur3 warna={warnaLatar} judul={`Ronde ${ronde} dari ${opsi.ronde} — sistem akan mengacak warna!`} onSelesai={() => setFase('gacha')} />;
+  if (fase === 'gacha') return <Layar warna={warnaLatar}><p className="font-bold">Ronde {ronde} dari {opsi.ronde}</p><Gacha key={ronde} palet={palet} target={target} onSelesai={() => setFase('oper')} /></Layar>;
+  if (fase === 'cek') return <Layar warna={warnaLatar}><Mengecek hex={target.hex} /></Layar>;
   if (fase === 'papan') {
     return (
-      <Layar warna={meta.warna}>
+      <Layar warna={warnaLatar}>
         <p className="font-bold">Ronde {ronde} dari {opsi.ronde}</p>
         <PapanRonde targetHex={target.hex} targetNama={target.nama} hasil={hasil} />
         <Tombol warna="#1A1033" onClick={berikut}>{ronde >= opsi.ronde ? 'Lihat poin akhir 🏆' : 'Ronde berikutnya ➜'}</Tombol>
@@ -61,10 +63,10 @@ export default function CocokkanWarnaOff({ pemain, opsi, meta, tambah, selesai }
     return <OperHP pemain={cur} warna={target.hex} kecilNomor={`Ronde ${ronde} dari ${opsi.ronde} · giliran ${i + 1} dari ${urutan.length}`} judul="Oper HP ke" isi={`Cari benda berwarna ${target.nama.toUpperCase()}! Kamu punya ${opsi.durasi} detik setelah menekan tombol.`} tombol="Aku siap — mulai cari!" onSiap={() => { setFase('foto'); t.mulai(durasi, () => simpan(null)); }} />;
   }
   return (
-    <Layar warna={meta.warna}>
+    <Layar warna={warnaLatar}>
       <TangkiWarna target={target} sisaMs={t.sisa} totalMs={durasi} angka={Math.ceil(t.sisa / 1000)} />
       <p className="font-bold">{cur.avatar} {cur.nama} · ronde {ronde} dari {opsi.ronde}</p>
-      <PengambilFoto key={`${ronde}-${cur.id}`} onKirim={(h) => simpan(h.hex)} kirimLabel="Kunci foto ✅" />
+      <PengambilFoto key={`${ronde}-${cur.id}`} onKirim={(h) => simpan(h.hex)} kirimLabel="Kunci foto ✅" warnaTarget={target.hex} />
     </Layar>
   );
 }

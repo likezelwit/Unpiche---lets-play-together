@@ -1,11 +1,12 @@
 // games/tabu.js — Jelaskan kata tanpa menyebut kata terlarang. Tim lawan menjaga dengan tombol TABU.
-import { acak, sisa, buatPengatur } from '../util.js';
+import { acak, sisa, buatPengatur, sahkanDurasi } from '../util.js';
 
 export default {
   id: 'tabu', nama: 'Tabu', emoji: '🚫', warna: '#FF8A5B',
   deskripsi: 'Jelaskan kata tanpa menyebut kata terlarang! Tim lawan siap menekan tombol TABU. Butuh 2 tim.',
   minPemain: 4, maksPemain: 20,
-  opsi: { ronde: [1, 2, 3], durasi: [45, 60, 90] }, bawaan: { ronde: 1, durasi: 60 },
+  // ronde 1–5 (maks 5), durasi 10–180 dtk (90 dtk / 3 menit maks, sesuai permintaan).
+  opsi: { ronde: { min: 1, maks: 5 }, durasi: { min: 10, maks: 180 } }, bawaan: { ronde: 1, durasi: 60 },
 
   buat(ctx) {
     let kartu = [], antrean = [], gi = -1;
@@ -25,7 +26,7 @@ export default {
     }
     function mulaiMain() {
       kartuBerikut();
-      atur('main', ctx.pengaturan.durasi * 1000, () => atur('jeda', 4000, berikut));
+      atur('main', sahkanDurasi(ctx.pengaturan.durasi) * 1000, () => atur('jeda', 4000, berikut));
     }
 
     return {

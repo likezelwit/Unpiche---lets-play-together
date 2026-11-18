@@ -1,13 +1,22 @@
 'use client';
+import { useEffect } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Pesan, Kartu } from '@/components/ui';
 import { TahanLayar } from '@/components/ui/interaksi';
+import { mulaiTikTik, hentiTikTik } from '@/lib/efek';
 
 const NAMA_KATEGORI = { klasik: 'Klasik', kacau: 'Kacau', santai: 'Santai' };
 
 export default function BomChaos({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
   const sayaPegang = s.pemegangId === idPemain;
+
+  // Loop suara "tik tik tik" makin cepat selama bom aktif (fase main). Berhenti saat meledak / selesai.
+  useEffect(() => {
+    if (s.bomAktif) { const henti = mulaiTikTik(); return henti; }
+    hentiTikTik();
+  }, [s.bomAktif, s.rondeKe]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => hentiTikTik(), []);
 
   if (s.fase === 'selesai') return <Layar warna={meta.warna}><Pesan emoji="🎉" judul="Semua ronde selesai!" /></Layar>;
 
@@ -30,7 +39,7 @@ export default function BomChaos({ s, meta }) {
       <p className="font-bold">Ronde {s.rondeKe} dari {s.total} · gaya {NAMA_KATEGORI[s.kategori] ?? s.kategori}</p>
       <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
         <div className="anim-goyang text-8xl" style={{ animationDuration: `${Math.max(0.12, 0.3 - s.jumlahOper * 0.02)}s` }}>💣</div>
-        <p className="text-lg font-bold">{sayaPegang ? 'Bom ada di tanganmu!' : `Bom ada di ${s.pemegangNama}`}</p>
+        <p className="text-lg font-bold">{sayaPegang ? 'Bom ada di tanganmu! Tik tik tik… cepat!' : `Bom ada di ${s.pemegangNama}`}</p>
         <Kartu key={s.tantangan} className="anim-pop w-full"><p className="text-3xl font-black leading-tight">{s.tantangan}</p></Kartu>
       </div>
       <p className="pb-16 text-center text-lg font-bold">

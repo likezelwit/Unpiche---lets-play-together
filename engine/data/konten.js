@@ -1,23 +1,31 @@
 // data/konten.js — Konten bawaan (bahasa Indonesia). Struktur: { jenis: { kategori: [item] } }
 export default {
   kata_dahi: {
-    hewan: ['Kucing', 'Gajah', 'Jerapah', 'Komodo', 'Kecoa', 'Pinguin', 'Bebek', 'Kuda Nil', 'Cicak', 'Kupu-kupu', 'Ikan Paus', 'Burung Hantu', 'Orang Utan', 'Kambing', 'Lele'],
-    makanan: ['Nasi Goreng', 'Bakso', 'Rendang', 'Martabak', 'Seblak', 'Cilok', 'Gudeg', 'Sate Ayam', 'Es Teler', 'Pempek', 'Klepon', 'Indomie', 'Gorengan', 'Soto', 'Batagor'],
-    tempat: ['Monas', 'Pantai Kuta', 'Candi Borobudur', 'Bandara', 'Kebun Binatang', 'Mall', 'Rumah Sakit', 'Pasar', 'Stasiun', 'Bioskop', 'Warnet', 'Gunung Bromo', 'Perpustakaan', 'Pom Bensin'],
-    benda: ['Remote TV', 'Payung', 'Sandal Jepit', 'Kipas Angin', 'Charger', 'Galon', 'Gembok', 'Sapu Lidi', 'Panci', 'Helm', 'Dompet', 'Headset', 'Kasur', 'Rice Cooker'],
-    aktivitas: ['Rebahan', 'Ngegibah', 'Mancing', 'Karaoke', 'Nyontek', 'Antre Sembako', 'Joget TikTok', 'Mabar', 'Ngopi', 'Mudik', 'Begadang', 'Selfie', 'Gotong Royong', 'Healing'],
-    budaya: ['Reog Ponorogo', 'Wayang Kulit', 'Angklung', 'Batik', 'Tari Kecak', 'Gamelan', 'Ondel-ondel', 'Tumpeng', 'Kebaya', 'Keris', 'Rumah Gadang', 'Dangdut'],
+    hewan: ['Kucing', 'Gajah', 'Jerapah', 'Komodo', 'Kecoa', 'Pinguin', 'Bebek', 'Kuda Nil', 'Cicak', 'Kupu-kupu', 'Ikan Paus', 'Burung Hantu', 'Orang Utan', 'Kambing', 'Lele', 'Trenggiling', 'Bunglon', 'Landak', 'Capybara', 'Luwak', 'Platipus', 'Koala', 'Salamander', 'Belalang Sentadu', 'Kakaktua', 'Siamang', 'Tarsius', 'Komodo', 'Mungil', 'Bison', 'Alpaka', 'Berang-berang'],
+    makanan: ['Nasi Goreng', 'Bakso', 'Rendang', 'Martabak', 'Seblak', 'Cilok', 'Gudeg', 'Sate Ayam', 'Es Teler', 'Pempek', 'Klepon', 'Indomie', 'Gorengan', 'Soto', 'Batagor', 'Ketoprak', 'Asinan', 'Kerak Telor', 'Rawon', 'Gado-gado', 'Sayur Asem', 'Coto Makassar', 'Konro', 'Pallu Basa', 'Nasi Liwet', 'Lontong Sayur', 'Bubur Ayam', 'Mie Aceh', 'Pindang Patin', 'Gudeg Yu Narni', 'Es Doger', 'Wedang Ronde'],
+    tempat: ['Monas', 'Pantai Kuta', 'Candi Borobudur', 'Bandara', 'Kebun Binatang', 'Mall', 'Rumah Sakit', 'Pasar', 'Stasiun', 'Bioskop', 'Warnet', 'Gunung Bromo', 'Perpustakaan', 'Pom Bensin', 'Danau Toba', 'Raja Ampat', 'Pulau Komodo', 'Kawah Ijen', 'Tana Toraja', 'Bukittinggi', 'Pantai Pink', 'Air Terjun Sipiso-piso', 'Goa Gong', 'Taman Mini', 'Ancol', 'Dufan', 'Kebun Raya Bogor', 'Taman Safari', 'Pulau Weh', 'Wae Rebo', 'Derawan', 'Karimunjawa'],
+    benda: ['Remote TV', 'Payung', 'Sandal Jepit', 'Kipas Angin', 'Charger', 'Galon', 'Gembok', 'Sapu Lidi', 'Panci', 'Helm', 'Dompet', 'Headset', 'Kasur', 'Rice Cooker', 'Setrika', 'Lemari Es', 'Mesin Cuci', 'Kipas Dinding', 'Vas Bunga', 'Guci', 'Galon Kosong', 'Sapu Ijuk', 'Pel Lantai', 'Keset', 'Gorden', 'Kran Air', 'Kipas Asap', 'Parfum', 'Lilin', 'Korek Api', 'Payung Lipat', 'Termos'],
+    aktivitas: ['Rebahan', 'Ngegibah', 'Mancing', 'Karaoke', 'Nyontek', 'Antre Sembako', 'Joget TikTok', 'Mabar', 'Ngopi', 'Mudik', 'Begadang', 'Selfie', 'Gotong Royong', 'Healing', 'Gyming', 'Lari Pagi', 'Zumba', 'Yoga', 'Memasak', 'Merajut', 'Berkebun', 'Memancing', 'Bulu Tangkis', 'Futsal', 'Bersepeda', 'Berkemah', 'Mendaki', 'Snorkeling', 'Selancar', 'Memasak', 'Berburu Diskon', 'Ikut Arisan'],
+    budaya: ['Reog Ponorogo', 'Wayang Kulit', 'Angklung', 'Batik', 'Tari Kecak', 'Gamelan', 'Ondel-ondel', 'Tumpeng', 'Kebaya', 'Keris', 'Rumah Gadang', 'Dangdut', 'Tari Saman', 'Tari Piring', 'Tari Merak', 'Tari Jaipong', 'Tari Bali', 'Tari Tor-tor', 'Tari Serimpi', 'Tari Bedhaya', 'Wayang Golek', 'Kuda Lumping', 'Tari Gambyong', 'Tari Remo', 'Tari Bambangan Cakil', 'Tari Lenso', 'Tari Caci', 'Tari Tujuh', 'Saman', 'Bambu Runcing', 'Sekar Muda', 'Lengger'],
+    profesi: ['Dokter', 'Pilot', 'Guru', 'Polisi', 'Tentara', 'Nelayan', 'Petani', 'Pedagang', 'Programmer', 'Arsitek', 'Notaris', 'Pramugari', 'Koki', 'Sopir', 'Tukang Cukur', 'Tukang Listrik', 'Tukang Kayu', 'Penjahit', 'Masinis', 'Kurir', 'Wartawan', 'Fotografer', 'Dosen', 'Apoteker', 'Bidan', 'Psikolog', 'Akuntan', 'Desainer', 'Animator', 'ATC', 'Insinyur', 'Geolog'],
+    olahraga: ['Sepak Bola', 'Bulu Tangkis', 'Bola Basket', 'Volta Renang', 'Tenis Meja', 'Panahan', 'Tinju', 'Judo', 'Karate', 'Taekwondo', 'Lari Maraton', 'Loncat Indah', 'Polo Air', 'Hoki', 'Baseball', 'Rugby', 'Golf', 'Biliar', 'Skateboard', 'Selancar', 'Panjat Tebing', 'Balap Motor', 'Balap Sepeda', 'Anggar', 'Gulat', 'Skor Lempar', 'Bola Voli Pantai', 'Cricket', 'Skeleton', 'Curling', 'Ski', 'Snowboard'],
   },
   pasangan_kata: {
+    // Pasangan kata warga vs penyusup. Sengaja dihindari pasangan terlalu kembar (gitar/ukulele, kopi/teh yang mirip bunyi)
+    // supaya game tidak mudah ditebak & tidak terulang. Tiap pasangan punya asosiasi konsep yang berbeda.
     umum: [
-      ['Pisang', 'Mangga'], ['Kopi', 'Teh'], ['Bakso', 'Mie Ayam'], ['Sepeda', 'Motor'], ['Kucing', 'Anjing'],
-      ['Nasi Goreng', 'Mie Goreng'], ['Pantai', 'Kolam Renang'], ['Guru', 'Dosen'], ['Sendok', 'Garpu'], ['Sabun', 'Sampo'],
-      ['Gitar', 'Ukulele'], ['Hujan', 'Gerimis'], ['Martabak', 'Pancake'], ['Es Teh', 'Es Jeruk'], ['Dokter', 'Perawat'],
-      ['Kereta', 'Bus'], ['Rumah', 'Apartemen'], ['Semangka', 'Melon'], ['Kulkas', 'Freezer'], ['Laptop', 'Tablet'],
-      ['Jeruk', 'Lemon'], ['Sate', 'Kebab'], ['Mi Instan', 'Bihun'], ['Bantal', 'Guling'], ['Payung', 'Jas Hujan'],
-      ['Pensil', 'Pulpen'], ['Kapal', 'Perahu'], ['Singa', 'Harimau'], ['Tomat', 'Cabai'], ['Cokelat', 'Permen'],
-      ['Susu', 'Yoghurt'], ['Tas', 'Ransel'], ['Sandal', 'Sepatu'], ['Roti', 'Kue'], ['Instagram', 'TikTok'],
-      ['Gojek', 'Grab'], ['Nyamuk', 'Lalat'], ['Bulan', 'Matahari'], ['Gunung', 'Bukit'], ['Kemeja', 'Kaos'],
+      ['Pisang', 'Komputer'], ['Kopi', 'Sepatu'], ['Bakso', 'Payung'], ['Sepeda', 'Sapu'], ['Kucing', 'Lemari'],
+      ['Nasi Goreng', 'Bantal'], ['Pantai', 'Sarung'], ['Guru', 'Tinta'], ['Sendok', 'Jaket'], ['Sabun', 'Bola'],
+      ['Hujan', 'Sepatu'], ['Martabak', 'Gitar'], ['Es Teh', 'Kasur'], ['Dokter', 'Kabel'], ['Kereta', 'Cangkul'],
+      ['Rumah', 'Sisir'], ['Semangka', 'Sarung Tangan'], ['Kulkas', 'Topi'], ['Laptop', 'Sabut'], ['Jeruk', 'Lem'],
+      ['Sate', 'Baskom'], ['Mi Instan', 'Kacamata'], ['Bantal', 'Tali'], ['Payung', 'Kunci'], ['Pensil', 'Galon'],
+      ['Kapal', 'Sapu'], ['Singa', 'Kompas'], ['Tomat', 'Gembok'], ['Cokelat', 'Panci'], ['Permen', 'Sekop'],
+      ['Susu', 'Tas'], ['Roti', 'Kran'], ['Instagram', 'Sandal'], ['Gojek', 'Sarung Bantal'], ['Nyamuk', 'Kipas'],
+      ['Bulan', 'Pintu'], ['Gunung', 'Kursi'], ['Kemeja', 'Lilin'], ['Buku', 'Baut'], ['Lampu', 'Sendal'],
+      ['Kamera', 'Paku'], ['Handuk', 'Pisau'], ['Botol', 'Gembok'], ['Sapu Tangan', 'Kulkas'], ['Topi', 'Kursor'],
+      ['Kacamata', 'Gagang'], ['Ban', 'Kuas'], ['Sisir', 'Kipas Angin'], ['Peta', 'Panci'], ['Lemari', 'Kertas'],
+      ['Sepeda Motor', 'Cangkir'], ['Hair Dryer', 'Pulpen'], ['Mic', 'Sapu Lidi'], ['Bola Basket', 'Galon'],
+      ['Kasur', 'Buku'], ['Sandal', 'Galon'], ['Kipas', 'Baju'], ['Cermin', 'Cangkul'], ['Vas', 'Sabun'],
     ].map(([kataWarga, kataPenyusup]) => ({ kataWarga, kataPenyusup })),
   },
   tabu: {

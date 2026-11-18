@@ -9,11 +9,15 @@
 //   hapusPemain(ids)        // hapus node pemain yang sudah putus (saat kembali ke lobi)
 // }
 import GAME from './games/index.js';
-import { buatTimer, FAKTOR } from './util.js';
+import { buatTimer, FAKTOR, MAKS_RONDE, MIN_DURASI_DETIK, MAKS_DURASI_DETIK, sahkanDurasi, sahkanRonde } from './util.js';
 import { ambilKonten } from './konten.js';
 
 export const DURASI_HITUNG_MUNDUR = 3;
 export const MAKS_PEMAIN = 20;
+// Auto-kick: pemain yang keluar app/terputus > BATAS ini akan dikeluarkan otomatis.
+// Host lebih cepat (45 dtk) supaya permainan tak macet lama tanpa host.
+export const BATAS_AFK_MS = 60_000;        // 1 menit untuk pemain biasa
+export const BATAS_AFK_HOST_MS = 45_000;   // 45 detik untuk host
 
 // State machine: LOBI -> HITUNG_MUNDUR -> BERMAIN -> HASIL -> LOBI
 const TRANSISI = {
@@ -48,12 +52,15 @@ export class MesinHost {
       pengaturan: { ...pengaturanBawaan(mode), ...(awal.pengaturan || {}) },
       pemain: [],
     };
+    // Restore poin lobby kumulatif (lintas game) bila host baru mengambil alih.
+    let total = {};
+    try { if (awal.poinLobby && typeof awal.poinLobby === 'string') total = JSON.parse(awal.poinLobby) || {}; } catch {}
     this.rt = null;            // { meta, instance, ctx } game yang sedang jalan
     this.hitung = null;        // interval hitung mundur
     this.menungguKirim = false;
     this.stateTerakhir = new Map(); // id -> json terakhir (tanpa _t) agar tidak menulis ulang yang sama
     this.skorTerakhir = '';
-    this.total = {};           // poin kumulatif lintas permainan (muncul lagi saat "Main lagi")
+    this.total = total;         // poin kumulatif lintas permainan (tersimpan di lobby, tak hilang saat ganti game)
     this.mati = false;
   }
 
@@ -62,12 +69,36 @@ export class MesinHost {
   perbaruiPemain(daftar) {
     const urut = [...daftar].sort((a, b) => (a.urut || 0) - (b.urut || 0) || (a.id < b.id ? -1 : 1));
     const lama = new Map(this.room.pemain.map((p) => [p.id, p]));
+    const sekarang = Date.now();
     this.room.pemain = urut.map((d) => {
-      const p = lama.get(d.id) || { id: d.id, skor: 0 };
-      p.nama = d.nama; p.avatar = d.avatar; p.siap = Boolean(d.siap); p.terhubung = Boolean(d.terhubung);
+      const p = lama.get(d.id) || { id: d.id, skor: 0, afkSejak: null };
+      p.nama = d.nama; p.avatar = d.avatar; p.siap = Boolean(d.siap);
+      const baruTerhubung = Boolean(d.terhubung);
+      // Catat kapan pemain mulai AFK (terputus). Dipakai oleh cekAFK().
+      if (baruTerhubung) p.afkSejak = null;
+      else if (p.afkSejak === null) p.afkSejak = sekarang;
+      p.terhubung = baruTerhubung;
       return p;
     });
     if (this.room.status === 'BERMAIN' && this.rt) this.jadwalKirim();
+  }
+
+  /** Cek AFK: kembalikan daftar id yang sudah AFK melebihi batas. Host lebih cepat. */
+  cekAFK() {
+    const sekarang = Date.now();
+    const keluar = [];
+    for (const p of this.room.pemain) {
+      if (p.afkSejak == null) continue;
+      const batas = p.id === this.room.idHost ? BATAS_AFK_HOST_MS : BATAS_AFK_MS;
+      if (sekarang - p.afkSejak >= batas) keluar.push(p.id);
+    }
+    return keluar;
+  }
+
+  /** Simpan poin lobby (kumulatif lintas game) ke Firebase lewat transport.tulisMeta. */
+  simpanTotal() {
+    if (this.mati) return;
+    try { this.t.tulisMeta({ poinLobby: JSON.stringify(this.total) }); } catch {}
   }
 
   // ───────────── Tampilan ─────────────
@@ -81,7 +112,10 @@ export class MesinHost {
     const r = this.room;
     this.t.tulisMeta({
       idHost: r.idHost, mode: r.mode, status: r.status, pengaturan: r.pengaturan,
-      hasil: r.hasil ? JSON.stringify(r.hasil) : null, ...ekstra,
+      hasil: r.hasil ? JSON.stringify(r.hasil) : null,
+      // Selalu sertakan poin lobby supaya tetap sinkron walau ganti game / host berganti.
+      poinLobby: JSON.stringify(this.total || {}),
+      ...ekstra,
     });
   }
 
@@ -140,12 +174,27 @@ export class MesinHost {
   ubahPengaturan(kunci, nilai) {
     if (this.room.status !== 'LOBI') return;
     const opsi = GAME.ambil(this.room.mode).opsi[kunci];
-    const sah = Array.isArray(opsi) ? opsi.includes(nilai)
-      : typeof opsi === 'boolean' ? typeof nilai === 'boolean'
-      : opsi && typeof opsi === 'object' ? Number.isInteger(nilai) && nilai >= opsi.min && nilai <= opsi.maks // stepper angka
-      : false;
+    let sah;
+    if (Array.isArray(opsi)) {
+      sah = opsi.includes(nilai);
+    } else if (typeof opsi === 'boolean') {
+      sah = typeof nilai === 'boolean';
+    } else if (opsi && typeof opsi === 'object') {
+      // Stepper angka: clamp ke [min, maks] dan ke batas universal (ronde maks 10, durasi 10–180 dtk).
+      let n = Number.isInteger(nilai) ? nilai : Math.round(Number(nilai));
+      if (!Number.isFinite(n)) return;
+      const min = Math.max(opsi.min ?? 0, kunci === 'ronde' ? 1 : 0);
+      let maks = opsi.maks ?? 99;
+      if (kunci === 'ronde') maks = Math.min(maks, MAKS_RONDE);
+      // durasi boleh ditambah bebas selama dalam [10, 180]
+      if (kunci === 'durasi') { n = sahkanDurasi(n); maks = MAKS_DURASI_DETIK; }
+      sah = n >= min && n <= maks;
+      nilai = Math.max(min, Math.min(maks, n));
+    } else sah = false;
     if (!sah) return;
     this.room.pengaturan[kunci] = nilai;
+    // Simpan poin lobby per-uid supaya tak hilang saat ganti game.
+    this.simpanTotal();
     this.siarkanMeta();
   }
 
@@ -227,6 +276,7 @@ export class MesinHost {
     r.hasil = { mode: r.mode, papanSkor: papan, ringkasan: rt.instance?.ringkasan?.() ?? null };
     this.pindahStatus('HASIL');
     this.kirimSekarang(); // pastikan skor terakhir tertulis sebelum layar hasil
+    this.simpanTotal();    // simpan poin lobby kumulatif ke Firebase
     this.siarkanMeta();
   }
 
@@ -239,13 +289,23 @@ export class MesinHost {
     this.rt?.ctx.bersihTimer();
     this.rt = null;
     clearInterval(this.hitung);
+    // Hapus pemain yang sudah AFK / putus koneksi.
     const pergi = r.pemain.filter((p) => !p.terhubung).map((p) => p.id);
     r.pemain = r.pemain.filter((p) => p.terhubung);
     if (pergi.length) this.t.hapusPemain(pergi);
     if (r.status !== 'LOBI') this.pindahStatus('LOBI');
     r.hasil = null;
     this.bersihState();
+    this.simpanTotal();
     this.siarkanMeta({ hitung: null });
+    // Bila tak ada siapa-siapa lagi (termasuk host), hapus room dari Firebase.
+    if (r.pemain.length === 0) this.hapusRoom();
+  }
+
+  /** Hapus room dari Firebase (semua node: meta, pemain, skor, state, aksi, chat). */
+  hapusRoom() {
+    if (this.mati) return;
+    try { this.t.tulisMeta(null); this.t.tulisSkor(null); this.t.tulisState({}); this.t.hapusPemain?.(this.room.pemain.map((p) => p.id)); } catch {}
   }
 
   /** Aksi pemain dalam game; game memvalidasi sendiri. */

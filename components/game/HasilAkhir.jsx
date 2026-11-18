@@ -8,7 +8,9 @@ export default function HasilAkhir() {
   const { room, idPemain, kembaliLobi, mulai, daftarGame } = usePermainan();
   const [galat, setGalat] = useState('');
   const meta = daftarGame.find((g) => g.id === room.mode);
-  const papan = (room.hasil?.papanSkor ?? []).map((p) => ({ ...p, total: p.total ?? p.skor }));
+  // Poin lobby kumulatif (tersimpan di lobby, tetap walau ganti game). Gabungkan dengan hasil permainan ini.
+  const poinLobby = room.poinLobby || {};
+  const papan = (room.hasil?.papanSkor ?? []).map((p) => ({ ...p, total: poinLobby[p.id] ?? p.total ?? p.skor }));
   const sayaHost = room.idHost === idPemain;
 
   // Main lagi: game yang sama dimulai lagi (dengan hitung mundur), poin total terus bertambah

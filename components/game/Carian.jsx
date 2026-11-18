@@ -1,7 +1,9 @@
 'use client';
 // Layar "Cari Barangnya!" (target berupa teks, juri memvoting).
+// Revisi: target muncul lewat animasi "gacha" dulu (3 detik), baru kemudian timer cari dimulai.
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, BarWaktu, Pesan, Kartu, TombolJuri } from '@/components/ui';
+import Gacha from '@/components/warna/Gacha';
 
 export default function Carian({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
@@ -28,6 +30,21 @@ export default function Carian({ s, meta }) {
         </div>
         {!sayaPenantang && <TombolJuri suaraSaya={s.suaraSaya} onNilai={(sah) => aksi('nilai', { sah })} />}
         <p className="text-center font-bold" style={{ color: fg }}>{s.sudahMenilai} dari {s.jumlahJuri} juri sudah menilai</p>
+      </Layar>
+    );
+  }
+
+  // Fase GACHA: target "dikocok" dulu (3 detik) lewat animasi gacha. Timer cari belum mulai.
+  if (s.fase === 'gacha') {
+    // Buat palet sederhana dari target warna (bila ada) supaya animasi gacha punya variasi warna.
+    const palet = warna
+      ? [{ nama: warna.nama, hex: warna.hex }, { nama: 'Lain', hex: '#FFFFFF' }]
+      : [{ nama: teksTarget || 'Target', hex: bg }, { nama: 'Lain', hex: '#FFFFFF' }];
+    return (
+      <Layar warna={meta.warna}>
+        <p className="font-bold">Ronde {s.rondeKe} dari {s.total}</p>
+        <Gacha palet={palet} target={palet[0]} onSelesai={() => {}} />
+        <p className="text-center text-lg font-bold">🎰 Mengundi target… siap-siap mencari!</p>
       </Layar>
     );
   }

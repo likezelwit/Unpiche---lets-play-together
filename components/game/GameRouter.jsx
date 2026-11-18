@@ -23,6 +23,8 @@ const KOMPONEN = {
   cari_barang: Carian, sebut_3: SebutTiga, suara_terbalik: SuaraTerbalik,
   tebak_angka: TebakAngka, cocokkan_warna: CocokkanWarna, racik_warna: RacikWarna, jujur_berani: JujurBerani, memori: Memori, campur: Campur,
 };
+// Dahi Kata hanya cocok di mode 1 HP (offline); tidak ditampilkan di daftar game online (lihat Lobby.jsx),
+// tetapi komponennya tetap ada untuk mode Campur (sebagai sub-game).
 
 export default function GameRouter() {
   const { gameState: s, idPemain, daftarGame } = usePermainan();

@@ -49,6 +49,7 @@ export default {
           kategori: s.kategori, korbanId: s.korbanId, korbanNama: s.korbanId ? ctx.nama(s.korbanId) : null,
           hidup: hidup.map((id) => ({ id, nama: ctx.nama(id) })), tersingkir, sisaMs: sisa(s.berakhir),
           pemenangIds: s.pemenangIds,
+          bomAktif: s.fase === 'main', // komponen pakai ini untuk mulai/hentikan loop suara "tik tik tik"
         };
       },
     };

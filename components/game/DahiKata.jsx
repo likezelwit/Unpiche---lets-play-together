@@ -1,4 +1,8 @@
 'use client';
+// Dahi Kata (online): penebak menaruh HP di dahi, teman memberi petunjuk.
+// Saat mulai (fase 'main'), layout otomatis landscape + fullscreen: hanya kata besar + tombol keluar.
+// Hanya pakai sensor miring (ke bawah = benar, ke atas = lewati). Tombol Lewati/Benar dihapus (sensor cukup);
+// fallback tombol kecil muncul HANYA bila sensor macet.
 import { useEffect, useRef, useState } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, BarWaktu, Pesan, Kartu, Detik } from '@/components/ui';
@@ -9,6 +13,7 @@ export default function DahiKata({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
   const sayaPenebak = s.penebakId === idPemain;
   const [kilat, setKilat] = useState(null);
+  const [showFallback, setShowFallback] = useState(false); // tampilkan tombol cadangan bila sensor macet
   const awal = useRef({ benar: 0, lewat: 0 });
 
   const sensor = useSensorMiring({
@@ -26,6 +31,26 @@ export default function DahiKata({ s, meta }) {
     const t = setTimeout(() => setKilat(null), 450);
     return () => clearTimeout(t);
   }, [s.benar.length, s.lewat.length]);
+
+  // Bila sensor macet selama main, beri tombol cadangan (sensor tak bisa diandalkan).
+  useEffect(() => {
+    if (sayaPenebak && s.fase === 'main') {
+      const t = setTimeout(() => setShowFallback(sensor.macet || sensor.status === 'tidakAda' || sensor.status === 'ditolak'), 1500);
+      return () => clearTimeout(t);
+    }
+    setShowFallback(false);
+  }, [sayaPenebak, s.fase, sensor.macet, sensor.status]);
+
+  // Minta fullscreen saat masuk fase 'main' (penebak saja) untuk pengalaman imersif.
+  useEffect(() => {
+    if (sayaPenebak && s.fase === 'main' && document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    }
+    // Keluar fullscreen saat keluar fase main.
+    if (s.fase !== 'main' && document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  }, [sayaPenebak, s.fase]);
 
   if (s.fase === 'selesai') return <Layar warna={meta.warna}><Pesan emoji="🎉" judul="Semua giliran selesai!" /></Layar>;
 
@@ -67,22 +92,33 @@ export default function DahiKata({ s, meta }) {
     );
   }
 
-  // fase 'main'
+  // fase 'main' → LAYOUT LANDSCAPE FULLSCREEN: kata besar di tengah, bar waktu + tombol keluar saja.
+  // Optimalkan untuk hp & tablet: rotasi tampilan via flex-row di layar lebar, kata tetap besar & mudah dibaca teman.
   return (
-    <Layar warna={kilat ?? meta.warna} className="transition-colors duration-200">
+    <div
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 p-4 text-center landscape-optimized"
+      style={{ background: kilat ?? meta.warna, transition: 'background 0.2s' }}
+    >
+      {/* Tombol keluar kecil di pojok supaya penebak bisa batal walau fullscreen */}
+      <button
+        onClick={() => { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); aksi('lewat'); }}
+        className="absolute right-4 top-4 z-10 min-h-[44px] rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-3 text-base font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
+      >✕ Keluar</button>
+
       <BarWaktu sisaMs={s.sisaMs} totalMs={s.durasi * 1000} versi={s._n} />
       <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
         <p className="text-lg font-bold">{sayaPenebak ? 'Kamu menebak — jangan lihat layar!' : `Beri petunjuk ke ${s.penebakNama}`}</p>
-        <div key={s.kata} className="anim-pop break-words text-6xl font-black leading-tight">{s.kata}</div>
+        <div key={s.kata} className="anim-pop break-words text-[clamp(3rem,12vw,8rem)] font-black leading-tight">{s.kata}</div>
         <p className="text-xl font-black">✅ {s.benar.length} &nbsp; ⏭️ {s.lewat.length}</p>
-        {sayaPenebak && sensor.macet && <p className="rounded-xl bg-white px-3 py-1 text-sm font-bold">Sensor tidak aktif — teman bisa tekan tombol di bawah</p>}
+        {sayaPenebak && sensor.macet && <p className="rounded-xl bg-white px-3 py-1 text-sm font-bold">Sensor tidak aktif — ketuk di bawah untuk jawab</p>}
       </div>
-      {sayaPenebak && (
-        <div className="grid grid-cols-2 gap-3">
-          <Tombol warna="#FF5C5C" onClick={() => aksi('lewat')}>⬆ Lewati</Tombol>
-          <Tombol warna="#2EE6A6" terang={false} onClick={() => aksi('benar')}>⬇ Benar</Tombol>
+      {/* Tombol Lewati/Benar HANYA muncul sebagai fallback bila sensor macet (tak dipakai default). */}
+      {sayaPenebak && showFallback && (
+        <div className="grid w-full max-w-md grid-cols-2 gap-3">
+          <Tombol cepat warna="#FF5C5C" onClick={() => aksi('lewat')}>⬆ Lewati</Tombol>
+          <Tombol cepat warna="#2EE6A6" terang={false} onClick={() => aksi('benar')}>⬇ Benar</Tombol>
         </div>
       )}
-    </Layar>
+    </div>
   );
 }

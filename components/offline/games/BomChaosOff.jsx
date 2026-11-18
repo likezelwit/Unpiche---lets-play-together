@@ -1,10 +1,12 @@
 'use client';
 // Bom Chaos versi 1 HP: tantangan muncul, selesai → TAHAN LAYAR 1 DETIK untuk oper ke pemain berikutnya & ganti tantangan.
+// Revisi: tambah sound effect "tik tik tik" makin cepat selama bom aktif.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
 import { TahanLayar } from '@/components/ui/interaksi';
 import { acak, antara } from '@/engine/util.js';
 import { ambilKonten } from '@/engine/konten.js';
+import { mulaiTikTik, hentiTikTik } from '@/lib/efek';
 
 export default function BomChaosOff({ pemain, opsi, meta, tambah, selesai }) {
   const urutan = useMemo(() => acak(pemain), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -20,6 +22,13 @@ export default function BomChaosOff({ pemain, opsi, meta, tambah, selesai }) {
   function nyalakan() { clearTimeout(timerBom.current); timerBom.current = setTimeout(() => setFase('meledak'), antara(10, 40) * 1000); }
   useEffect(() => { nyalakan(); return () => clearTimeout(timerBom.current); }, []);
   useEffect(() => { if (fase === 'meledak') { navigator.vibrate?.([200, 80, 200]); urutan.forEach((p, i) => { if (i !== pos) tambah(p.id, 1); }); } }, [fase]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Loop suara "tik tik tik" makin cepat selama fase main (bom aktif).
+  useEffect(() => {
+    if (fase === 'main') { const henti = mulaiTikTik(); return henti; }
+    hentiTikTik();
+  }, [fase, ronde]);
+  useEffect(() => () => hentiTikTik(), []);
 
   const pegang = urutan[pos], berikut = urutan[(pos + 1) % urutan.length];
   const kelanjutan = () => { if (ronde >= opsi.ronde) { setFase('selesai'); return; } setRonde(ronde + 1); setOper(0); setTantangan(baru()); setFase('main'); nyalakan(); };

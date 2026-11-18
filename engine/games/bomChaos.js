@@ -56,6 +56,7 @@ export default {
           korbanId: s.korbanId, korbanNama: s.korbanId ? ctx.nama(s.korbanId) : null,
           jumlahOper: s.jumlahOper, rondeKe: Math.min(rondeKe, ctx.pengaturan.ronde), total: ctx.pengaturan.ronde,
           sisaMs: sisa(s.berakhir), kategori: ctx.pengaturan.kategori,
+          bomAktif: s.fase === 'main', // komponen pakai ini untuk mulai/hentikan loop suara "tik tik tik"
         };
       },
     };

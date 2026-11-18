@@ -1,5 +1,5 @@
-// games/carian.js — Pabrik game "cari di dunia nyata": target muncul, pemain berlomba menemukan, juri memvoting.
-import { sisa, hitungJuri, buatPengatur } from '../util.js';
+// games/carian.js — Pabrik game "cari di dunia nyata": target muncul (lewat gacha), pemain berlomba menemukan, juri memvoting.
+import { sisa, hitungJuri, buatPengatur, sahkanDurasi } from '../util.js';
 
 export default function buatCarian(meta, jenisKonten) {
   return {
@@ -8,7 +8,7 @@ export default function buatCarian(meta, jenisKonten) {
 
     buat(ctx) {
       let items = [], rondeKe = 0, sisaCari = 0;
-      const s = { fase: 'cari', target: null, berakhir: 0, penantangId: null, suara: {}, terkunci: [], pemenangId: null, alasan: '' };
+      const s = { fase: 'gacha', target: null, berakhir: 0, penantangId: null, suara: {}, terkunci: [], pemenangId: null, alasan: '' };
       const { atur, batal } = buatPengatur(ctx, s);
       const juri = () => ctx.aktif().filter((p) => p.id !== s.penantangId).map((p) => p.id);
 
@@ -19,7 +19,8 @@ export default function buatCarian(meta, jenisKonten) {
           return ctx.timer(2500, () => ctx.selesai());
         }
         s.target = items.pop(); s.terkunci = []; s.penantangId = null; s.pemenangId = null; s.alasan = '';
-        atur('cari', ctx.pengaturan.durasi * 1000, () => akhiriRonde(null, 'Waktu habis, belum ada yang menemukan.'));
+        // Gacha dulu (3 dtk) untuk menampilkan target dengan dramatis, BARU setelah itu timer cari dimulai.
+        atur('gacha', 3000, () => atur('cari', sahkanDurasi(ctx.pengaturan.durasi) * 1000, () => akhiriRonde(null, 'Waktu habis, belum ada yang menemukan.')));
       }
       function akhiriRonde(pemenang, alasan) { s.pemenangId = pemenang; s.alasan = alasan; atur('hasil', 4000, mulaiRonde); }
       function tuntas() {
@@ -53,6 +54,8 @@ export default function buatCarian(meta, jenisKonten) {
             sudahMenilai: Object.keys(s.suara).length, jumlahJuri: juri().length,
             rondeKe: Math.min(rondeKe, ctx.pengaturan.ronde), total: ctx.pengaturan.ronde,
             pemenangId: s.pemenangId, pemenangNama: s.pemenangId ? ctx.nama(s.pemenangId) : null, alasan: s.alasan,
+            // targetKunci = true saat fase gacha (target sudah dipilih tapi masih "dikocok", belum boleh dicari)
+            targetKunci: s.fase === 'gacha',
           };
         },
       };

@@ -1,11 +1,20 @@
 'use client';
+import { useEffect } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, Pesan, Kartu } from '@/components/ui';
+import { mulaiTikTik, hentiTikTik } from '@/lib/efek';
 
 export default function BomEstafet({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
   const sayaPegang = s.pemegangId === idPemain;
   const sayaHidup = s.hidup.some((h) => h.id === idPemain);
+
+  // Loop suara "tik tik tik" selama bom aktif.
+  useEffect(() => {
+    if (s.bomAktif) { const henti = mulaiTikTik(); return henti; }
+    hentiTikTik();
+  }, [s.bomAktif, s.kategori]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => hentiTikTik(), []);
 
   if (s.fase === 'selesai') {
     const menang = s.pemenangIds.includes(idPemain);
@@ -27,7 +36,7 @@ export default function BomEstafet({ s, meta }) {
     <Layar warna={sayaPegang ? '#FFE14D' : meta.warna}>
       <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
         <div className="anim-goyang text-8xl">🧨</div>
-        <p className="text-lg font-bold">{sayaPegang ? 'Bom di tanganmu! Sebut satu, lalu oper!' : `Bom ada di ${s.pemegangNama}`}</p>
+        <p className="text-lg font-bold">{sayaPegang ? 'Bom di tanganmu! Tik tik tik… sebut satu, lalu oper!' : `Bom ada di ${s.pemegangNama}`}</p>
         <Kartu key={s.kategori} className="anim-pop w-full"><p className="text-3xl font-black">{s.kategori}</p></Kartu>
       </div>
       {sayaPegang && sayaHidup ? (

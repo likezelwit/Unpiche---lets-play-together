@@ -48,10 +48,12 @@ export default {
         if (ctx.aktif().every((p) => s.kirim[p.id])) mulaiCek(); // semua sudah foto → sistem mengecek
       },
       lihat(id) {
+        const paletWarna = warnaPalet(ctx.pengaturan.palet);
         return {
           fase: s.fase, sisaMs: sisa(s.berakhir), durasi: ctx.pengaturan.durasi,
           target: ['gacha', 'foto', 'cek', 'hasil'].includes(s.fase) ? s.target : null,
-          palet: warnaPalet(ctx.pengaturan.palet).map((c) => ({ nama: c.nama, hex: c.hex })),
+          palet: paletWarna.map((c) => ({ nama: c.nama, hex: c.hex })),
+          warnaPalet: paletWarna[0]?.hex ?? meta.warna, // warna pertama palet → dipakai komponen sebagai latar (ikut palet)
           sayaSudah: Boolean(s.kirim[id]), sudahKirim: Object.keys(s.kirim).length, jumlah: ctx.aktif().length,
           hasil: s.fase === 'hasil' ? s.hasil : [],
           rondeKe: Math.min(rondeKe, ctx.pengaturan.ronde), total: ctx.pengaturan.ronde,

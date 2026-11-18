@@ -36,10 +36,15 @@ export default {
     return {
       mulai() {
         const n = ctx.aktif().length;
-        const layak = ctx.registri().filter((g) => g.id !== 'campur' && !g.butuhKamera && g.minPemain <= n);
+        // Layak: bukan campur, tak butuh kamera, cukup pemain, dan BUKAN dahi_kata (tak cocok multiplayer online).
+        const layak = ctx.registri().filter((g) => g.id !== 'campur' && g.id !== 'dahi_kata' && !g.butuhKamera && g.minPemain <= n);
         const jumlah = ctx.pengaturan.ronde;
         const acakan = acak(layak);
-        for (let k = 0; k < jumlah; k++) playlist.push(acakan[k % acakan.length]);
+        // Tiap mini-game muncul 3 kali berturut-turut (bukan 1 kali) supaya game lebih seru & tak cepat selesai.
+        for (let k = 0; k < jumlah; k++) {
+          const g = acakan[k % acakan.length];
+          for (let r = 0; r < 3; r++) playlist.push(g);
+        }
         berikut();
       },
       tangani(id, aksi, data) { sub?.tangani(id, aksi, data); },

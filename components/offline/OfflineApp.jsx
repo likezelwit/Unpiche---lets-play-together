@@ -1,12 +1,13 @@
 'use client';
 // components/offline/OfflineApp.jsx — Mode "1 HP rame-rame": satu perangkat dipakai bergantian. Tanpa room, tanpa Firebase.
 import { useEffect, useState } from 'react';
-import { Layar, Tombol, Kartu, Chip, Judul } from '@/components/ui';
+import { Layar, Tombol, Kartu, Chip, Judul, usePopUp } from '@/components/ui';
 import { GeserMode, Stepper } from '@/components/ui/interaksi';
 import HitungMundur3 from '@/components/efek/HitungMundur3';
 import PapanHasil from '@/components/efek/PapanHasil';
 import { LABEL_OPSI, tampilOpsi } from '@/components/ui/label';
 import { batasMusuh } from '@/engine/games/penyusup.js';
+import { MAKS_RONDE, MIN_DURASI_DETIK, MAKS_DURASI_DETIK } from '@/engine/util.js';
 import { DAFTAR_OFFLINE, SAJA_ONLINE, MAKS_PEMAIN_OFFLINE } from './daftar';
 
 const AVATAR = ['😎', '🤠', '🥳', '🤪', '😈', '🐱', '🦊', '🐸', '🐼', '👽', '🤖', '🦄', '🐯', '🐵', '🦁', '🐙', '🐧', '🦖', '🍉', '🌵'];
@@ -14,9 +15,11 @@ const KUNCI = 'unpiche_pemain_1hp';
 const KUNCI_TOTAL = 'unpiche_total_1hp';
 
 const buatPemain = (nama, i) => ({ id: `p${Date.now().toString(36)}${i}${Math.random().toString(36).slice(2, 5)}`, nama, avatar: AVATAR[i % AVATAR.length] });
-const awal = () => [1, 2, 3].map((n, i) => buatPemain(`Pemain ${n}`, i));
+// Pemain baru dibuat dengan nama KOSONG + placeholder "Pemain N"; langsung ketik tanpa hapus dulu.
+const awal = () => [1, 2, 3].map((n, i) => buatPemain('', i));
 
 export default function OfflineApp({ mode, onUbahMode }) {
+  const { beritahu, tanya } = usePopUp();
   const [pemain, setPemain] = useState(awal);
   const [layar, setLayar] = useState('beranda'); // beranda | atur | main | hasil
   const [game, setGame] = useState(null);
@@ -25,6 +28,21 @@ export default function OfflineApp({ mode, onUbahMode }) {
   const [ringkasan, setRingkasan] = useState(null);
   const [ulang, setUlang] = useState(0);
   const [total, setTotal] = useState({}); // poin kumulatif: terus bertambah tiap "Main lagi"
+
+  // ───────────── Tangani tombol BACK HP: kembali ke menu game, bukan keluar app ─────────────
+  // Saat sedang main/atur/hasil, tekan back HP harus balik ke beranda. Hanya dari beranda, back boleh keluar app.
+  useEffect(() => {
+    const kunci = `__unpiche_off_${ulang}`;
+    // Push state dummy tiap layar selain beranda, supaya back HP mengkonsumsi state ini dulu.
+    if (layar !== 'beranda') { try { history.pushState({ kunci }, ''); } catch {} }
+    const onPop = (e) => {
+      if (layar === 'main') { setLayar('beranda'); /* push lagi supaya back berikutnya tetap di beranda */ try { history.pushState({ kunci }, ''); } catch {} }
+      else if (layar === 'atur' || layar === 'hasil') setLayar('beranda');
+      else { /* sudah beranda → biarkan default (keluar app/web) */ }
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [layar, ulang]);
 
   useEffect(() => {
     try { const s = JSON.parse(localStorage.getItem(KUNCI)); if (Array.isArray(s) && s.length) setPemain(s); } catch {}
@@ -50,9 +68,10 @@ export default function OfflineApp({ mode, onUbahMode }) {
     return (
       <div key={`m${ulang}`} className="anim-layar min-h-dvh" style={{ background: game.warna, '--bar': 'calc(4rem + env(safe-area-inset-top))' }}>
         <div className="mx-auto flex h-[calc(4rem+env(safe-area-inset-top))] w-full max-w-md items-end gap-2 overflow-x-auto px-4 pb-2 text-[#1A1033]" aria-label="Skor">
-          <button onClick={() => { if (confirm('Keluar dari permainan ini? Poin ronde ini tidak dihitung.')) setLayar('beranda'); }}
+          {/* Tombol keluar: kembali ke daftar game (TANPA confirm native — langsung kembali, poin ronde tak dihitung). */}
+          <button onClick={() => setLayar('beranda')}
             className="min-h-[48px] shrink-0 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-4 text-lg font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]">✕ Keluar</button>
-          {pemain.map((p) => <span key={p.id} className="shrink-0 rounded-full border-2 border-[#1A1033] bg-white px-3 py-1 text-sm font-black">{p.avatar} {p.nama} {skor[p.id] ?? 0}</span>)}
+          {pemain.map((p) => <span key={p.id} className="shrink-0 rounded-full border-2 border-[#1A1033] bg-white px-3 py-1 text-sm font-black">{p.avatar} {p.nama || 'Pemain'} {skor[p.id] ?? 0}</span>)}
         </div>
         <Komponen key={ulang} pemain={pemain} opsi={opsi} meta={game} skor={skor} tambah={tambah} selesai={selesai} />
       </div>
@@ -70,7 +89,10 @@ export default function OfflineApp({ mode, onUbahMode }) {
               <Tombol warna="#FFFFFF" terang={false} className="!text-xl" onClick={mulai}>🔁 Main lagi</Tombol>
               <Tombol warna="#5B2EFF" className="!text-xl" onClick={() => setLayar('beranda')}>Pilih game</Tombol>
             </div>
-            <Tombol kecil warna="#FFE14D" terang={false} onClick={() => { if (confirm('Reset semua poin total?')) simpanTotal({}); }}>♻️ Reset poin total</Tombol>
+            <Tombol kecil warna="#FFE14D" terang={false} onClick={async () => {
+              const ya = await tanya({ judul: 'Reset poin total?', isi: 'Semua poin kumulatif malam ini akan dikosongkan.', emoji: '♻️' });
+              if (ya) simpanTotal({});
+            }}>♻️ Reset poin total</Tombol>
           </div>
         </Layar>
       </div>
@@ -86,7 +108,12 @@ export default function OfflineApp({ mode, onUbahMode }) {
 function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total }) {
   const adaTotal = pemain.some((p) => total[p.id] > 0);
   const [ubah, setUbah] = useState(false);
+  // Nama langsung diketik tanpa hapus "Pemain x" — placeholder yang hilang saat fokus, value default kosong.
   const ganti = (id, nama) => simpan(pemain.map((p) => (p.id === id ? { ...p, nama: nama.slice(0, 16) } : p)));
+  const tambahPemain = () => {
+    if (pemain.length >= MAKS_PEMAIN_OFFLINE) return;
+    simpan([...pemain, buatPemain('', pemain.length)]);
+  };
   return (
     <Layar warna="#FFF8E7">
       <GeserMode mode={mode} onUbah={onUbahMode} />
@@ -101,20 +128,20 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total }) {
           <span className="min-h-[44px] rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-2 font-black">{ubah ? 'Selesai' : 'Ubah'}</span>
         </button>
         {!ubah
-          ? <div className="flex flex-wrap gap-2">{pemain.map((p) => <span key={p.id} className="rounded-full border-4 border-[#1A1033] bg-white px-3 py-1 font-black">{p.avatar} {p.nama}</span>)}</div>
+          ? <div className="flex flex-wrap gap-2">{pemain.map((p, i) => <span key={p.id} className="rounded-full border-4 border-[#1A1033] bg-white px-3 py-1 font-black">{p.avatar} {p.nama || `Pemain ${i + 1}`}</span>)}</div>
           : (
             <div className="flex flex-col gap-2">
-              {pemain.map((p) => (
+              {pemain.map((p, i) => (
                 <div key={p.id} className="flex items-center gap-2">
                   <span className="text-2xl">{p.avatar}</span>
-                  <input value={p.nama} onChange={(e) => ganti(p.id, e.target.value)} aria-label="Nama pemain" maxLength={16}
+                  <input value={p.nama} onChange={(e) => ganti(p.id, e.target.value)} aria-label={`Nama pemain ${i + 1}`} maxLength={16} placeholder={`Pemain ${i + 1}`}
                     className="min-w-0 flex-1 rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-lg font-bold outline-none focus-visible:ring-4 focus-visible:ring-[#5B2EFF]" />
-                  <button onClick={() => pemain.length > 2 && simpan(pemain.filter((x) => x.id !== p.id))} disabled={pemain.length <= 2} aria-label={`Hapus ${p.nama}`}
+                  <button onClick={() => pemain.length > 2 && simpan(pemain.filter((x) => x.id !== p.id))} disabled={pemain.length <= 2} aria-label={`Hapus pemain ${i + 1}`}
                     className="h-12 w-12 shrink-0 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] text-xl font-black disabled:opacity-30">✕</button>
                 </div>
               ))}
-              <Tombol kecil warna="#FFE14D" terang={false} disabled={pemain.length >= MAKS_PEMAIN_OFFLINE} onClick={() => simpan([...pemain, buatPemain(`Pemain ${pemain.length + 1}`, pemain.length)])}>＋ Tambah pemain</Tombol>
-              <p className="text-sm font-bold">Maksimal {MAKS_PEMAIN_OFFLINE} pemain. Nama disimpan di HP ini.</p>
+              <Tombol kecil warna="#FFE14D" terang={false} disabled={pemain.length >= MAKS_PEMAIN_OFFLINE} onClick={tambahPemain}>＋ Tambah pemain</Tombol>
+              <p className="text-sm font-bold">Maksimal {MAKS_PEMAIN_OFFLINE} pemain. Nama disimpan di HP ini. Langsung ketik namanya saja — tak perlu hapus tulisan contoh.</p>
             </div>
           )}
       </Kartu>
@@ -122,7 +149,7 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total }) {
       {adaTotal && (
         <Kartu className="flex flex-col gap-2">
           <p className="font-black">🏆 Poin total malam ini</p>
-          <div className="flex flex-wrap gap-2">{[...pemain].sort((a, b) => (total[b.id] || 0) - (total[a.id] || 0)).map((p) => <span key={p.id} className="rounded-full border-4 border-[#1A1033] bg-white px-3 py-1 font-black">{p.avatar} {p.nama} · {total[p.id] || 0}</span>)}</div>
+          <div className="flex flex-wrap gap-2">{[...pemain].sort((a, b) => (total[b.id] || 0) - (total[a.id] || 0)).map((p, i) => <span key={p.id} className="rounded-full border-4 border-[#1A1033] bg-white px-3 py-1 font-black">{p.avatar} {p.nama || `Pemain ${i + 1}`} · {total[p.id] || 0}</span>)}</div>
         </Kartu>
       )}
 
@@ -148,6 +175,8 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total }) {
 function Atur({ game, opsi, setOpsi, pemain, total, kembali, mulai }) {
   const n = pemain.length;
   const masalah = game.validasi?.(opsi, n) ?? (n < game.minPemain ? `Butuh minimal ${game.minPemain} pemain.` : null);
+  // Stepper durasi: bebas 10–180 dtk (3 menit). Stepper ronde: bebas 1–MAKS_RONDE (10), kecuali penyusup pakai batas musuh.
+  const maksRonde = game.id === 'penyusup' ? MAKS_RONDE : Math.min(MAKS_RONDE, (game.opsi?.ronde && !Array.isArray(game.opsi.ronde)) ? (game.opsi.ronde.maks ?? MAKS_RONDE) : MAKS_RONDE);
   return (
     <Layar warna={game.warna}>
       <button onClick={kembali} className="min-h-[52px] self-start rounded-xl border-4 border-[#1A1033] bg-white px-5 py-2 text-lg font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]">← Kembali</button>
@@ -155,15 +184,40 @@ function Atur({ game, opsi, setOpsi, pemain, total, kembali, mulai }) {
       <p className="text-center text-lg font-medium">{game.deskripsi}</p>
       <p className="rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-center font-bold">📱 Cara main di 1 HP: {game.cara}</p>
       <Kartu className="flex flex-col gap-3">
-        <p className="font-black">👥 {n} pemain: {pemain.map((p) => p.nama).join(', ')}</p>
-        {Object.entries(game.opsi).map(([kunci, o]) => (
-          <div key={kunci} className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-black">{LABEL_OPSI[kunci] ?? kunci}:</span>
-            {Array.isArray(o)
-              ? o.map((v) => <Chip key={v} aktif={opsi[kunci] === v} onClick={() => setOpsi({ ...opsi, [kunci]: v })}>{tampilOpsi(kunci, v)}</Chip>)
-              : <Stepper label={LABEL_OPSI[kunci]} nilai={Number(opsi[kunci]) || 0} min={o.min} maks={Math.min(o.maks, Math.max(1, batasMusuh(n)))} onUbah={(v) => setOpsi({ ...opsi, [kunci]: v })} />}
-          </div>
-        ))}
+        <p className="font-black">👥 {n} pemain: {pemain.map((p, i) => p.nama || `Pemain ${i + 1}`).join(', ')}</p>
+        {Object.entries(game.opsi).map(([kunci, o]) => {
+          // Opsi durasi & ronde yang sebelumnya array → sekarang jadi Stepper bebas (sesuai permintaan: timer bisa diatur).
+          if (Array.isArray(o) && (kunci === 'durasi' || kunci === 'ronde')) {
+            const min = kunci === 'durasi' ? MIN_DURASI_DETIK : 1;
+            const maks = kunci === 'durasi' ? MAKS_DURASI_DETIK : maksRonde;
+            const langkah = kunci === 'durasi' ? 5 : 1;
+            const nilai = Number(opsi[kunci]) || min;
+            return (
+              <div key={kunci} className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-black">{LABEL_OPSI[kunci] ?? kunci}:</span>
+                <Stepper label={LABEL_OPSI[kunci]} nilai={nilai} min={min} maks={maks} onUbah={(v) => setOpsi({ ...opsi, [kunci]: v })} />
+                {kunci === 'durasi' && <span className="text-xs font-bold opacity-70">detik (10–180)</span>}
+                {kunci === 'ronde' && <span className="text-xs font-bold opacity-70">ronde (1–{maks})</span>}
+              </div>
+            );
+          }
+          if (Array.isArray(o)) {
+            return (
+              <div key={kunci} className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-black">{LABEL_OPSI[kunci] ?? kunci}:</span>
+                {o.map((v) => <Chip key={v} aktif={opsi[kunci] === v} onClick={() => setOpsi({ ...opsi, [kunci]: v })}>{tampilOpsi(kunci, v)}</Chip>)}
+              </div>
+            );
+          }
+          // Stepper objek {min,maks}
+          const maks = Math.min(o.maks, kunci === 'penyusup' || kunci === 'mrWhite' ? Math.max(1, batasMusuh(n)) : MAKS_RONDE);
+          return (
+            <div key={kunci} className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-black">{LABEL_OPSI[kunci] ?? kunci}:</span>
+              <Stepper label={LABEL_OPSI[kunci]} nilai={Number(opsi[kunci]) || 0} min={o.min} maks={maks} onUbah={(v) => setOpsi({ ...opsi, [kunci]: v })} />
+            </div>
+          );
+        })}
         {game.id === 'penyusup' && (
           <p className="text-sm font-bold">👤 Warga: {Math.max(0, n - (opsi.penyusup || 0) - (opsi.mrWhite || 0))}. Isi 0 untuk meniadakan Penyusup atau Mr. White, tapi minimal 1 dari keduanya.</p>
         )}

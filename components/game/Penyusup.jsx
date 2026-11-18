@@ -11,11 +11,11 @@ function KataSaya({ s }) { return <CekKata kata={s.kataSaya} mrWhite={s.mrWhite}
 
 function Komposisi({ k }) {
   if (!k) return null;
-  return (
-    <p className="rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-center text-sm font-black">
-      👤 Warga {k.warga} · 🕵️ Penyusup {k.penyusup}{k.mrWhite > 0 ? ` · 🤫 Mr. White ${k.mrWhite}` : ''}
-    </p>
-  );
+  // Hanya tampilkan "Penyusup" bila memang ada penyusup di komposisi (penyusup > 0).
+  const bagian = [`👤 Warga ${k.warga}`];
+  if (k.penyusup > 0) bagian.push(`🕵️ Penyusup ${k.penyusup}`);
+  if (k.mrWhite > 0) bagian.push(`🤫 Mr. White ${k.mrWhite}`);
+  return <p className="rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-center text-sm font-black">{bagian.join(' · ')}</p>;
 }
 
 function DaftarPetunjuk({ s }) {
@@ -123,13 +123,17 @@ export default function Penyusup({ s, meta }) {
     );
   }
 
-  // selesai
+  // selesai: jika tak ada penyusup sama sekali (mr white saja), judul "Mr. White menang/kalah" & tak tampilkan kata penyusup.
+  const adaPenyusup = s.ungkap?.adaPenyusup !== false;
+  const judulAkhir = !adaPenyusup
+    ? (s.pemenang === 'warga' ? 'Warga menang!' : 'Mr. White menang!')
+    : (s.pemenang === 'warga' ? 'Warga menang!' : 'Penyusup menang!');
   return (
     <Layar warna={meta.warna}>
-      <Pesan emoji={s.pemenang === 'warga' ? '🎉' : '🕵️'} judul={s.pemenang === 'warga' ? 'Warga menang!' : 'Penyusup menang!'} isi={s.alasan} />
+      <Pesan emoji={!adaPenyusup && s.pemenang !== 'warga' ? '🤫' : (s.pemenang === 'warga' ? '🎉' : '🕵️')} judul={judulAkhir} isi={s.alasan} />
       {s.ungkap && (
         <Kartu className="flex flex-col gap-2">
-          <p className="font-black">Kata warga: {s.ungkap.kataWarga} · Kata penyusup: {s.ungkap.kataPenyusup}</p>
+          <p className="font-black">Kata warga: {s.ungkap.kataWarga}{adaPenyusup ? ` · Kata penyusup: ${s.ungkap.kataPenyusup}` : ''}</p>
           {s.pemain.map((p) => <p key={p.id} className="font-bold">{p.avatar} {p.nama}: {NAMA_PERAN[s.ungkap.peran[p.id]]}</p>)}
         </Kartu>
       )}

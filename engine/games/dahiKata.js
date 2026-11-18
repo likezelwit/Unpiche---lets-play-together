@@ -1,11 +1,13 @@
 // games/dahiKata.js — Inspirasi: Heads Up! Penebak menaruh HP di dahi, teman-teman memberi petunjuk.
-import { acak, sisa, buatPengatur } from '../util.js';
+import { acak, sisa, buatPengatur, sahkanDurasi } from '../util.js';
 
 export default {
   id: 'dahi_kata', nama: 'Dahi Kata', emoji: '🤳', warna: '#FFE14D',
   deskripsi: 'Taruh HP di dahi, teman memberi petunjuk. Miringkan HP ke bawah kalau benar, ke atas untuk lewati!',
   minPemain: 2, maksPemain: 20,
-  opsi: { ronde: [1, 2, 3], durasi: [30, 60, 90], kategori: ['semua', 'hewan', 'makanan', 'tempat', 'benda', 'aktivitas', 'budaya'] }, bawaan: { ronde: 1, durasi: 60, kategori: 'semua' },
+  // ronde & durasi: STEPPER fleksibel. ronde 1–5 (maks 5, sesuai permintaan). durasi 10–300 dtk (5 menit maks).
+  opsi: { ronde: { min: 1, maks: 5 }, durasi: { min: 10, maks: 300 }, kategori: ['semua', 'hewan', 'makanan', 'tempat', 'benda', 'aktivitas', 'budaya', 'profesi', 'olahraga'] },
+  bawaan: { ronde: 1, durasi: 60, kategori: 'semua' },
 
   buat(ctx) {
     let daftar = [], urutan = [], giliran = -1, total = 0;
@@ -27,7 +29,8 @@ export default {
     const mulaiHitung = () => atur('hitung', 3000, mulaiMain);
     function mulaiMain() {
       kataBerikut();
-      atur('main', ctx.pengaturan.durasi * 1000, () => atur('jeda', 5000, giliranBerikut));
+      // durasi dijepit ke [10, 300] dtk (5 menit) sebagai pengaman, walau host sudah memvalidasi.
+      atur('main', sahkanDurasi(ctx.pengaturan.durasi) * 1000, () => atur('jeda', 5000, giliranBerikut));
     }
 
     return {

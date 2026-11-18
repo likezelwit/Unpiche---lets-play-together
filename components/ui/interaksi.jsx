@@ -187,15 +187,30 @@ export function GeserMode({ mode, onUbah }) {
 
 /* ───────────── Kartu rahasia LAYAR PENUH ─────────────
    Seluruh layar tertutup kartu. Tarik ke atas untuk melihat kata di belakangnya; lepas = kartu turun menutup lagi.
-   `atas` = isi di belakang kartu (kata), `bawah` = tombol tetap di dasar layar (mis. "Sudah hafal"). */
+   `atas` = isi di belakang kartu (kata), `bawah` = tombol tetap di dasar layar (mis. "Sudah hafal").
+   Tombol `bawah` hanya muncul SETELAH kartu ditarik paling atas (snap), dan menghilang saat kartu diturunkan.
+   Tombol menempel pada bagian bawah kartu (bukan di luar kartu) — ikut naik saat kartu ditarik. */
 export function KartuLayarPenuh({ atas, bawah, judul = 'KARTU RAHASIA', petunjuk = 'Tarik kartu ke atas untuk melihat katamu', warna = '#5B2EFF' }) {
   const [dy, setDy] = useState(0), [seret, setSeret] = useState(false), [tinggi, setTinggi] = useState(700);
+  const [nempel, setNempel] = useState(false); // true saat kartu sudah ditarik penuh (snap ke atas)
   const awal = useRef(0);
   useEffect(() => { const h = () => setTinggi(window.innerHeight); h(); window.addEventListener('resize', h); return () => window.removeEventListener('resize', h); }, []);
+  const SNAP = tinggi * 0.5; // ambang "kartu penuh terbuka"
   const turun = (e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} awal.current = e.clientY + dy; setSeret(true); };
-  const gerak = (e) => { if (seret) setDy(Math.max(0, Math.min(tinggi, awal.current - e.clientY))); };
-  const lepas = () => { setSeret(false); setDy(0); };
-  const buka = Math.min(1, dy / (tinggi * 0.5));
+  const gerak = (e) => {
+    if (!seret) return;
+    const baru = Math.max(0, Math.min(tinggi, awal.current - e.clientY));
+    setDy(baru);
+    // Saat melewati ambang snap, anggap kartu "terbuka penuh" → tombol bawah muncul.
+    setNempel(baru >= SNAP);
+  };
+  const lepas = () => {
+    setSeret(false);
+    // Snap: bila ditarik ≥ ambang, kunci penuh ke atas (nempel). Bila tidak, turunkan kembali ke 0.
+    if (dy >= SNAP) { setDy(tinggi); setNempel(true); }
+    else { setDy(0); setNempel(false); }
+  };
+  const buka = Math.min(1, dy / SNAP);
   return (
     <div className="fixed inset-0 z-40 overflow-hidden bg-[#FFF8E7]">
       <div className="absolute inset-0 flex flex-col items-center justify-start gap-3 px-6 pt-[46dvh] text-center">{atas}</div>
@@ -207,8 +222,17 @@ export function KartuLayarPenuh({ atas, bawah, judul = 'KARTU RAHASIA', petunjuk
         <p className="max-w-xs text-xl font-bold opacity-90">{petunjuk}</p>
         <span className="anim-goyang mt-3 text-6xl" aria-hidden>⬆️</span>
         <div className="mt-2 h-2 w-24 rounded-full bg-white/60" aria-hidden />
+        {/* Tombol bawah menempel di dasar kartu; hanya muncul saat kartu nempel penuh di atas */}
+        {bawah && nempel && (
+          <div className="absolute inset-x-0 bottom-0 z-10 mx-auto flex max-w-md flex-col gap-2 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{bawah}</div>
+        )}
       </div>
-      {bawah && <div className="absolute inset-x-0 bottom-0 z-10 mx-auto flex max-w-md flex-col gap-2 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{bawah}</div>}
+      {/* Petunjuk kecil saat kartu belum dibuka: katakan untuk tarik ke atas */}
+      {!nempel && !seret && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-6 z-10 mx-auto max-w-md px-5 text-center">
+          <p className="anim-denyut rounded-full border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-2 text-base font-black text-[#1A1033]">↑ Tarik kartu ke atas dulu untuk lihat kata</p>
+        </div>
+      )}
     </div>
   );
 }

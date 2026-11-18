@@ -1,17 +1,21 @@
-// games/sebutTiga.js — Sebut 3: sebutkan 3 hal dari kategori sebelum waktu habis. Teman-teman jadi juri.
-import { acak, sisa, hitungJuri, buatPengatur } from '../util.js';
+// games/sebutTiga.js — Sebut N: sebutkan N hal dari kategori sebelum waktu habis. Teman-teman jadi juri.
+// "Sebut 3" sekarang bisa diatur jumlahnya (sebutan) hingga 50, ronde & timer fleksibel.
+import { acak, sisa, hitungJuri, buatPengatur, sahkanDurasi } from '../util.js';
 
 export default {
   id: 'sebut_3', nama: 'Sebut 3', emoji: '🗣️', warna: '#AED581',
-  deskripsi: 'Sebutkan 3 hal dari kategori sebelum waktu habis. Teman-teman memvoting sah atau tidak!',
+  deskripsi: 'Sebutkan 3 hal dari kategori sebelum waktu habis. Teman-teman memvoting sah atau tidak! Jumlah sebutan bisa diatur sampai 50.',
   minPemain: 2, maksPemain: 20,
-  opsi: { ronde: [1, 2, 3], durasi: [10, 15, 20] }, bawaan: { ronde: 2, durasi: 15 },
+  // ronde: 1–10 (MAKS_RONDE). durasi: 10–180 dtk. sebutan: 1–50 (default 3).
+  opsi: { ronde: { min: 1, maks: 10 }, durasi: { min: 10, maks: 180 }, sebutan: { min: 1, maks: 50 } },
+  bawaan: { ronde: 2, durasi: 15, sebutan: 3 },
 
   buat(ctx) {
     let daftar = [], urutan = [], gi = -1, total = 0;
     const s = { fase: 'bersiap', pemainId: null, kategori: '', berakhir: 0, suara: {}, lolos: null };
     const { atur, batal } = buatPengatur(ctx, s);
     const juri = () => ctx.aktif().filter((p) => p.id !== s.pemainId).map((p) => p.id);
+    const jumlahSebutan = () => Math.max(1, Math.min(50, Number(ctx.pengaturan.sebutan) || 3));
 
     function berikut() {
       gi++;
@@ -19,11 +23,11 @@ export default {
         batal(); s.fase = 'selesai'; ctx.sinkron();
         return ctx.timer(2500, () => ctx.selesai());
       }
-      s.pemainId = urutan[gi % urutan.length]; s.kategori = daftar.pop() ?? 'Sebut 3 benda di sekitarmu';
+      s.pemainId = urutan[gi % urutan.length]; s.kategori = daftar.pop() ?? `Sebut ${jumlahSebutan()} benda di sekitarmu`;
       s.suara = {}; s.lolos = null;
       atur('bersiap', 10000, mulaiMain);
     }
-    const mulaiMain = () => atur('main', ctx.pengaturan.durasi * 1000, periksa);
+    const mulaiMain = () => atur('main', sahkanDurasi(ctx.pengaturan.durasi) * 1000, periksa);
     const periksa = () => { s.suara = {}; atur('periksa', 12000, tuntas); };
     function tuntas() {
       const h = hitungJuri(s.suara, juri().length);
@@ -50,8 +54,8 @@ export default {
       lihat(id) {
         return {
           fase: s.fase, pemainId: s.pemainId, pemainNama: ctx.nama(s.pemainId), kategori: s.kategori,
-          sisaMs: sisa(s.berakhir), durasi: ctx.pengaturan.durasi, suaraSaya: s.suara[id] ?? null,
-          sudahMenilai: Object.keys(s.suara).length, jumlahJuri: juri().length, lolos: s.lolos,
+          sisaMs: sisa(s.berakhir), durasi: sahkanDurasi(ctx.pengaturan.durasi), sebutan: jumlahSebutan(),
+          suaraSaya: s.suara[id] ?? null, sudahMenilai: Object.keys(s.suara).length, jumlahJuri: juri().length, lolos: s.lolos,
           giliran: gi + 1, total,
         };
       },

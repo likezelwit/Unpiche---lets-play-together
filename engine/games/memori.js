@@ -1,20 +1,34 @@
 // games/memori.js — Ingat urutan warna (gaya Simon). Salah = tersingkir; terakhir bertahan menang.
+//
+// Versi revisi ("Memories" / tak pakai ronde, makin lama makin susah):
+//   • Mode default sekarang "marathon": tak ada batas ronde (maks 50), urutan terus memanjang.
+//   • Tiap ronde +1 langkah (bukan tetap). Mulai dari 2 langkah.
+//   • Untuk hindari game fast-win (terlalu cepat selesai), durasi ulang diperpanjang & ambang eliminasi longgar di ronde awal.
 import { antara, sisa, buatPengatur } from '../util.js';
 
 export default {
   id: 'memori', nama: 'Memori', emoji: '🧠', warna: '#81C784',
   deskripsi: 'Perhatikan urutan warna yang menyala, lalu ulangi persis sama. Urutan makin panjang, yang salah tersingkir!',
-  minPemain: 2, maksPemain: 20, opsi: {}, bawaan: {},
+  minPemain: 2, maksPemain: 20,
+  // ronde: stepper 1–50 (marathon). singkat: untuk mode campur (sub-game pendek).
+  opsi: { ronde: { min: 1, maks: 50 } }, bawaan: { ronde: 20 },
 
   buat(ctx) {
     let seq = [], hidup = [], jawab = {}, ronde = 0;
     const s = { fase: 'tonton', berakhir: 0, langkahMs: 700, eliminasi: [], pemenangIds: [] };
     const { atur } = buatPengatur(ctx, s);
-    const maks = () => (ctx.pengaturan.singkat ? 4 : 20);
+    // Marathon: tak ada batas ronde rendah; maks dari pengaturan (bisa 50).
+    const maks = () => Math.max(20, Number(ctx.pengaturan.ronde) || 20);
+    // Bonus langkah: makin lama makin cepat memanjang (ronde >=3 → +2 langkah). Bikin makin susah.
+    const langkahRonde = (r) => (r >= 3 ? 2 : 1);
 
     function mulaiRonde() {
-      ronde++; seq.push(antara(0, 3)); jawab = {}; s.eliminasi = [];
-      atur('tonton', seq.length * s.langkahMs + 1500, () => atur('ulang', 6000 + seq.length * 1500, akhiriRonde));
+      ronde++;
+      // Tambah langkah sesuai fungsi langkahRonde (makin lama makin cepat memanjang).
+      for (let i = 0; i < langkahRonde(ronde); i++) seq.push(antara(0, 3));
+      jawab = {}; s.eliminasi = [];
+      // Durasi tonton & ulang diperpanjang proporsional dengan panjang urutan (menghindari game fast-win).
+      atur('tonton', seq.length * s.langkahMs + 1800, () => atur('ulang', 6000 + seq.length * 1800, akhiriRonde));
     }
     function akhiriRonde() {
       const lolos = hidup.filter((h) => jawab[h]);
@@ -23,7 +37,7 @@ export default {
       lolos.forEach((id) => ctx.tambahSkor(id, 1));
       hidup = lolos;
       if (hidup.length === 1 || ronde >= maks()) return akhiriGame(hidup);
-      atur('hasil', 3500, mulaiRonde);
+      atur('hasil', 4000, mulaiRonde); // jeda lebih lama (4 dtk) supaya tak terburu-buru
     }
     function akhiriGame(pemenang) {
       pemenang.forEach((id) => ctx.tambahSkor(id, 3));

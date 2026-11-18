@@ -12,6 +12,7 @@ import RacikWarnaOff from './games/RacikWarnaOff';
 import SebutTigaOff from './games/SebutTigaOff';
 import JujurBeraniOff from './games/JujurBeraniOff';
 import SuaraTerbalikOff from './games/SuaraTerbalikOff';
+import MemoriOff from './games/MemoriOff';
 
 // id → { Komponen, cara (satu kalimat cara main di 1 HP), ...penyesuaian }
 const KONFIG = {
@@ -19,13 +20,14 @@ const KONFIG = {
   dahi_kata: { Komponen: DahiKataOff, cara: 'Taruh HP di dahi, layar menghadap teman. Miring ke bawah = benar, ke atas = lewati.' },
   tabu: { Komponen: TabuOff, minPemain: 3, cara: 'Pemberi petunjuk memegang HP; yang lain menebak dan teriak TABU kalau kata terlarang disebut.' },
   bom_chaos: { Komponen: BomChaosOff, cara: 'Lakukan tantangan, lalu tahan layar 1 detik untuk oper HP & ganti tantangan sebelum bom meledak.' },
-  bom_estafet: { Komponen: BomEstafetOff, opsi: {}, cara: 'Sebut sesuatu dari kategori lalu oper HP. Saat BOOM, pemegang HP tersingkir.' },
-  cari_barang: { Komponen: CariBarangOff, cara: 'Target muncul, berlomba cari bendanya. Teman-teman menilai sah atau tidak.' },
+  bom_estafet: { Komponen: BomEstafetOff, opsi: {}, cara: 'Sebut sesuatu dari kategori lalu tahan layar 0,5 detik untuk oper. Saat BOOM, pemegang HP tersingkir.' },
+  cari_barang: { Komponen: CariBarangOff, cara: 'Target muncul lewat gacha, berlomba cari bendanya. Teman-teman menilai sah atau tidak.' },
   cocokkan_warna: { Komponen: CocokkanWarnaOff, cara: 'Pilih palet, sistem mengacak warna, tiap pemain bergiliran memotret benda berwarna sama. Hasil keluar setelah semua selesai dicek.' },
   racik_warna: { Komponen: RacikWarnaOff, cara: 'Racik warna semirip mungkin dengan target lewat slider, bergiliran. Dinilai dalam persen.' },
-  sebut_3: { Komponen: SebutTigaOff, cara: 'Sebut 3 hal dari kategori sebelum waktu habis. Teman-teman menilai bersama.' },
+  sebut_3: { Komponen: SebutTigaOff, cara: 'Sebut N hal dari kategori sebelum waktu habis. Teman-teman menilai bersama.' },
   jujur_berani: { Komponen: JujurBeraniOff, cara: 'Pilih Jujur atau Berani, selesaikan kartunya untuk dapat poin.' },
-  suara_terbalik: { Komponen: SuaraTerbalikOff, cara: 'Rekam satu kalimat, HP memutarnya terbalik, teman-teman menebak.' },
+  suara_terbalik: { Komponen: SuaraTerbalikOff, cara: 'Rekam kalimat, HP memutarnya terbalik, teman-teman menirukan suaranya & pembicara menilai benar/salah.' },
+  memori: { Komponen: MemoriOff, cara: 'Ingat urutan warna yang menyala, ulangi persis sama. Makin lama makin panjang & susah — yang salah tersingkir.' },
 };
 
 export const DAFTAR_OFFLINE = Object.entries(KONFIG).map(([id, k]) => {

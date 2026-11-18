@@ -1,5 +1,13 @@
 // games/penyusup.js — Inspirasi: Undercover. Peran: Warga, Penyusup (kata mirip), Mr. White (tanpa kata).
-import { acak, normal, sisa, buatPengatur } from '../util.js';
+//
+// Sistem (sesuai permintaan revisi):
+//   • Siklus petunjuk → voting berulang otomatis sampai penyusup/mr white tereliminasi.
+//     (Sebelumnya dibatasi 6 putaran; sekarang tak ada pengecualian — tetap jalan sampai musuh habis.)
+//   • Setiap fase petunjuk & voting punya timer hitung mundur; jika habis, ganti otomatis ke fase berikutnya.
+//   • Daftar pasangan kata tak terulang: riwayat pasangan dipakai agar game berikutnya tak dapat kata yang sama.
+//   • Pemain dibagi otomatis jadi warga/penyusup/mr white (lewat susunKomposisi); host bisa ubah manual.
+//   • Jika tak ada penyusup sama sekali (opsi penyusup=0, mrWhite>0), layar akhir tak menampilkan kata "Penyusup".
+import { acak, normal, sisa, buatPengatur, sahkanDurasi } from '../util.js';
 
 /** Batas penyusup + Mr. White: warga harus tetap lebih banyak dari mereka. */
 export const batasMusuh = (jumlah) => Math.max(1, Math.floor((jumlah - 1) / 2));
@@ -23,8 +31,13 @@ export default {
   id: 'penyusup', nama: 'Siapa Penyusup?', emoji: '🕵️', warna: '#2EE6A6',
   deskripsi: 'Semua dapat kata yang sama, kecuali Penyusup yang katanya mirip. Ada juga Mr. White yang tidak punya kata! Beri petunjuk, lalu voting.',
   minPemain: 3, maksPemain: 20,
-  // Jumlah Penyusup & Mr. White diatur host lewat stepper. Isi 0 untuk meniadakan, tapi total minimal 1.
-  opsi: { penyusup: { min: 0, maks: 9 }, mrWhite: { min: 0, maks: 9 } }, bawaan: { penyusup: 1, mrWhite: 0 },
+  // Opsi:
+  //   penyusup/mrWhite : stepper jumlah peran (diisi 0 untuk meniadakan, total minimal 1)
+  //   durasiPetunjuk  : durasi (detik) tiap orang memberi petunjuk (default 25, bisa diatur host)
+  //   durasiVoting   : durasi (detik) fase voting (default 45)
+  //   durasiPeran    : durasi (detik) fase lihat kata di awal (default 15)
+  opsi: { penyusup: { min: 0, maks: 9 }, mrWhite: { min: 0, maks: 9 }, durasiPetunjuk: { min: 10, maks: 180 }, durasiVoting: { min: 10, maks: 180 }, durasiPeran: { min: 10, maks: 180 } },
+  bawaan: { penyusup: 1, mrWhite: 0, durasiPetunjuk: 25, durasiVoting: 45, durasiPeran: 15 },
   validasi: (pengaturan, jumlah) => validasiPeran(pengaturan, jumlah),
 
   buat(ctx) {
@@ -34,17 +47,29 @@ export default {
     };
     const peran = {};
     let kataWarga = '', kataPenyusup = '', hidup = [], komposisi = { penyusup: 0, mrWhite: 0, warga: 0 };
+    // Riwayat pasangan kata yang sudah dipakai sesi ini (dan dipertahankan lewat ctx.konten jika tersedia).
+    const riwayat = [];
     const { atur } = buatPengatur(ctx, s);
     const jumlahWarga = () => hidup.filter((id) => peran[id] === 'warga').length;
+    const adaPenyusup = () => komposisi.penyusup > 0;
 
-    function mulaiPutaran() { s.putaran++; s.urutanBicara = acak(hidup); s.idx = -1; giliranBicara(); }
+    // Timer tiap fase mengikuti pengaturan host; dijepit ke [10, 180] dtk.
+    const msPetunjuk = () => sahkanDurasi(ctx.pengaturan.durasiPetunjuk ?? 25) * 1000;
+    const msVoting = () => sahkanDurasi(ctx.pengaturan.durasiVoting ?? 45) * 1000;
+    const msPeran = () => sahkanDurasi(ctx.pengaturan.durasiPeran ?? 15) * 1000;
+
+    function mulaiPutaran() {
+      s.putaran++;
+      s.urutanBicara = acak(hidup); s.idx = -1; giliranBicara();
+    }
     function giliranBicara() {
       s.idx++;
       if (s.idx >= s.urutanBicara.length) return mulaiVoting();
       s.giliranId = s.urutanBicara[s.idx];
-      atur('petunjuk', 25000, () => { s.petunjuk.push({ id: s.giliranId, putaran: s.putaran, kata: '…' }); giliranBicara(); });
+      // Timer habis → anggap diam (catat "…") lalu lanjut ke orang berikutnya. Otomatis ganti.
+      atur('petunjuk', msPetunjuk(), () => { s.petunjuk.push({ id: s.giliranId, putaran: s.putaran, kata: '…' }); giliranBicara(); });
     }
-    function mulaiVoting() { s.suara = {}; s.giliranId = null; atur('voting', 45000, hitungVote); }
+    function mulaiVoting() { s.suara = {}; s.giliranId = null; atur('voting', msVoting(), hitungVote); }
     function hitungVote() {
       const t = {};
       Object.values(s.suara).forEach((x) => { t[x] = (t[x] || 0) + 1; });
@@ -63,7 +88,7 @@ export default {
       const warga = jumlahWarga(), musuh = hidup.length - warga;
       if (musuh === 0) return akhiri('warga', 'Semua penyusup berhasil diusir!');
       if (musuh >= warga) return akhiri('musuh', 'Penyusup bertahan sampai akhir!');
-      if (s.putaran >= 6) return akhiri('musuh', 'Penyusup selamat sampai batas putaran!');
+      // Siklus berulang: kasih petunjuk lagi, lalu voting lagi. Tak ada batas putaran — sampai penyusup tereliminasi.
       mulaiPutaran();
     }
     function akhiri(pemenang, alasan) {
@@ -78,16 +103,20 @@ export default {
 
     return {
       async mulai() {
-        const [pasangan] = await ctx.konten('pasangan_kata', 1);
+        // Ambil pasangan kata yang belum dipakai di sesi ini (riwayat).
+        const semua = await ctx.konten('pasangan_kata', 200);
+        const belumTerpakai = semua.filter((p) => !riwayat.some((r) => r.kataWarga === p.kataWarga && r.kataPenyusup === p.kataPenyusup));
+        const pasangan = (belumTerpakai.length ? belumTerpakai : semua)[0] ?? { kataWarga: 'Kucing', kataPenyusup: 'Lemari' };
+        riwayat.push({ kataWarga: pasangan.kataWarga, kataPenyusup: pasangan.kataPenyusup });
         const tukar = Math.random() < 0.5;
         kataWarga = tukar ? pasangan.kataPenyusup : pasangan.kataWarga;
         kataPenyusup = tukar ? pasangan.kataWarga : pasangan.kataPenyusup;
         const ids = acak(ctx.aktif().map((p) => p.id));
         hidup = [...ids];
-        komposisi = susunKomposisi(ids.length, ctx.pengaturan.penyusup, ctx.pengaturan.mrWhite); // pengaman bila pengaturan tak sesuai jumlah pemain
+        komposisi = susunKomposisi(ids.length, ctx.pengaturan.penyusup, ctx.pengaturan.mrWhite);
         const nPeny = komposisi.penyusup, nMr = komposisi.mrWhite;
         ids.forEach((id, i) => { peran[id] = i < nPeny ? 'penyusup' : i < nPeny + nMr ? 'mrwhite' : 'warga'; });
-        atur('peran', 15000, mulaiPutaran);
+        atur('peran', msPeran(), mulaiPutaran);
       },
       tangani(id, aksi, data) {
         if (aksi === 'petunjuk' && s.fase === 'petunjuk' && id === s.giliranId) {
@@ -97,6 +126,7 @@ export default {
           giliranBicara();
         } else if (aksi === 'vote' && s.fase === 'voting' && hidup.includes(id) && hidup.includes(data.id) && data.id !== id) {
           s.suara[id] = data.id;
+          // Semua sudah vote → hitung segera (tak tunggu timer).
           if (hidup.every((h) => s.suara[h])) hitungVote();
         } else if (aksi === 'tebak' && s.fase === 'tebak_mrwhite' && id === s.diusir?.id) {
           if (normal(data.kata) === normal(kataWarga)) akhiri('musuh', 'Mr. White berhasil menebak kata warga!');
@@ -108,6 +138,7 @@ export default {
         const tampilDiusir = s.diusir && ['hasil_vote', 'tebak_mrwhite', 'selesai'].includes(s.fase);
         return {
           fase: s.fase, putaran: s.putaran, sisaMs: sisa(s.berakhir), komposisi,
+          adaPenyusup: adaPenyusup(), // false → UI tak menampilkan "Penyusup" sama sekali
           petunjuk: s.petunjuk.map((p) => ({ ...p, nama: ctx.nama(p.id) })),
           pemain: ctx.pemain().map((p) => ({ id: p.id, nama: p.nama, avatar: p.avatar })),
           hidup, giliranId: s.giliranId, giliranNama: s.giliranId ? ctx.nama(s.giliranId) : null,
@@ -117,7 +148,7 @@ export default {
           suaraDetail: s.fase === 'hasil_vote' ? s.suara : null, tally: s.fase === 'hasil_vote' ? s.tally : [],
           diusir: tampilDiusir ? { ...s.diusir, nama: ctx.nama(s.diusir.id) } : null,
           sayaDiusir: s.diusir?.id === id, pemenang: s.pemenang, alasan: s.alasan,
-          ungkap: s.fase === 'selesai' ? { kataWarga, kataPenyusup, peran } : null,
+          ungkap: s.fase === 'selesai' ? { kataWarga, kataPenyusup, peran, adaPenyusup: adaPenyusup() } : null,
         };
       },
       ringkasan: () => (s.pemenang ? `${s.pemenang === 'warga' ? 'Warga' : 'Penyusup'} menang. ${s.alasan}` : null),

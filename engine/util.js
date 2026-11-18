@@ -3,6 +3,21 @@
 export let FAKTOR = 1;
 export const setFaktorWaktu = (n) => { FAKTOR = n; };
 
+// Batas universal: maksimal ronde untuk semua game (kecuali penyusup yang punya siklus sendiri).
+// Timer (durasi) wajib 10 detik ≤ n ≤ 180 detik (3 menit); dipakai untuk validasi pengaturan.
+export const MAKS_RONDE = 10;
+export const MIN_DURASI_DETIK = 10;
+export const MAKS_DURASI_DETIK = 180; // 3 menit
+
+/** Batasi nilai ke rentang [min, maks]. */
+export const jepit = (v, min, maks) => Math.max(min, Math.min(maks, v));
+
+/** Pastikan durasi (detik) sah: bilangan bulat dalam [10, 180]. */
+export const sahkanDurasi = (v) => jepit(Math.round(Number(v) || 30), MIN_DURASI_DETIK, MAKS_DURASI_DETIK);
+
+/** Pastikan ronde sah: bilangan bulat dalam [1, MAKS_RONDE]. */
+export const sahkanRonde = (v) => jepit(Math.round(Number(v) || 1), 1, MAKS_RONDE);
+
 export const acak = (arr) => {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {

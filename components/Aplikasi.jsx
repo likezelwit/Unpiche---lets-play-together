@@ -7,7 +7,7 @@ import Lobby from '@/components/lobi/Lobby';
 import GameRouter from '@/components/game/GameRouter';
 import HasilAkhir from '@/components/game/HasilAkhir';
 import OfflineApp from '@/components/offline/OfflineApp';
-import { Layar } from '@/components/ui';
+import { Layar, PopUpProvider } from '@/components/ui';
 import { GeserMode } from '@/components/ui/interaksi';
 import { MuatProvider } from '@/components/ui/Muat';
 
@@ -22,8 +22,9 @@ export default function Aplikasi() {
     setMode(online ? 'online' : 'offline');
   }, []);
 
-  // Loading otomatis di setiap tombol hanya untuk mode 1 HP (online: tombol penting saja yang diberi `muat`)
-  return <MuatProvider otomatis={mode === 'offline' && !room}><Isi mode={mode} setMode={setMode} /></MuatProvider>;
+  // Loading otomatis di setiap tombol hanya untuk mode 1 HP (online: tombol penting saja yang diberi `muat`).
+  // PopUpProvider dipasang paling luar supaya semua halaman bisa memakai pop-up custom (pengganti alert/confirm).
+  return <PopUpProvider><MuatProvider otomatis={mode === 'offline' && !room}><Isi mode={mode} setMode={setMode} /></MuatProvider></PopUpProvider>;
 }
 
 function Isi({ mode, setMode }) {

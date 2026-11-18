@@ -1,11 +1,13 @@
 'use client';
 // Dahi Kata versi 1 HP: HP ditaruh di dahi penebak, teman memberi petunjuk. Sensor miring + tombol cadangan.
+// Saat mulai: layout landscape + fullscreen, hanya kata besar + tombol keluar. Tombol Lewati/Benar dihapus default
+// (sensor cukup); tombol kecil muncul HANYA bila sensor macet.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
-import { useSensorMiring } from '@/hooks/useSensorMiring';
-import PanelSensor from '@/components/game/PanelSensor';
 import { BarSisa, OperHP, useTimer, acak, buatAntrean } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
+import { useSensorMiring } from '@/hooks/useSensorMiring';
+import PanelSensor from '@/components/game/PanelSensor';
 
 export default function DahiKataOff({ pemain, opsi, meta, tambah, selesai }) {
   const antrean = useMemo(() => buatAntrean(pemain, opsi.ronde, acak), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -16,9 +18,10 @@ export default function DahiKataOff({ pemain, opsi, meta, tambah, selesai }) {
   const [benar, setBenar] = useState([]);
   const [lewat, setLewat] = useState([]);
   const [kilat, setKilat] = useState(null);
+  const [showFallback, setShowFallback] = useState(false);
   const t = useTimer();
   const penebak = pemain.find((p) => p.id === antrean[gi]);
-  const durasi = opsi.durasi * 1000;
+  const durasi = Math.max(10, Math.min(300, opsi.durasi)) * 1000;
 
   const kataBaru = () => setKata(daftar.current.pop() ?? 'Kata habis!');
   const jawab = (ok) => {
@@ -33,8 +36,23 @@ export default function DahiKataOff({ pemain, opsi, meta, tambah, selesai }) {
   const benarRef = useRef(0); benarRef.current = benar.length;
   useEffect(() => { if (fase === 'jeda' && penebak) tambah(penebak.id, benarRef.current); }, [fase]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Bila sensor macet, tampilkan tombol cadangan setelah 1,5 dtk.
+  useEffect(() => {
+    if (fase === 'main') {
+      const tm = setTimeout(() => setShowFallback(sensor.macet || sensor.status === 'tidakAda' || sensor.status === 'ditolak'), 1500);
+      return () => clearTimeout(tm);
+    }
+    setShowFallback(false);
+  }, [fase, sensor.macet, sensor.status]);
+
+  // Fullscreen saat main untuk pengalaman imersif.
+  useEffect(() => {
+    if (fase === 'main' && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen?.().catch(() => {});
+    if (fase !== 'main' && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  }, [fase]);
+
   function berikut() {
-    if (gi + 1 >= antrean.length) return selesai();
+    if (gi + 1 >= antrean.length) { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); return selesai(); }
     setGi(gi + 1); setBenar([]); setLewat([]); setFase('oper');
   }
 
@@ -72,19 +90,30 @@ export default function DahiKataOff({ pemain, opsi, meta, tambah, selesai }) {
     );
   }
 
+  // fase 'main' → LAYOUT LANDSCAPE FULLSCREEN: kata besar di tengah, bar waktu + tombol keluar.
   return (
-    <Layar warna={kilat ?? meta.warna} className="transition-colors duration-200">
+    <div
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 p-4 text-center"
+      style={{ background: kilat ?? meta.warna, transition: 'background 0.2s' }}
+    >
+      <button
+        onClick={() => { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); setFase('jeda'); }}
+        className="absolute right-4 top-4 z-10 min-h-[44px] rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-3 text-base font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
+      >✕ Keluar</button>
+
       <BarSisa sisa={t.sisa} total={durasi} />
       <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
         <p className="text-lg font-bold">Beri petunjuk ke {penebak.nama}</p>
-        <div key={kata} className="anim-pop break-words text-6xl font-black leading-tight">{kata}</div>
+        <div key={kata} className="anim-pop break-words text-[clamp(3rem,12vw,8rem)] font-black leading-tight">{kata}</div>
         <p className="text-xl font-black">✅ {benar.length} &nbsp; ⏭️ {lewat.length}</p>
-        {sensor.macet && <p className="rounded-xl bg-white px-3 py-1 text-sm font-bold">Sensor tidak aktif — teman bisa tekan tombol di bawah</p>}
+        {sensor.macet && <p className="rounded-xl bg-white px-3 py-1 text-sm font-bold">Sensor tidak aktif — ketuk di bawah untuk jawab</p>}
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <Tombol cepat warna="#FF5C5C" onClick={() => jawab(false)}>⬆ Lewati</Tombol>
-        <Tombol cepat warna="#2EE6A6" terang={false} onClick={() => jawab(true)}>⬇ Benar</Tombol>
-      </div>
-    </Layar>
+      {showFallback && (
+        <div className="grid w-full max-w-md grid-cols-2 gap-3">
+          <Tombol cepat warna="#FF5C5C" onClick={() => jawab(false)}>⬆ Lewati</Tombol>
+          <Tombol cepat warna="#2EE6A6" terang={false} onClick={() => jawab(true)}>⬇ Benar</Tombol>
+        </div>
+      )}
+    </div>
   );
 }
