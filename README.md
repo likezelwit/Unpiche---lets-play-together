@@ -6,30 +6,59 @@ Sekarang **tanpa server sendiri**: hanya Next.js (Vercel) + Firebase Realtime Da
 | # | Game | Min. pemain |
 |---|------|-------------|
 | 1 | Siapa Penyusup? (Warga / Penyusup / Mr. White, 3–20 pemain) | 3 |
-| 2 | Dahi Kata (sensor miring HP) | 2 |
+| 2 | Dahi Kata (sensor miring HP, fullscreen landscape) | 2 |
 | 3 | Tabu | 4 |
-| 4 | Bom Chaos | 2 |
-| 5 | Bom Estafet | 3 |
-| 6 | Cari Barangnya! | 2 |
-| 7 | Cocokkan Warna (foto benda, dinilai % kemiripan warna) | 2 |
-| 8 | Sebut 3 | 2 |
-| 9 | Suara Terbalik (rekam + putar terbalik) | 2 |
+| 4 | Bom Chaos (suara tik-tik) | 2 |
+| 5 | Bom Estafet (suara tik-tik) | 3 |
+| 6 | Cari Barangnya! (gacha target dulu, baru timer) | 2 |
+| 7 | Cocokkan Warna (foto benda, layar ikut warna bidikan) | 2 |
+| 8 | Sebut 3 (jumlah disebut bisa diatur sampai 50) | 2 |
+| 9 | Suara Terbalik (pesan suara ala WhatsApp + peniruan) | 2 |
 | 10 | Tebak Angka | 2 |
 | 11 | Racik Warna (racik warna serupa dengan slider, dinilai %) | 2 |
 | 12 | Jujur atau Berani | 2 |
-| 13 | Memori | 2 |
+| 13 | Memori (1 HP: urutan makin panjang & cepat, tanpa ronde; online: per pemain) | 2 |
 | 14 | Campur (playlist acak) | 2 |
 
 ## Dua mode
-- **1 HP rame-rame (halaman depan):** satu HP dioper bergiliran, tanpa room/Firebase. 11 game (semua kecuali Tebak Angka, Memori, Campur).
+- **1 HP rame-rame (halaman depan):** satu HP dioper bergiliran, tanpa room/Firebase. 12 game (semua kecuali Tebak Angka, Campur).
 - **Online:** geser saklar di atas ke **kiri dan tahan 2 detik**. Geser ke kanan untuk kembali ke 1 HP.
 - Batas pemain sekarang **20**. Bila `database.rules.json` kamu membatasi jumlah pemain, naikkan juga di sana.
 
-## Revisi terbaru
-- Setiap game 1 HP diawali hitung mundur 3-2-1 (juga saat "Main lagi"); tiap tombol aksi punya loading yang durasinya mengikuti kecepatan HP/koneksi (`lib/efek.js` → `infoKecepatan`, minimum 0,5 dtk).
-- Poin kumulatif: layar akhir memakai podium + konfeti, kolom "Ronde" dan "TOTAL" terus bertambah saat Main lagi (1 HP: tersimpan di HP; online: dipegang host). Tombol "Reset poin total" ada di layar hasil 1 HP.
-- Cocokkan Warna: pilih palet (15 tema) → 3-2-1 → gacha warna → foto (warna target turun seiring waktu) → sistem mengecek → baru hasil. Palet ada di `engine/warna.js` (`PALET`).
-- Kartu rahasia Penyusup kini layar penuh (`KartuLayarPenuh`).
+## Revisi v0.4 (semua permintaan berkas "Unpiche-update-v2")
+- **Loading hanya di tempat penting** (buat/gabung room, mulai). Tombol lain cukup **cooldown tetap 0,5 detik** anti ketuk ganda.
+- **Popup buatan sendiri** (components/ui/Popup.jsx) menggantikan `confirm()`/`alert()` browser.
+- **Tombol back di HP kembali ke menu**, bukan keluar aplikasi — mode 1 HP memakai riwayat browser (hooks/useSejarah.js),
+  dalam room online muncul popup "kembali ke lobi / keluar room".
+- **Input nama pemain**: tinggal ketuk & tulis (placeholder "Pemain N"), tidak perlu menghapus teks dulu.
+- **Ronde maksimal 10** di semua game ber-ronde (kecuali Penyusup; Dahi Kata & Tabu maks 5).
+- **Timer bisa diatur**: preset 10 dtk – 3 mnt (Dahi Kata sampai 5 mnt; Penyusup sampai 5 mnt) + pilihan "⚙️ Atur" untuk nilai custom.
+- **Getar di detik-detik terakhir** (5…1 + saat waktu habis) di semua timer, offline & online.
+- **Siapa Penyusup?**: timer per orang saat memberi petunjuk (habis → ganti orang) & timer voting (habis → tidak ada yang diusir);
+  siklus petunjuk→voting berulang sampai Penyusup/Mr. White tereliminasi; sistem membagi peran otomatis (boleh diubah manual);
+  tombol "Sudah hafal…" baru muncul SETELAH kartu ditarik & menempel pada kartu (ikut naik saat kartu ditarik);
+  kata tidak berulang (kata terpakai disimpan di HP); bila main tanpa Penyusup, kata "penyusup" tidak muncul di layar.
+- **Dahi Kata**: ronde maks 5, timer sampai 5 mnt, kategori bertambah (profesi, olahraga), saat "Mulai" → otomatis
+  **fullscreen + landscape** dengan hanya kata besar + tombol keluar (tombol Benar/Lewati dihapus, sensor saja —
+  tombol cadangan hanya muncul bila sensor mati). Sensor diperbaiki: gerakan **divalidasi dulu** (harus ditahan ±0,2 dtk,
+  arah benar di portrait maupun landscape), tidak sensitif berlebihan.
+- **Bom Chaos**: sound effect "tik… tik… tik" (makin cepat) + tahan layar cukup **0,5 detik**. **Bom Estafet** juga berbunyi tik-tik.
+- **Cari Barangnya!**: target di-**gacha dulu**, baru timer berjalan (offline & online).
+- **Cocokkan Warna**: kartu palet menampilkan warna paletnya; jendela foto jadi **kotak** dengan kotak bidik lebih besar;
+  saat kotak putih diarahkan, **latar/border seluruh layar ikut warna bidikan** secara live.
+- **Sebut 3**: jumlah yang harus disebut bisa diatur **sampai 50** (stepper), ronde & timer juga bisa diubah.
+- **Suara Terbalik**: alur baru — rekam → animasi "Lagi dibalik…" → **pesan suara ala WhatsApp** (ketuk = putar, boleh berulang)
+  → daftar pemain → klik pemain → **Tiru** → rekam → animasi balik → VN peniruan → tombol **"✅ Bener gak?" / "❌ Salah"**.
+- **Memori masuk mode 1 HP** — tanpa ronde, urutan makin panjang & makin cepat, salah sekali langsung berakhir.
+- **Online**: mode pembuatan room punya **pilihan jumlah peserta (2–20)** dan **toggle "gabung harus izin host"**
+  (pemain baru menunggu persetujuan host; host bisa Izinkan/Tolak). Semua game online ikut opsi/aturan yang sama dengan versi 1 HP.
+- Kata/konten diperbanyak (kata dahi ~40+ per kategori, pasangan kata ~90, kartu tabu ~50, dsb.) dan anti-kata-berulang.
+
+## Revisi lama
+- Setiap game 1 HP diawali hitung mundur 3-2-1 (juga saat "Main lagi"); tiap tombol aksi punya cooldown 0,5 detik.
+- Poin kumulatif: layar akhir memakai podium + konfeti, kolom "Ronde" dan "TOTAL" terus bertambah saat Main lagi.
+- Cocokkan Warna: pilih palet (15 tema) → 3-2-1 → gacha warna → foto → sistem mengecek → baru hasil. Palet ada di `engine/warna.js` (`PALET`).
+- Kartu rahasia Penyusup layar penuh (`KartuLayarPenuh`).
 
 ## Setup Firebase (sekali saja)
 1. **Authentication → Sign-in method → Anonymous → Enable.**

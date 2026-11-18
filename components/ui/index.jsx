@@ -1,6 +1,7 @@
 'use client';
 // components/ui/index.jsx — Komponen dasar bergaya neo-brutalis: border tebal, bayangan keras, tombol besar.
 import { useSisaMs } from '@/hooks/useSisaMs';
+import { useCooldown } from '@/hooks/useCooldown';
 import { useMuat } from './Muat';
 
 export const INK = '#1A1033';
@@ -15,16 +16,20 @@ export function Layar({ warna = '#FFF8E7', children, className = '' }) {
   );
 }
 
-/* Tombol utama. Bila `muat` aktif, setiap ketukan menampilkan loading (durasi menyesuaikan kecepatan HP/koneksi) sebelum
-   tindakan dijalankan. Mode 1 HP: aktif otomatis. Tambahkan `cepat` untuk tombol yang butuh respons instan (mis. Benar/Lewati). */
+/* Tombol utama. SETIAP tombol punya cooldown 0,5 detik anti ketuk ganda.
+   Tambahkan `muat` hanya untuk tindakan penting (mis. buat room) → tampil loading layar penuh 0,5 dtk.
+   `cepat` tetap ada untuk aksi yang harus instan (skor juri), tapi cooldown tetap jalan. */
 export function Tombol({ warna = '#5B2EFF', terang = true, kecil = false, cepat = false, muat, className = '', style, onClick, children, ...props }) {
-  const { jalankan, otomatis } = useMuat();
-  const pakai = !cepat && (muat ?? otomatis) && typeof onClick === 'function';
-  const klik = pakai ? (e) => jalankan(() => onClick(e)) : onClick;
+  const { jalankan } = useMuat();
+  const { dingin, bungkus } = useCooldown();
+  const pakaiMuat = muat === true && typeof onClick === 'function'; // loading layar penuh hanya bila diminta eksplisit
+  const klik = typeof onClick !== 'function' ? undefined
+    : pakaiMuat ? (e) => bungkus(() => jalankan(() => onClick(e))) : bungkus(onClick);
   return (
     <button
       {...props}
       onClick={klik}
+      disabled={props.disabled || dingin}
       style={{ background: warna, color: terang ? '#fff' : INK, ...style }}
       className={`rounded-2xl border-4 border-[#1A1033] font-black shadow-[5px_5px_0_#1A1033] transition active:translate-x-[3px] active:translate-y-[3px] active:shadow-[2px_2px_0_#1A1033] disabled:opacity-40 disabled:shadow-none ${kecil ? 'min-h-[52px] px-5 py-3 text-lg' : 'min-h-[64px] px-6 py-4 text-2xl'} ${className}`}
     >
@@ -70,9 +75,10 @@ export function Judul({ children, kecil }) {
   return <h1 className={`${kecil ? 'text-2xl' : 'text-4xl'} font-black leading-tight`}>{children}</h1>;
 }
 
-export function Chip({ aktif, children, ...props }) {
+export function Chip({ aktif, children, onClick, ...props }) {
+  const { dingin, bungkus } = useCooldown();
   return (
-    <button {...props} aria-pressed={aktif}
+    <button {...props} onClick={onClick ? bungkus(onClick) : undefined} disabled={props.disabled || dingin} aria-pressed={aktif}
       className={`min-h-[44px] rounded-full border-4 border-[#1A1033] px-4 py-2 text-base font-black transition ${aktif ? 'bg-[#1A1033] text-white' : 'bg-white'} disabled:opacity-60`}>
       {children}
     </button>

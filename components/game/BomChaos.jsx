@@ -1,13 +1,23 @@
 'use client';
+import { useEffect } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Pesan, Kartu } from '@/components/ui';
 import { TahanLayar } from '@/components/ui/interaksi';
+import { nadaTik } from '@/lib/efek';
 
 const NAMA_KATEGORI = { klasik: 'Klasik', kacau: 'Kacau', santai: 'Santai' };
 
 export default function BomChaos({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
   const sayaPegang = s.pemegangId === idPemain;
+
+  // Sound effect bom: tik… tik… tik (makin sering dioper makin cepat & tinggi)
+  useEffect(() => {
+    if (s.fase !== 'main') return;
+    const oper = s.jumlahOper || 0;
+    const id = setInterval(() => nadaTik(oper > 6), Math.max(250, 900 - oper * 30));
+    return () => clearInterval(id);
+  }, [s.fase, s.jumlahOper]);
 
   if (s.fase === 'selesai') return <Layar warna={meta.warna}><Pesan emoji="🎉" judul="Semua ronde selesai!" /></Layar>;
 
@@ -24,7 +34,7 @@ export default function BomChaos({ s, meta }) {
     );
   }
 
-  // Pemegang: seluruh layar jadi area "tahan 1 detik" untuk oper bom + ganti tantangan
+  // Pemegang: seluruh layar jadi area "tahan 0,5 detik" untuk oper bom + ganti tantangan
   const isi = (
     <Layar warna={sayaPegang ? '#FFE14D' : meta.warna}>
       <p className="font-bold">Ronde {s.rondeKe} dari {s.total} · gaya {NAMA_KATEGORI[s.kategori] ?? s.kategori}</p>
@@ -34,11 +44,11 @@ export default function BomChaos({ s, meta }) {
         <Kartu key={s.tantangan} className="anim-pop w-full"><p className="text-3xl font-black leading-tight">{s.tantangan}</p></Kartu>
       </div>
       <p className="pb-16 text-center text-lg font-bold">
-        {sayaPegang ? `Sudah selesai? Tahan layar 1 detik → oper ke ${s.berikutNama}` : 'Tonton dan jadi juri 😈'}
+        {sayaPegang ? `Sudah selesai? Tahan layar 0,5 detik → oper ke ${s.berikutNama}` : 'Tonton dan jadi juri 😈'}
       </p>
     </Layar>
   );
   return sayaPegang
-    ? <TahanLayar ms={1000} label={`Tahan 1 detik: oper ke ${s.berikutNama}`} onSelesai={() => aksi('oper')} className="min-h-[calc(100dvh-var(--bar,0px))]">{isi}</TahanLayar>
+    ? <TahanLayar ms={500} label={`Tahan 0,5 detik: oper ke ${s.berikutNama}`} onSelesai={() => aksi('oper')} className="min-h-[calc(100dvh-var(--bar,0px))]">{isi}</TahanLayar>
     : isi;
 }

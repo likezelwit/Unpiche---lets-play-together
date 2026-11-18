@@ -1,11 +1,11 @@
-// games/sebutTiga.js — Sebut 3: sebutkan 3 hal dari kategori sebelum waktu habis. Teman-teman jadi juri.
+// games/sebutTiga.js — Sebut N: sebutkan beberapa hal (jumlah bisa diatur sampai 50) dari kategori sebelum waktu habis.
 import { acak, sisa, hitungJuri, buatPengatur } from '../util.js';
 
 export default {
   id: 'sebut_3', nama: 'Sebut 3', emoji: '🗣️', warna: '#AED581',
-  deskripsi: 'Sebutkan 3 hal dari kategori sebelum waktu habis. Teman-teman memvoting sah atau tidak!',
+  deskripsi: 'Sebutkan hal-hal dari kategori sebelum waktu habis (jumlahnya bisa diatur sampai 50!). Teman-teman memvoting sah atau tidak!',
   minPemain: 2, maksPemain: 20,
-  opsi: { ronde: [1, 2, 3], durasi: [10, 15, 20] }, bawaan: { ronde: 2, durasi: 15 },
+  opsi: { ronde: [1, 2, 3, 5, 8, 10], durasi: [10, 15, 20, 30, 45, 60, 90, 120, 180], jumlah: { min: 1, maks: 50 } }, bawaan: { ronde: 2, durasi: 15, jumlah: 3 },
 
   buat(ctx) {
     let daftar = [], urutan = [], gi = -1, total = 0;
@@ -19,7 +19,7 @@ export default {
         batal(); s.fase = 'selesai'; ctx.sinkron();
         return ctx.timer(2500, () => ctx.selesai());
       }
-      s.pemainId = urutan[gi % urutan.length]; s.kategori = daftar.pop() ?? 'Sebut 3 benda di sekitarmu';
+      s.pemainId = urutan[gi % urutan.length]; s.kategori = daftar.pop() ?? `Sebut ${ctx.pengaturan.jumlah || 3} benda di sekitarmu`;
       s.suara = {}; s.lolos = null;
       atur('bersiap', 10000, mulaiMain);
     }
@@ -50,6 +50,7 @@ export default {
       lihat(id) {
         return {
           fase: s.fase, pemainId: s.pemainId, pemainNama: ctx.nama(s.pemainId), kategori: s.kategori,
+          jumlah: Math.max(1, Number(ctx.pengaturan.jumlah) || 3),
           sisaMs: sisa(s.berakhir), durasi: ctx.pengaturan.durasi, suaraSaya: s.suara[id] ?? null,
           sudahMenilai: Object.keys(s.suara).length, jumlahJuri: juri().length, lolos: s.lolos,
           giliran: gi + 1, total,

@@ -6,7 +6,7 @@ import { kemiripan, hexSah, warnaAcak, SKALA_RACIK } from '../warna.js';
 export default {
   id: 'racik_warna', nama: 'Racik Warna', emoji: '🎨', warna: '#F06292',
   deskripsi: 'Sistem menampilkan warna acak. Racik warna yang semirip mungkin lewat slider — kemiripannya dihitung dalam persen!',
-  minPemain: 2, maksPemain: 20, opsi: { ronde: [3, 5, 8], durasi: [20, 30, 45] }, bawaan: { ronde: 5, durasi: 30 },
+  minPemain: 2, maksPemain: 20, opsi: { ronde: [3, 5, 8, 10], durasi: [10, 20, 30, 45, 60, 90, 120, 180] }, bawaan: { ronde: 5, durasi: 30 },
 
   buat(ctx) {
     let rondeKe = 0;

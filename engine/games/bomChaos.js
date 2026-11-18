@@ -3,7 +3,7 @@ import { acak, antara, sisa } from '../util.js';
 
 export default {
   id: 'bom_chaos', nama: 'Bom Chaos', emoji: '💣', warna: '#FF5CA8',
-  deskripsi: 'Pilih gaya: klasik, kacau, atau santai. Lakukan tantangannya, tahan layar 1 detik untuk oper sebelum bom (timer acak 10–40 detik) meledak!',
+  deskripsi: 'Pilih gaya: klasik, kacau, atau santai. Lakukan tantangannya, tahan layar 0,5 detik untuk oper sebelum bom (timer acak 10–40 detik, dengan suara tik-tik) meledak!',
   minPemain: 2, maksPemain: 20,
   opsi: { kategori: ['klasik', 'kacau', 'santai'], ronde: [3, 5, 8, 10] }, bawaan: { kategori: 'klasik', ronde: 5 },
 

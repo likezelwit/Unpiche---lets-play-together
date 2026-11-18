@@ -4,7 +4,7 @@ import { acak, pilih, sisa, buatPengatur } from '../util.js';
 export default {
   id: 'jujur_berani', nama: 'Jujur atau Berani', emoji: '🔥', warna: '#FFB74D',
   deskripsi: 'Pilih Jujur atau Berani! Selesaikan untuk dapat poin, lewati kehilangan poin.',
-  minPemain: 2, maksPemain: 20, opsi: { ronde: [1, 2, 3] }, bawaan: { ronde: 2 },
+  minPemain: 2, maksPemain: 20, opsi: { ronde: [1, 2, 3, 5, 8, 10] }, bawaan: { ronde: 2 },
 
   buat(ctx) {
     let jujur = [], berani = [], urutan = [], gi = -1, total = 0;

@@ -2,20 +2,27 @@
 // components/offline/kit.jsx — Bahan bersama game mode 1 HP rame-rame.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Layar, Tombol, Kartu } from '@/components/ui';
+import { getar } from '@/lib/efek';
 
 export { acak } from '@/engine/util.js';
 
-/** Timer hitung mundur lokal. mulai(ms, saatHabis) · jeda() → sisa ms · henti() */
+/** Timer hitung mundur lokal. mulai(ms, saatHabis) · jeda() → sisa ms · henti().
+ *  Getar otomatis di detik-detik terakhir (5…1) untuk timer ≥ 10 detik. */
 export function useTimer() {
   const [sisa, setSisa] = useState(0);
-  const akhir = useRef(0), id = useRef(null), cb = useRef(null);
+  const akhir = useRef(0), id = useRef(null), cb = useRef(null), detikTerakhir = useRef(null);
   const henti = useCallback(() => { clearInterval(id.current); id.current = null; }, []);
   const mulai = useCallback((ms, saatHabis) => {
-    henti(); akhir.current = Date.now() + ms; cb.current = saatHabis; setSisa(ms);
+    henti(); akhir.current = Date.now() + ms; cb.current = saatHabis; detikTerakhir.current = Math.ceil(ms / 1000); setSisa(ms);
     id.current = setInterval(() => {
       const s = Math.max(0, akhir.current - Date.now());
+      const d = Math.ceil(s / 1000);
+      if (d !== detikTerakhir.current) {
+        detikTerakhir.current = d;
+        if (ms >= 10000 && d > 0 && d <= 5) getar(d === 1 ? 120 : 45);
+      }
       setSisa(s);
-      if (s <= 0) { henti(); cb.current?.(); }
+      if (s <= 0) { henti(); getar([150, 60, 150]); cb.current?.(); }
     }, 100);
   }, [henti]);
   const jeda = useCallback(() => { henti(); return Math.max(0, akhir.current - Date.now()); }, [henti]);

@@ -4,7 +4,7 @@ import { acak, antara, sisa, buatPengatur } from '../util.js';
 export default {
   id: 'tebak_angka', nama: 'Tebak Angka', emoji: '🔢', warna: '#4FC3F7',
   deskripsi: 'Ada angka rahasia 1–100. Tebak bergiliran, dapat petunjuk lebih tinggi atau lebih rendah. Yang tepat menebak dapat 3 poin!',
-  minPemain: 2, maksPemain: 20, opsi: { ronde: [1, 3, 5] }, bawaan: { ronde: 3 },
+  minPemain: 2, maksPemain: 20, opsi: { ronde: [1, 3, 5, 8, 10] }, bawaan: { ronde: 3 },
 
   buat(ctx) {
     let rondeKe = 0, urutan = [], gi = 0, rahasia = 0;

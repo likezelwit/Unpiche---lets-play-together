@@ -1,11 +1,20 @@
 'use client';
+import { useEffect } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, Pesan, Kartu } from '@/components/ui';
+import { nadaTik } from '@/lib/efek';
 
 export default function BomEstafet({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
   const sayaPegang = s.pemegangId === idPemain;
   const sayaHidup = s.hidup.some((h) => h.id === idPemain);
+
+  // Sound effect bom: tik… tik… tik (sama seperti Bom Chaos)
+  useEffect(() => {
+    if (s.fase !== 'main') return;
+    const id = setInterval(() => nadaTik(false), 850);
+    return () => clearInterval(id);
+  }, [s.fase]);
 
   if (s.fase === 'selesai') {
     const menang = s.pemenangIds.includes(idPemain);

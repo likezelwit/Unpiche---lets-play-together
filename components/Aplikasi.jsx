@@ -1,6 +1,9 @@
 'use client';
 // Router tingkat atas. Halaman depan = mode 1 HP rame-rame (daftar game). Geser saklar ke kiri & tahan 2 detik → online.
 //   Online: LOBI → HITUNG_MUNDUR → BERMAIN → HASIL → LOBI
+// Revisi: loading layar penuh tidak lagi otomatis di semua tombol (hanya yang penting meminta `muat`),
+// semua tombol cukup cooldown 0,5 detik; popup memakai komponen sendiri; tombol back HP dalam room online
+// menanyakan tujuan dulu (kembali ke lobi / keluar room), bukan langsung keluar aplikasi.
 import { useEffect, useState } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import Lobby from '@/components/lobi/Lobby';
@@ -10,8 +13,17 @@ import OfflineApp from '@/components/offline/OfflineApp';
 import { Layar } from '@/components/ui';
 import { GeserMode } from '@/components/ui/interaksi';
 import { MuatProvider } from '@/components/ui/Muat';
+import { PopupProvider, usePopup } from '@/components/ui/Popup';
 
 export default function Aplikasi() {
+  return (
+    <PopupProvider>
+      <Dalam />
+    </PopupProvider>
+  );
+}
+
+function Dalam() {
   const { room } = usePermainan();
   const [mode, setMode] = useState(null); // null = sedang menentukan; 'offline' | 'online'
 
@@ -22,12 +34,30 @@ export default function Aplikasi() {
     setMode(online ? 'online' : 'offline');
   }, []);
 
-  // Loading otomatis di setiap tombol hanya untuk mode 1 HP (online: tombol penting saja yang diberi `muat`)
-  return <MuatProvider otomatis={mode === 'offline' && !room}><Isi mode={mode} setMode={setMode} /></MuatProvider>;
+  return <MuatProvider otomatis={false}><Isi mode={mode} setMode={setMode} /></MuatProvider>;
 }
 
 function Isi({ mode, setMode }) {
-  const { room, hitungMundur, idPemain, galat } = usePermainan();
+  const { room, hitungMundur, idPemain, galat, keluar, kembaliLobi } = usePermainan();
+  const popup = usePopup();
+  const sedangDalamRoom = Boolean(room);
+
+  // Tombol back HP saat berada dalam room online: tampilkan popup pilihan, jangan keluar aplikasi.
+  useEffect(() => {
+    if (mode !== 'online' || !sedangDalamRoom) return;
+    const saatPop = async () => {
+      const dalamMain = room.status === 'BERMAIN' || room.status === 'HITUNG_MUNDUR';
+      const host = room.idHost === idPemain;
+      const oke = await popup.tanya(
+        host ? 'Kembali ke lobi? Permainan yang sedang berjalan akan dibatalkan.' : 'Keluar dari room ini?',
+        { ya: host ? 'Kembali ke lobi' : 'Ya, keluar', judul: 'Tombol back', tidak: 'Tetap di sini' },
+      );
+      if (!oke) { try { history.pushState({ unpiche: 1 }, ''); } catch {} return; }
+      if (host) kembaliLobi(); else keluar();
+    };
+    window.addEventListener('popstate', saatPop);
+    return () => window.removeEventListener('popstate', saatPop);
+  }, [mode, sedangDalamRoom, room, idPemain]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (mode === null) return <Layar><div className="m-auto text-center text-xl font-black">Memuat…</div></Layar>;
 
@@ -62,6 +92,3 @@ function Isi({ mode, setMode }) {
   }
   return <Lobby mode={mode} onUbahMode={setMode} />;
 }
-
-
-

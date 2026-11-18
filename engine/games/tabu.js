@@ -5,7 +5,7 @@ export default {
   id: 'tabu', nama: 'Tabu', emoji: '🚫', warna: '#FF8A5B',
   deskripsi: 'Jelaskan kata tanpa menyebut kata terlarang! Tim lawan siap menekan tombol TABU. Butuh 2 tim.',
   minPemain: 4, maksPemain: 20,
-  opsi: { ronde: [1, 2, 3], durasi: [45, 60, 90] }, bawaan: { ronde: 1, durasi: 60 },
+  opsi: { ronde: [1, 2, 3, 5], durasi: [10, 20, 30, 45, 60, 90, 120, 180] }, bawaan: { ronde: 1, durasi: 60 },
 
   buat(ctx) {
     let kartu = [], antrean = [], gi = -1;

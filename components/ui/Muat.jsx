@@ -1,33 +1,31 @@
 'use client';
-// components/ui/Muat.jsx — Loading untuk setiap tindakan. Durasinya mengikuti kecepatan HP & koneksi pengguna:
-// cepat → ±0,5 detik; lambat → lebih lama. Sambil loading layar terkunci (sekaligus jadi "cooldown" anti ketuk ganda).
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { infoKecepatan, nada } from '@/lib/efek';
+// components/ui/Muat.jsx — Loading layar penuh HANYA untuk tindakan penting (buat/gabung room, mulai main).
+// Tombol biasa tidak memakai loading layar penuh lagi — cukup cooldown 0,5 detik (lihat hooks/useCooldown.js).
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { DURASI_COOLDOWN, nada } from '@/lib/efek';
 
-const PESAN = ['Menyiapkan…', 'Mengocok kartu…', 'Memanaskan mesin…', 'Merapikan meja…', 'Sebentar ya…', 'Menyalakan lampu…'];
-const EMOJI = ['🎲', '🎯', '🃏', '🎪', '🎨', '🕹️'];
+const PESAN = ['Menyiapkan…', 'Mengocok kartu…', 'Menghubungkan…', 'Sebentar ya…'];
+const EMOJI = ['🎲', '🎯', '🃏', '🕹️'];
 
 const Konteks = createContext({ jalankan: (fn) => fn?.(), otomatis: false });
 export const useMuat = () => useContext(Konteks);
 
 export function MuatProvider({ otomatis = false, children }) {
-  const [tampil, setTampil] = useState(null); // { pesan, emoji, lambat }
+  const [tampil, setTampil] = useState(null);
   const sibuk = useRef(false);
   const dorong = useRef(0);
 
   const jalankan = useCallback(async (fn, { pesan } = {}) => {
     if (sibuk.current) return;
     sibuk.current = true;
-    const { durasi, lambat } = infoKecepatan();
     const i = (dorong.current++) % PESAN.length;
-    setTampil({ pesan: pesan || PESAN[i], emoji: EMOJI[i], lambat });
+    setTampil({ pesan: pesan || PESAN[i], emoji: EMOJI[i] });
     nada(520, 70, 'square', 0.08);
     const mulai = performance.now();
-    await new Promise((r) => setTimeout(r, durasi));
+    await new Promise((r) => setTimeout(r, DURASI_COOLDOWN));
     let hasil;
     try { hasil = await fn?.(); } catch (e) { console.error(e); }
-    // Bila tindakan async (mis. menyambung ke server) lebih lama dari durasi, overlay ikut bertahan sampai selesai (await di atas)
-    const sisa = 200 - (performance.now() - mulai - durasi); // jeda kecil agar transisi layar terlihat
+    const sisa = 150 - (performance.now() - mulai - DURASI_COOLDOWN); // jeda kecil agar transisi layar terlihat
     if (sisa > 0) await new Promise((r) => setTimeout(r, sisa));
     sibuk.current = false;
     setTampil(null);
@@ -46,7 +44,6 @@ export function MuatProvider({ otomatis = false, children }) {
               <span className="text-3xl">{tampil.emoji}</span>
             </div>
             <p className="text-xl font-black">{tampil.pesan}</p>
-            {tampil.lambat && <p className="text-sm font-bold">Koneksi / HP-mu agak lambat, tunggu sebentar ya…</p>}
           </div>
         </div>
       )}

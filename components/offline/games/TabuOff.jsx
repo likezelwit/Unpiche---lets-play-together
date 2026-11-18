@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
 import { BarSisa, OperHP, useTimer, acak, buatAntrean } from '../kit';
-import { ambilKonten } from '@/engine/konten.js';
+import { ambilKonten, kataTerpakai, tandaiKata } from '@/engine/konten.js';
 
 export default function TabuOff({ pemain, opsi, meta, tambah, selesai }) {
   const antrean = useMemo(() => buatAntrean(pemain, opsi.ronde, acak), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const kartu = useRef(ambilKonten('tabu', 100));
+  // Hindari kartu yang pernah keluar di malam yang sama (tersimpan di HP)
+  const kartu = useRef(ambilKonten('tabu', 100, { hindari: kataTerpakai() }));
   const [gi, setGi] = useState(0);
   const [fase, setFase] = useState('oper'); // oper | siap | main | jeda
   const [k, setK] = useState(null);
@@ -17,7 +18,11 @@ export default function TabuOff({ pemain, opsi, meta, tambah, selesai }) {
   const durasi = opsi.durasi * 1000;
   const hRef = useRef(h); hRef.current = h;
 
-  const berikutnya = () => setK(kartu.current.pop() ?? { kata: 'Kartu habis', terlarang: [] });
+  const berikutnya = () => {
+    const kartuBaru = kartu.current.pop() ?? { kata: 'Kartu habis', terlarang: [] };
+    tandaiKata([kartuBaru.kata]);
+    setK(kartuBaru);
+  };
   const catat = (jenis) => {
     setH((x) => ({ ...x, [jenis]: x[jenis] + 1 }));
     if (jenis === 'benar') tambah(giver.id, 1); else if (jenis === 'tabu') tambah(giver.id, -1);

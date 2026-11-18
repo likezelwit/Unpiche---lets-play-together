@@ -1,6 +1,7 @@
 'use client';
 // Cocokkan Warna (online): 3-2-1 → gacha warna → foto (warna target turun seiring waktu) → sistem mengecek → hasil.
-import { useEffect } from 'react';
+// Revisi: layar mengikuti warna bidikan secara live (kotak putih diarahkan ke benda → latar ikut warnanya).
+import { useEffect, useState } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Pesan, Detik } from '@/components/ui';
 import PengambilFoto from '@/components/warna/PengambilFoto';
@@ -12,6 +13,7 @@ import { nada, getar } from '@/lib/efek';
 
 export default function CocokkanWarna({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
+  const [live, setLive] = useState(null);
   const detik = Math.ceil(s.sisaMs / 1000);
   useEffect(() => { if (s.fase === 'hitung' && detik > 0) { nada(440 + (3 - detik) * 110, 150, 'square', 0.15); getar(25); } }, [detik, s.fase, s.rondeKe]);
 
@@ -42,10 +44,10 @@ export default function CocokkanWarna({ s, meta }) {
     );
   }
   return (
-    <Layar warna={meta.warna}>
+    <Layar warna={live ?? meta.warna}>
       {tangki}
       <p className="font-bold">Ronde {s.rondeKe} dari {s.total} · {s.sudahKirim}/{s.jumlah} sudah kirim</p>
-      <PengambilFoto key={s.rondeKe} onKirim={(h) => aksi('foto', { hex: h.hex })} />
+      <PengambilFoto key={s.rondeKe} onKirim={(h) => { setLive(null); aksi('foto', { hex: h.hex }); }} onWarnaLive={setLive} />
     </Layar>
   );
 }
