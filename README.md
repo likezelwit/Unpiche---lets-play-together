@@ -64,8 +64,23 @@ Sekarang **tanpa server sendiri**: hanya Next.js (Vercel) + Firebase Realtime Da
 1. **Authentication → Sign-in method → Anonymous → Enable.**
 2. **Realtime Database → Create database.** Salin **URL database**-nya (tertulis di atas tabel data), contoh
    `https://unpivhe-default-rtdb.asia-southeast1.firebasedatabase.app`.
-3. Tab **Rules** → tempel isi `database.rules.json` → **Publish**.
+3. Tab **Rules** → tempel isi `database.rules.json` (file sudah disertakan) → **Publish**.
 4. (Bila perlu) **Authentication → Settings → Authorized domains** → tambahkan domain Vercel kamu.
+
+## Kalau buat room online gagal ("Akses ditolak Firebase…")
+Versi 0.4 menulis **field baru** ke `rooms/KODE/meta`: `maksPeserta`, `izinHost`, dan `izin/{uid}`
+(persetujuan pemain baru). Kalau Rules yang terpasang masih versi lama dan menolak field asing, buat room ditolak server.
+Dua cara mengatasinya:
+1. **Cara benar:** tempel ulang `database.rules.json` yang disertakan ke Tab Rules → Publish.
+2. **Tanpa ganti rules:** sudah ada fallback otomatis di klien — bila ditolak, aplikasi mencoba lagi tanpa field baru;
+   room tetap jadi (batas peserta kembali ke 20, izin host nonaktif) dan muncul pemberitahuan "mode kompatibel".
+   Fitur penuh kembali setelah Rules diperbarui.
+
+Peta file alur pembuatan room (kalau mau memperbaiki sendiri perubahan kecil):
+- `components/lobi/Lobby.jsx` → `Beranda` (form buat/gabung, `aksiBuat`/`aksiGabung`) & `RuangTunggu` (izin host, pembagian peran otomatis).
+- `context/PermainanContext.jsx` → `buatRoom`, `gabung`, `susun` (izin bergabung), `izinMasuk`.
+- `lib/firebase.js` → URL/permit Firebase. `engine/host.js` → mesin host (pilihMode/ubahPengaturan/mulai).
+- `database.rules.json` → izin akses Realtime Database.
 
 ## Menjalankan lokal
 ```bash

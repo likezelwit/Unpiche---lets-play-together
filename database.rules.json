@@ -1,0 +1,55 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "rooms": {
+      "$kode": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+
+        "meta": {
+          ".read": "auth != null",
+          ".write": "auth != null",
+          ".validate": "newData.hasChildren(['idHost', 'mode', 'status', 'pengaturan'])",
+          "idHost": { ".validate": "newData.isString()" },
+          "mode": { ".validate": "newData.isString()" },
+          "status": { ".validate": "newData.isString()" },
+          "pengaturan": { ".validate": "newData.hasChildren()" },
+          "hasil": { ".validate": "newData.isString() || newData.isNull()" },
+          "hitung": { ".validate": "newData.isNumber() || newData.isNull()" },
+          "galat": { ".validate": "newData.hasChildren(['pesan', 't'])" },
+          "maksPeserta": { ".validate": "newData.isNumber()" },
+          "izinHost": { ".validate": "newData.isBoolean()" },
+          "izin": { ".validate": "newData.hasChildren()" },
+          "dibuat": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": true }
+        },
+
+        "pemain": {
+          ".read": "auth != null",
+          "$id": {
+            ".write": "auth != null && (auth.uid === $id || root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid)"
+          }
+        },
+
+        "skor": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid"
+        },
+
+        "state": {
+          "$id": {
+            ".read": "auth != null && auth.uid === $id",
+            ".write": "auth != null && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid"
+          }
+        },
+
+        "aksi": {
+          ".read": "auth != null && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
+          ".write": "auth != null"
+        }
+      }
+    }
+  }
+}

@@ -143,11 +143,13 @@ export function PermainanProvider({ children }) {
         nungguIzin: Boolean(p.nungguIzin),
       })).sort((a, b) => a.urut - b.urut || (a.id < b.id ? -1 : 1));
 
-      // Izin bergabung: host menyetujui lewat meta.izin/{id} → pemain menghapus penandanya sendiri
-      if (meta.izin?.[idPemain] === 'ya' && data.pemain[idPemain]?.nungguIzin) {
-        update(ref(db, `${dasar}/pemain/${idPemain}`), { nungguIzin: null }).catch(lapor);
+      // Izin bergabung: host menyetujui lewat meta/izin/{id}; bila Rules menolak field meta baru,
+      // host menulis cadangan di node pemain itu sendiri (diterima) yang bisa dibaca pemainnya.
+      const putusanIzin = meta.izin?.[idPemain] ?? data.pemain[idPemain]?.diterima;
+      if (putusanIzin === 'ya' && data.pemain[idPemain]?.nungguIzin) {
+        update(ref(db, `${dasar}/pemain/${idPemain}`), { nungguIzin: null, diterima: null }).catch(lapor);
       }
-      if (meta.izin?.[idPemain] === 'tidak') { // host menolak → keluar otomatis dari room
+      if (putusanIzin === 'tidak') { // host menolak → keluar otomatis dari room
         if (!menutup.current) {
           menutup.current = true;
           tulisSesi(null);
@@ -270,24 +272,41 @@ export function PermainanProvider({ children }) {
       const izinHost = Boolean(opsi.izinHost);
       for (let i = 0; i < 8; i++) {
         const k = kodeAcak();
-        const meta = { idHost: idPemain, mode: 'penyusup', status: 'LOBI', pengaturan: pengaturanBawaan('penyusup'), maksPeserta, izinHost, dibuat: Date.now() };
-        const hasil = await runTransaction(ref(db, `rooms/${k}/meta`), (cur) => (cur ? undefined : meta));
+        const dasar = { idHost: idPemain, mode: 'penyusup', status: 'LOBI', pengaturan: pengaturanBawaan('penyusup'), dibuat: Date.now() };
+        // v0.4 menulis field baru (maksPeserta & izinHost) ke meta. Bila Rules Firebase yang terpasang masih lama
+        // dan menolak field asing → coba sekali lagi TANPA keduanya supaya buat room tetap berhasil
+        // (batas peserta kembali ke 20 & izin host mati). Perbarui Rules (lihat database.rules.json) untuk fitur penuh.
+        let hasil = null;
+        try {
+          hasil = await runTransaction(ref(db, `rooms/${k}/meta`), (cur) => (cur ? undefined : { ...dasar, maksPeserta, izinHost }));
+        } catch { hasil = null; } // ditolak rules → fallback di bawah
+        let kompatibel = false;
+        if (!hasil?.committed) {
+          kompatibel = true;
+          try {
+            hasil = await runTransaction(ref(db, `rooms/${k}/meta`), (cur) => (cur ? undefined : dasar));
+          } catch (e) { return { ok: false, pesan: pesanGalat(e) }; }
+        }
         if (!hasil.committed) continue; // kode sudah dipakai, coba lagi
         await set(ref(db, `rooms/${k}/pemain/${idPemain}`), { nama, avatar, siap: false, urut: serverTimestamp() });
         profil.current = { nama, avatar };
         tulisSesi({ kode: k, nama, avatar });
         setKode(k);
-        return { ok: true };
+        return { ok: true, kompatibel };
       }
       return { ok: false, pesan: 'Gagal membuat kode room, coba lagi.' };
     } catch (e) { return { ok: false, pesan: pesanGalat(e) }; }
   }, [idPemain]);
 
-  // Host mengizinkan / menolak pemain baru yang menunggu (ditulis di meta.izin/{id} — host pemilik meta)
+  // Host mengizinkan / menolak pemain baru yang menunggu. Utama: meta/izin/{id} (host pemilik meta).
+  // Cadangan bila Rules menolak field meta baru: tulis ke node pemain itu (diterima) → pemain membacanya sendiri.
   const izinMasuk = useCallback((id, ya) => {
     const { db } = fb.current || {};
-    if (!db || !roomRef.current || roomRef.current.idHost !== idPemain) return;
-    update(ref(db, `rooms/${roomRef.current.kode}/meta`), { [`izin/${id}`]: ya ? 'ya' : 'tidak' }).catch(() => {});
+    const r = roomRef.current;
+    if (!db || !r || r.idHost !== idPemain) return;
+    const nilai = ya ? 'ya' : 'tidak';
+    update(ref(db, `rooms/${r.kode}/meta`), { [`izin/${id}`]: nilai })
+      .catch(() => update(ref(db, `rooms/${r.kode}/pemain/${id}`), { diterima: nilai }).catch(() => {}));
   }, [idPemain]);
 
   // Sambung ulang otomatis setelah refresh

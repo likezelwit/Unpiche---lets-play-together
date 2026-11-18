@@ -49,6 +49,7 @@ function Beranda({ mode, onUbahMode }) {
     const b = await buatRoom(nama.trim(), avatar, { maksPeserta, izinHost });
     setMemuat(false);
     if (!b.ok) setPesan(b.pesan);
+    else if (b.kompatibel) setGalat('Room dibuat dalam mode kompatibel (Rules Firebase belum diperbarui): batas peserta jadi 20 & izin host nonaktif. Perbarui Rules (database.rules.json) untuk fitur penuh.');
   }
   async function aksiGabung() {
     if (!valid()) return;
