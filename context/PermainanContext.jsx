@@ -32,7 +32,7 @@ const tulisSesi = (v) => { try { v ? localStorage.setItem(KUNCI_SESI, JSON.strin
 const kodeAcak = (n = 5) => Array.from({ length: n }, () => ALFABET_KODE[Math.floor(Math.random() * ALFABET_KODE.length)]).join('');
 const pesanGalat = (e) => (e?.code === 'PERMISSION_DENIED' || /permission_denied/i.test(e?.message || ''))
   ? 'Akses ditolak Firebase. Pastikan Rules Realtime Database sudah dipasang (lihat README).'
-  : (e?.message || 'Terjadi kesalahan.');
+  : `${e?.code ? `[${e.code}] ` : ''}${e?.message || 'Terjadi kesalahan.'}`;
 
 // Koreksi hitung mundur bila state baru dibaca belakangan (mis. setelah refresh): kurangi selisih waktu sejak ditulis host
 function koreksiWaktu(nilai, dt) {
@@ -74,13 +74,14 @@ export function PermainanProvider({ children }) {
     fb.current = x;
     const { auth, db } = x;
     const batas = setTimeout(() => setGalat('Belum bisa terhubung ke Firebase. Cek NEXT_PUBLIC_FIREBASE_DATABASE_URL dan koneksi internet.'), 10000);
+    const batasLogin = setTimeout(() => { if (!auth.currentUser) setGalat('Login anonim belum berhasil setelah 8 detik. Cek Authentication → Anonymous & Authorized domains, atau pembatasan API key.'); }, 8000);
     const stopAuth = onAuthStateChanged(auth, (u) => {
-      if (u) setIdPemain(u.uid);
+      if (u) { clearTimeout(batasLogin); setIdPemain(u.uid); }
       else signInAnonymously(auth).catch((e) => setGalat(`Gagal masuk ke Firebase: ${pesanGalat(e)} (pastikan Authentication → Anonymous sudah aktif)`));
-    });
+    }, (e) => setGalat(`Auth error: ${pesanGalat(e)}`));
     const stopKonek = onValue(ref(db, '.info/connected'), (s) => { const ok = s.val() === true; setTerhubung(ok); if (ok) clearTimeout(batas); });
     const stopOffset = onValue(ref(db, '.info/serverTimeOffset'), (s) => { offset.current = s.val() || 0; });
-    return () => { clearTimeout(batas); stopAuth(); stopKonek(); stopOffset(); };
+    return () => { clearTimeout(batas); clearTimeout(batasLogin); stopAuth(); stopKonek(); stopOffset(); };
   }, []);
 
   // ───────────── Berlangganan ke room ─────────────

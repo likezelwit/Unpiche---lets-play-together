@@ -19,7 +19,7 @@ export default function Lobby({ mode, onUbahMode }) {
 }
 
 function Beranda({ mode, onUbahMode }) {
-  const { buatRoom, gabung, terhubung, galat, setGalat } = usePermainan();
+  const { buatRoom, gabung, terhubung, galat, setGalat, idPemain } = usePermainan();
   const [nama, setNama] = useState('');
   const [avatar, setAvatar] = useState('😎');
   const [kode, setKode] = useState('');
@@ -46,8 +46,11 @@ function Beranda({ mode, onUbahMode }) {
   async function aksiBuat() {
     if (!valid()) return;
     setMemuat(true);
-    const b = await buatRoom(nama.trim(), avatar, { maksPeserta, izinHost });
+    setPesan('Membuat room…');
+    let b;
+    try { b = await buatRoom(nama.trim(), avatar, { maksPeserta, izinHost }); } catch (e) { b = { ok: false, pesan: `Error: ${e?.code || ''} ${e?.message || e}` }; }
     setMemuat(false);
+    if (b.ok) setPesan('');
     if (!b.ok) setPesan(b.pesan);
     else if (b.kompatibel) setGalat('Room dibuat dalam mode kompatibel (Rules Firebase belum diperbarui): batas peserta jadi 20 & izin host nonaktif. Perbarui Rules (database.rules.json) untuk fitur penuh.');
   }
@@ -102,6 +105,7 @@ function Beranda({ mode, onUbahMode }) {
         <Tombol muat warna="#FFE14D" terang={false} className="shrink-0 !px-5 !text-xl" onClick={aksiGabung} disabled={memuat || !terhubung}>Gabung</Tombol>
       </div>
       {!terhubung && <p className="font-bold">🔌 Menghubungkan ke Firebase…</p>}
+      <p className="text-xs font-bold opacity-60">🛠 Debug: koneksi={terhubung ? 'OK' : 'belum'} · login={idPemain ? 'OK' : 'BELUM'}</p>
       {(pesan || galat) && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-4 py-3 font-bold">{pesan || galat}</p>}
     </Layar>
   );
