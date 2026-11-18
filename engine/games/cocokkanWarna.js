@@ -10,7 +10,7 @@ export default {
   id: 'cocokkan_warna', nama: 'Cocokkan Warna', emoji: '📸', warna: '#BA68C8', butuhKamera: true,
   deskripsi: 'Sistem mengacak satu warna dari palet pilihanmu. Cari benda berwarna sama, foto, lalu sistem mengecek berapa persen cocoknya!',
   minPemain: 2, maksPemain: 20,
-  opsi: { palet: Object.keys(PALET), ronde: [3, 5, 8, 10], durasi: [10, 20, 30, 45, 60, 90, 120, 180] }, bawaan: { palet: 'klasik', ronde: 5, durasi: 45 },
+  opsi: { palet: Object.keys(PALET), ronde: [3, 5, 8], durasi: [30, 45, 60] }, bawaan: { palet: 'klasik', ronde: 5, durasi: 45 },
 
   buat(ctx) {
     let daftar = [], rondeKe = 0;

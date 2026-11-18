@@ -1,25 +1,17 @@
 'use client';
-// Suara Terbalik (online) — tampilan disamakan dengan versi 1 HP:
-// setelah merekam ada animasi "Lagi dibalik…", lalu rekaman tampil sebagai pesan suara (VN) ala WhatsApp.
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, BarWaktu, Pesan, Kartu } from '@/components/ui';
-import KartuVN from '@/components/ui/KartuVN';
 import { usePerekamTerbalik } from '@/hooks/usePerekamTerbalik';
 
 export default function SuaraTerbalik({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
   const sayaPembicara = s.pembicaraId === idPemain;
   const rekam = usePerekamTerbalik(6);
-  const [balik, setBalik] = useState(false); // animasi pembalikan sebelum rekaman siap disiarkan
 
-  // Setelah selesai merekam: animasi "Lagi dibalik…" ±1 dtk → baru umumkan siap + putar
+  // Kirim sinyal siap + putar otomatis begitu pembalikan audio selesai
   useEffect(() => {
-    if (sayaPembicara && s.fase === 'rekam' && rekam.status === 'siap' && !balik) {
-      setBalik(true);
-      const t = setTimeout(() => { setBalik(false); aksi('rekaman_siap'); rekam.putar(); }, 1100);
-      return () => clearTimeout(t);
-    }
+    if (sayaPembicara && s.fase === 'rekam' && rekam.status === 'siap') { aksi('rekaman_siap'); rekam.putar(); }
   }, [rekam.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (s.fase === 'selesai') return <Layar warna={meta.warna}><Pesan emoji="🎉" judul="Semua giliran selesai!" /></Layar>;
@@ -39,22 +31,15 @@ export default function SuaraTerbalik({ s, meta }) {
       {sayaPembicara ? (<>
         <Kartu className="text-center"><p className="text-sm font-black">Ucapkan kalimat ini</p><p className="text-3xl font-black">{s.frasa}</p></Kartu>
         {s.fase === 'rekam' && (<>
-          {balik ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-              <div className="anim-goyang text-8xl">🔄</div>
-              <p className="text-3xl font-black">Lagi dibalik…</p>
-            </div>
-          ) : (<>
-            {rekam.status === 'galat' && <p className="rounded-xl bg-[#FF5CA8] p-3 font-bold">Mikrofon tidak bisa dipakai (butuh izin & HTTPS). Lewati giliran ini.</p>}
-            {rekam.status === 'merekam'
-              ? <Tombol cepat warna="#FF3B3B" className="!py-8" onClick={rekam.berhenti}>⏹ Selesai merekam</Tombol>
-              : <Tombol cepat warna="#1A1033" className="!py-8" onClick={() => rekam.mulaiRekam('asli')}>🎙️ Rekam (maks. 6 detik)</Tombol>}
-          </>)}
+          {rekam.status === 'galat' && <p className="rounded-xl bg-[#FF5CA8] p-3 font-bold">Mikrofon tidak bisa dipakai (butuh izin & HTTPS). Lewati giliran ini.</p>}
+          {rekam.status === 'merekam'
+            ? <Tombol warna="#FF3B3B" className="!py-8" onClick={rekam.berhenti}>⏹ Selesai merekam</Tombol>
+            : <Tombol warna="#1A1033" className="!py-8" disabled={rekam.status === 'siap'} onClick={rekam.mulaiRekam}>🎙️ Rekam (maks. 6 detik)</Tombol>}
           <Tombol warna="#FFFFFF" terang={false} kecil onClick={() => aksi('lewati')}>Lewati giliran</Tombol>
         </>)}
         {s.fase === 'tebak' && (<>
-          <Pesan emoji="🔊" judul="Pesan suara terbalikmu siap!" isi="Ketuk kartu untuk memutar (boleh berulang), lalu tunggu ada yang menebak." anim={false} />
-          <KartuVN nama={s.pembicaraNama} label="terbalik" durasiMs={rekam.durasi('asli')} onPutar={() => rekam.putar('asli')} sedangPutar={rekam.sedangPutar} />
+          <Pesan emoji="🔊" judul="Putar ke teman-temanmu" isi="Dengarkan bersama, lalu tunggu ada yang menebak." anim={false} />
+          <Tombol warna="#1A1033" onClick={rekam.putar}>🔁 Putar terbalik</Tombol>
         </>)}
         {s.fase === 'jawab' && (<>
           <Pesan emoji="🧑‍⚖️" judul={`${s.penebakNama} menjawab`} isi="Dengarkan jawabannya. Benar atau salah?" anim={false} />

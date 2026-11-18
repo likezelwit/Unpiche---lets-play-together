@@ -32,7 +32,7 @@ const tulisSesi = (v) => { try { v ? localStorage.setItem(KUNCI_SESI, JSON.strin
 const kodeAcak = (n = 5) => Array.from({ length: n }, () => ALFABET_KODE[Math.floor(Math.random() * ALFABET_KODE.length)]).join('');
 const pesanGalat = (e) => (e?.code === 'PERMISSION_DENIED' || /permission_denied/i.test(e?.message || ''))
   ? 'Akses ditolak Firebase. Pastikan Rules Realtime Database sudah dipasang (lihat README).'
-  : `${e?.code ? `[${e.code}] ` : ''}${e?.message || 'Terjadi kesalahan.'}`;
+  : (e?.message || 'Terjadi kesalahan.');
 
 // Koreksi hitung mundur bila state baru dibaca belakangan (mis. setelah refresh): kurangi selisih waktu sejak ditulis host
 function koreksiWaktu(nilai, dt) {
@@ -74,14 +74,13 @@ export function PermainanProvider({ children }) {
     fb.current = x;
     const { auth, db } = x;
     const batas = setTimeout(() => setGalat('Belum bisa terhubung ke Firebase. Cek NEXT_PUBLIC_FIREBASE_DATABASE_URL dan koneksi internet.'), 10000);
-    const batasLogin = setTimeout(() => { if (!auth.currentUser) setGalat('Login anonim belum berhasil setelah 8 detik. Cek Authentication → Anonymous & Authorized domains, atau pembatasan API key.'); }, 8000);
     const stopAuth = onAuthStateChanged(auth, (u) => {
-      if (u) { clearTimeout(batasLogin); setIdPemain(u.uid); }
+      if (u) setIdPemain(u.uid);
       else signInAnonymously(auth).catch((e) => setGalat(`Gagal masuk ke Firebase: ${pesanGalat(e)} (pastikan Authentication → Anonymous sudah aktif)`));
-    }, (e) => setGalat(`Auth error: ${pesanGalat(e)}`));
+    });
     const stopKonek = onValue(ref(db, '.info/connected'), (s) => { const ok = s.val() === true; setTerhubung(ok); if (ok) clearTimeout(batas); });
     const stopOffset = onValue(ref(db, '.info/serverTimeOffset'), (s) => { offset.current = s.val() || 0; });
-    return () => { clearTimeout(batas); clearTimeout(batasLogin); stopAuth(); stopKonek(); stopOffset(); };
+    return () => { clearTimeout(batas); stopAuth(); stopKonek(); stopOffset(); };
   }, []);
 
   // ───────────── Berlangganan ke room ─────────────
@@ -141,24 +140,7 @@ export function PermainanProvider({ children }) {
       const daftar = Object.entries(data.pemain).map(([id, p]) => ({
         id, nama: p.nama || '—', avatar: p.avatar || '😎', siap: Boolean(p.siap), urut: p.urut || 0,
         terhubung: Boolean(p.sesi) && Object.keys(p.sesi).length > 0, skor: data.skor[id] ?? 0,
-        nungguIzin: Boolean(p.nungguIzin),
       })).sort((a, b) => a.urut - b.urut || (a.id < b.id ? -1 : 1));
-
-      // Izin bergabung: host menyetujui lewat meta/izin/{id}; bila Rules menolak field meta baru,
-      // host menulis cadangan di node pemain itu sendiri (diterima) yang bisa dibaca pemainnya.
-      const putusanIzin = meta.izin?.[idPemain] ?? data.pemain[idPemain]?.diterima;
-      if (putusanIzin === 'ya' && data.pemain[idPemain]?.nungguIzin) {
-        update(ref(db, `${dasar}/pemain/${idPemain}`), { nungguIzin: null, diterima: null }).catch(lapor);
-      }
-      if (putusanIzin === 'tidak') { // host menolak → keluar otomatis dari room
-        if (!menutup.current) {
-          menutup.current = true;
-          tulisSesi(null);
-          remove(ref(db, `${dasar}/pemain/${idPemain}`)).catch(() => {});
-          setKode(null); setRoom(null); setGameState(null); setGalat('Host tidak mengizinkanmu masuk ke room ini.');
-        }
-        return;
-      }
 
       // Saya host? → jalankan mesin. Bukan lagi host? → matikan.
       if (meta.idHost === idPemain && !mesin.current) buatMesin(meta, daftar);
@@ -189,9 +171,6 @@ export function PermainanProvider({ children }) {
       try { hasil = meta.hasil ? JSON.parse(meta.hasil) : null; } catch {}
       setRoom({
         kode, idHost: meta.idHost, mode: meta.mode, status: meta.status, pengaturan: meta.pengaturan || {}, hasil,
-        maksPeserta: Math.max(2, Math.min(MAKS_PEMAIN, Number(meta.maksPeserta) || MAKS_PEMAIN)),
-        izinHost: Boolean(meta.izinHost),
-        izin: meta.izin || null,
         hitung: meta.status === 'HITUNG_MUNDUR' ? (meta.hitung ?? null) : null,
         pemain: daftar.map(({ urut, ...p }) => p),
       });
@@ -243,71 +222,41 @@ export function PermainanProvider({ children }) {
     try {
       const [metaS, pemainS] = await Promise.all([get(ref(db, `rooms/${k}/meta`)), get(ref(db, `rooms/${k}/pemain`))]);
       if (!metaS.exists()) return { ok: false, pesan: 'Room tidak ditemukan. Cek lagi kodenya!' };
-      const m = metaS.val();
-      const batas = Math.max(2, Math.min(MAKS_PEMAIN, Number(m.maksPeserta) || MAKS_PEMAIN));
       const semua = pemainS.val() || {};
       if (!semua[idPemain]) {
-        const status = m.status;
+        const status = metaS.val().status;
         if (status !== 'LOBI' && status !== 'HASIL') return { ok: false, pesan: 'Permainan sedang berjalan. Tunggu ronde berikutnya.' };
-        if (Object.keys(semua).length >= batas) return { ok: false, pesan: `Room sudah penuh (maks. ${batas} peserta).` };
-        const node = { nama, avatar, siap: false, urut: serverTimestamp() };
-        if (m.izinHost) node.nungguIzin = true; // pemain baru menunggu izin host
-        await set(ref(db, `rooms/${k}/pemain/${idPemain}`), node);
+        if (Object.keys(semua).length >= MAKS_PEMAIN) return { ok: false, pesan: `Room sudah penuh (maks. ${MAKS_PEMAIN} pemain).` };
+        await set(ref(db, `rooms/${k}/pemain/${idPemain}`), { nama, avatar, siap: false, urut: serverTimestamp() });
       } else {
         await update(ref(db, `rooms/${k}/pemain/${idPemain}`), { nama, avatar });
       }
       profil.current = { nama, avatar };
       tulisSesi({ kode: k, nama, avatar });
       setKode(k);
-      return { ok: true, nungguIzin: Boolean(m.izinHost) && !semua[idPemain] };
+      return { ok: true };
     } catch (e) { return { ok: false, pesan: pesanGalat(e) }; }
   }, [idPemain]);
 
-  const buatRoom = useCallback(async (nama, avatar = '😎', opsi = {}) => {
+  const buatRoom = useCallback(async (nama, avatar = '😎') => {
     const { db } = fb.current || {};
     if (!db || !idPemain) return { ok: false, pesan: 'Belum terhubung ke Firebase. Tunggu sebentar.' };
     nama = String(nama || '').trim().slice(0, 16);
     if (nama.length < 2) return { ok: false, pesan: 'Nama minimal 2 huruf.' };
     try {
-      const maksPeserta = Math.max(2, Math.min(MAKS_PEMAIN, Math.round(Number(opsi.maksPeserta) || MAKS_PEMAIN)));
-      const izinHost = Boolean(opsi.izinHost);
       for (let i = 0; i < 8; i++) {
         const k = kodeAcak();
-        const dasar = { idHost: idPemain, mode: 'penyusup', status: 'LOBI', pengaturan: pengaturanBawaan('penyusup'), dibuat: Date.now() };
-        // v0.4 menulis field baru (maksPeserta & izinHost) ke meta. Bila Rules Firebase yang terpasang masih lama
-        // dan menolak field asing → coba sekali lagi TANPA keduanya supaya buat room tetap berhasil
-        // (batas peserta kembali ke 20 & izin host mati). Perbarui Rules (lihat database.rules.json) untuk fitur penuh.
-        let hasil = null;
-        try {
-          hasil = await runTransaction(ref(db, `rooms/${k}/meta`), (cur) => (cur ? undefined : { ...dasar, maksPeserta, izinHost }));
-        } catch { hasil = null; } // ditolak rules → fallback di bawah
-        let kompatibel = false;
-        if (!hasil?.committed) {
-          kompatibel = true;
-          try {
-            hasil = await runTransaction(ref(db, `rooms/${k}/meta`), (cur) => (cur ? undefined : dasar));
-          } catch (e) { return { ok: false, pesan: pesanGalat(e) }; }
-        }
+        const meta = { idHost: idPemain, mode: 'penyusup', status: 'LOBI', pengaturan: pengaturanBawaan('penyusup'), dibuat: Date.now() };
+        const hasil = await runTransaction(ref(db, `rooms/${k}/meta`), (cur) => (cur ? undefined : meta));
         if (!hasil.committed) continue; // kode sudah dipakai, coba lagi
         await set(ref(db, `rooms/${k}/pemain/${idPemain}`), { nama, avatar, siap: false, urut: serverTimestamp() });
         profil.current = { nama, avatar };
         tulisSesi({ kode: k, nama, avatar });
         setKode(k);
-        return { ok: true, kompatibel };
+        return { ok: true };
       }
       return { ok: false, pesan: 'Gagal membuat kode room, coba lagi.' };
     } catch (e) { return { ok: false, pesan: pesanGalat(e) }; }
-  }, [idPemain]);
-
-  // Host mengizinkan / menolak pemain baru yang menunggu. Utama: meta/izin/{id} (host pemilik meta).
-  // Cadangan bila Rules menolak field meta baru: tulis ke node pemain itu (diterima) → pemain membacanya sendiri.
-  const izinMasuk = useCallback((id, ya) => {
-    const { db } = fb.current || {};
-    const r = roomRef.current;
-    if (!db || !r || r.idHost !== idPemain) return;
-    const nilai = ya ? 'ya' : 'tidak';
-    update(ref(db, `rooms/${r.kode}/meta`), { [`izin/${id}`]: nilai })
-      .catch(() => update(ref(db, `rooms/${r.kode}/pemain/${id}`), { diterima: nilai }).catch(() => {}));
   }, [idPemain]);
 
   // Sambung ulang otomatis setelah refresh
@@ -349,7 +298,7 @@ export function PermainanProvider({ children }) {
 
   const nilai = useMemo(() => ({
     idPemain, terhubung, room, gameState, hitungMundur: room?.hitung ?? null, galat, daftarGame, setGalat,
-    gabung, buatRoom, keluar, izinMasuk,
+    gabung, buatRoom, keluar,
     siap: (v) => { const { db } = fb.current; if (kode) update(ref(db, `rooms/${kode}/pemain/${idPemain}`), { siap: Boolean(v) }).catch(() => {}); },
     pilihMode: (mode) => mesin.current?.pilihMode(mode),
     ubahPengaturan: (kunci, nilaiBaru) => mesin.current?.ubahPengaturan(kunci, nilaiBaru),
@@ -361,7 +310,7 @@ export function PermainanProvider({ children }) {
       push(ref(db, `rooms/${kode}/aksi`), { id: idPemain, a: String(aksi), d: JSON.stringify(data) }).catch(() => {});
     },
     kembaliLobi: () => mesin.current?.kembaliKeLobi(),
-  }), [idPemain, terhubung, room, gameState, galat, daftarGame, gabung, buatRoom, keluar, izinMasuk, kode]);
+  }), [idPemain, terhubung, room, gameState, galat, daftarGame, gabung, buatRoom, keluar, kode]);
 
   return <Konteks.Provider value={nilai}>{children}</Konteks.Provider>;
 }

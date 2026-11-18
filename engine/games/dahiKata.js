@@ -5,7 +5,7 @@ export default {
   id: 'dahi_kata', nama: 'Dahi Kata', emoji: '🤳', warna: '#FFE14D',
   deskripsi: 'Taruh HP di dahi, teman memberi petunjuk. Miringkan HP ke bawah kalau benar, ke atas untuk lewati!',
   minPemain: 2, maksPemain: 20,
-  opsi: { ronde: [1, 2, 3, 5], durasi: [10, 20, 30, 45, 60, 90, 120, 180, 300], kategori: ['semua', 'hewan', 'makanan', 'tempat', 'benda', 'aktivitas', 'budaya', 'profesi', 'olahraga'] }, bawaan: { ronde: 1, durasi: 60, kategori: 'semua' },
+  opsi: { ronde: [1, 2, 3], durasi: [30, 60, 90], kategori: ['semua', 'hewan', 'makanan', 'tempat', 'benda', 'aktivitas', 'budaya'] }, bawaan: { ronde: 1, durasi: 60, kategori: 'semua' },
 
   buat(ctx) {
     let daftar = [], urutan = [], giliran = -1, total = 0;

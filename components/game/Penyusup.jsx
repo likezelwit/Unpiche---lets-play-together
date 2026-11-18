@@ -11,10 +11,9 @@ function KataSaya({ s }) { return <CekKata kata={s.kataSaya} mrWhite={s.mrWhite}
 
 function Komposisi({ k }) {
   if (!k) return null;
-  // Bila main tanpa Penyusup (hanya Mr. White), kata "Penyusup" tidak ditampilkan sama sekali
   return (
     <p className="rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-center text-sm font-black">
-      👤 Warga {k.warga}{k.penyusup > 0 ? ` · 🕵️ Penyusup ${k.penyusup}` : ''}{k.mrWhite > 0 ? ` · 🤫 Mr. White ${k.mrWhite}` : ''}
+      👤 Warga {k.warga} · 🕵️ Penyusup {k.penyusup}{k.mrWhite > 0 ? ` · 🤫 Mr. White ${k.mrWhite}` : ''}
     </p>
   );
 }
@@ -43,10 +42,9 @@ export default function Penyusup({ s, meta }) {
   const [tebakan, setTebakan] = useState('');
 
   if (s.fase === 'peran') {
-    // Layar penuh: kartu menutupi seluruh layar, tarik ke atas untuk melihat kata.
-    // Tombol/info bawah baru muncul setelah kartu pernah ditarik & menempel pada kartu (ikut naik saat kartu ditarik).
+    // Layar penuh: kartu menutupi seluruh layar, tarik ke atas untuk melihat kata
     return (
-      <KartuLayarPenuh tungguIntip
+      <KartuLayarPenuh
         atas={<IsiKataBesar kata={s.kataSaya} mrWhite={s.mrWhite} />}
         bawah={<><Komposisi k={s.komposisi} /><BarWaktu sisaMs={s.sisaMs} totalMs={15000} versi={s._n} /></>} />
     );
@@ -69,7 +67,7 @@ export default function Penyusup({ s, meta }) {
           <Pesan emoji="💭" judul={`Giliran ${s.giliranNama}`} isi="Tunggu petunjuknya, lalu curigai siapa yang janggal." anim={false} />
         )}
         <KataSaya s={s} />
-        <BarWaktu sisaMs={s.sisaMs} totalMs={(s.durasiPetunjuk ?? 25) * 1000} versi={s._n} />
+        <BarWaktu sisaMs={s.sisaMs} totalMs={25000} versi={s._n} />
       </Layar>
     );
   }
@@ -91,7 +89,7 @@ export default function Penyusup({ s, meta }) {
           </div>
         ) : <Pesan emoji="👻" judul="Kamu sudah tersingkir" isi="Tonton saja dulu." anim={false} />}
         <p className="text-center font-bold">{s.sudahVote.length} dari {s.hidup.length} sudah memilih</p>
-        <BarWaktu sisaMs={s.sisaMs} totalMs={(s.durasiVote ?? 45) * 1000} versi={s._n} />
+        <BarWaktu sisaMs={s.sisaMs} totalMs={45000} versi={s._n} />
       </Layar>
     );
   }
@@ -125,14 +123,13 @@ export default function Penyusup({ s, meta }) {
     );
   }
 
-  // selesai — judul menyesuaikan bila main tanpa Penyusup
-  const sebutMusuh = (s.komposisi?.penyusup ?? 1) > 0 ? 'Penyusup' : 'Mr. White';
+  // selesai
   return (
     <Layar warna={meta.warna}>
-      <Pesan emoji={s.pemenang === 'warga' ? '🎉' : (s.komposisi?.penyusup ?? 1) > 0 ? '🕵️' : '🤫'} judul={s.pemenang === 'warga' ? 'Warga menang!' : `${sebutMusuh} menang!`} isi={s.alasan} />
+      <Pesan emoji={s.pemenang === 'warga' ? '🎉' : '🕵️'} judul={s.pemenang === 'warga' ? 'Warga menang!' : 'Penyusup menang!'} isi={s.alasan} />
       {s.ungkap && (
         <Kartu className="flex flex-col gap-2">
-          <p className="font-black">Kata warga: {s.ungkap.kataWarga}{(s.komposisi?.penyusup ?? 1) > 0 ? ` · Kata penyusup: ${s.ungkap.kataPenyusup}` : ''}</p>
+          <p className="font-black">Kata warga: {s.ungkap.kataWarga} · Kata penyusup: {s.ungkap.kataPenyusup}</p>
           {s.pemain.map((p) => <p key={p.id} className="font-bold">{p.avatar} {p.nama}: {NAMA_PERAN[s.ungkap.peran[p.id]]}</p>)}
         </Kartu>
       )}

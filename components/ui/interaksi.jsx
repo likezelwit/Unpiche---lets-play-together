@@ -2,12 +2,10 @@
 // components/ui/interaksi.jsx — Kontrol sentuh khas UnpicHe: tahan layar, kartu geser, stepper, saklar mode.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { INK } from '@/components/ui';
-import { useCooldown } from '@/hooks/useCooldown';
 
 /* ───────────── Tahan layar N ms ─────────────
-   Seluruh area jadi tombol: tahan sampai bar penuh, baru `onSelesai` dipanggil. Lepas sebelum penuh = batal.
-   Bawaan sekarang 0,5 detik (permintaan revisi). */
-export function TahanLayar({ ms = 500, onSelesai, disabled = false, label = 'Tahan layar setengah detik', className = '', style, children }) {
+   Seluruh area jadi tombol: tahan sampai bar penuh, baru `onSelesai` dipanggil. Lepas sebelum penuh = batal. */
+export function TahanLayar({ ms = 1000, onSelesai, disabled = false, label = 'Tahan layar 1 detik', className = '', style, children }) {
   const [p, setP] = useState(0);
   const mulai = useRef(0), raf = useRef(0);
   const cb = useRef(onSelesai); cb.current = onSelesai;
@@ -114,13 +112,12 @@ export function IsiKata({ kata, mrWhite, tinggi = 320 }) {
 
 /* ───────────── Stepper angka (− 2 +) ───────────── */
 export function Stepper({ nilai, min = 0, maks = 9, onUbah, disabled, label }) {
-  const { dingin, bungkus } = useCooldown();
   const btn = 'h-12 w-12 rounded-xl border-4 border-[#1A1033] bg-white text-2xl font-black leading-none disabled:opacity-40 active:translate-y-[2px]';
   return (
     <div className="flex items-center gap-2" role="group" aria-label={label}>
-      <button className={btn} disabled={disabled || dingin || nilai <= min} onClick={bungkus(() => onUbah(nilai - 1))} aria-label="Kurangi">−</button>
+      <button className={btn} disabled={disabled || nilai <= min} onClick={() => onUbah(nilai - 1)} aria-label="Kurangi">−</button>
       <span className="w-8 text-center text-2xl font-black tabular-nums">{nilai}</span>
-      <button className={btn} disabled={disabled || dingin || nilai >= maks} onClick={bungkus(() => onUbah(nilai + 1))} aria-label="Tambah">+</button>
+      <button className={btn} disabled={disabled || nilai >= maks} onClick={() => onUbah(nilai + 1)} aria-label="Tambah">+</button>
     </div>
   );
 }
@@ -190,26 +187,15 @@ export function GeserMode({ mode, onUbah }) {
 
 /* ───────────── Kartu rahasia LAYAR PENUH ─────────────
    Seluruh layar tertutup kartu. Tarik ke atas untuk melihat kata di belakangnya; lepas = kartu turun menutup lagi.
-   `atas` = isi di belakang kartu (kata), `bawah` = tombol tetap di dasar layar (mis. "Sudah hafal").
-   Aturan baru (permintaan revisi):
-   • `tungguIntip`: tombol bawah BARU MUNCUL setelah kartu pernah ditarik (katanya sudah dilihat).
-   • Tombol bawah "menempel" pada kartu: saat kartu ditarik ke atas, tombol ikut naik & memudar;
-     saat kartu dilepas (turun lagi), tombol muncul kembali. */
-export function KartuLayarPenuh({ atas, bawah, judul = 'KARTU RAHASIA', petunjuk = 'Tarik kartu ke atas untuk melihat katamu', warna = '#5B2EFF', tungguIntip = false }) {
+   `atas` = isi di belakang kartu (kata), `bawah` = tombol tetap di dasar layar (mis. "Sudah hafal"). */
+export function KartuLayarPenuh({ atas, bawah, judul = 'KARTU RAHASIA', petunjuk = 'Tarik kartu ke atas untuk melihat katamu', warna = '#5B2EFF' }) {
   const [dy, setDy] = useState(0), [seret, setSeret] = useState(false), [tinggi, setTinggi] = useState(700);
-  const [pernahIntip, setPernahIntip] = useState(false);
   const awal = useRef(0);
   useEffect(() => { const h = () => setTinggi(window.innerHeight); h(); window.addEventListener('resize', h); return () => window.removeEventListener('resize', h); }, []);
   const turun = (e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} awal.current = e.clientY + dy; setSeret(true); };
-  const gerak = (e) => {
-    if (!seret) return;
-    const baru = Math.max(0, Math.min(tinggi, awal.current - e.clientY));
-    setDy(baru);
-    if (baru > tinggi * 0.3) setPernahIntip(true);
-  };
+  const gerak = (e) => { if (seret) setDy(Math.max(0, Math.min(tinggi, awal.current - e.clientY))); };
   const lepas = () => { setSeret(false); setDy(0); };
   const buka = Math.min(1, dy / (tinggi * 0.5));
-  const bolehBawah = !tungguIntip || pernahIntip; // tombol baru ada setelah kartu pernah dibuka
   return (
     <div className="fixed inset-0 z-40 overflow-hidden bg-[#FFF8E7]">
       <div className="absolute inset-0 flex flex-col items-center justify-start gap-3 px-6 pt-[46dvh] text-center">{atas}</div>
@@ -222,14 +208,7 @@ export function KartuLayarPenuh({ atas, bawah, judul = 'KARTU RAHASIA', petunjuk
         <span className="anim-goyang mt-3 text-6xl" aria-hidden>⬆️</span>
         <div className="mt-2 h-2 w-24 rounded-full bg-white/60" aria-hidden />
       </div>
-      {bawah && bolehBawah && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 mx-auto max-w-md px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-          <div className="flex flex-col gap-2"
-            style={{ transform: `translateY(${-dy * 0.95}px)`, opacity: 1 - buka, transition: seret ? 'none' : 'transform .32s cubic-bezier(.2,1.15,.4,1), opacity .32s' }}>
-            <div className="pointer-events-auto flex flex-col gap-2">{bawah}</div>
-          </div>
-        </div>
-      )}
+      {bawah && <div className="absolute inset-x-0 bottom-0 z-10 mx-auto flex max-w-md flex-col gap-2 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{bawah}</div>}
     </div>
   );
 }

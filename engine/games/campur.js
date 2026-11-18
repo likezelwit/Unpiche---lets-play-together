@@ -4,7 +4,7 @@ import { acak, sisa, buatTimer } from '../util.js';
 export default {
   id: 'campur', nama: 'Campur', emoji: '🎲', warna: '#FFD54F',
   deskripsi: 'Rangkaian acak mini-game dari semua mode. Tiap game singkat, skor dijumlahkan. Siap-siap kaget!',
-  minPemain: 2, maksPemain: 20, opsi: { ronde: [3, 5, 8, 10] }, bawaan: { ronde: 5 },
+  minPemain: 2, maksPemain: 20, opsi: { ronde: [3, 5, 7] }, bawaan: { ronde: 5 },
 
   buat(ctx) {
     let playlist = [], i = 0, sub = null, subMeta = null, subCtx = null;

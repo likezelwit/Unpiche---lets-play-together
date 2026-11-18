@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
 import { PilihPemain } from '../kit';
-import { nadaTik } from '@/lib/efek';
 import { acak, antara } from '@/engine/util.js';
 import { ambilKonten } from '@/engine/konten.js';
 
@@ -20,12 +19,6 @@ export default function BomEstafetOff({ pemain, meta, tambah, selesai }) {
   function nyalakan(n) { clearTimeout(timerBom.current); timerBom.current = setTimeout(() => setFase('meledak'), antara(8, Math.max(14, 8 + n * 3)) * 1000); }
   useEffect(() => { nyalakan(hidup.length); return () => clearTimeout(timerBom.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (fase === 'meledak') navigator.vibrate?.([200, 80, 200]); }, [fase]);
-  // Sound effect bom: tik… tik… tik (sama seperti Bom Chaos)
-  useEffect(() => {
-    if (fase !== 'main') return;
-    const id = setInterval(() => nadaTik(oper > 6), 850);
-    return () => clearInterval(id);
-  }, [fase, oper]);
 
   function singkirkan(id) {
     const sisa = hidup.filter((h) => h !== id), urutKeluar = [...tersingkir, id];

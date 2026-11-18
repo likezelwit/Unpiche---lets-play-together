@@ -1,6 +1,4 @@
 // games/penyusup.js — Inspirasi: Undercover. Peran: Warga, Penyusup (kata mirip), Mr. White (tanpa kata).
-// Revisi: durasi fase petunjuk & voting bisa diatur host (10 dtk – 5 mnt), dan bila ditandai "otomatis"
-// sistem yang membagi jumlah peran sesuai jumlah pemain (tetap bisa diubah manual).
 import { acak, normal, sisa, buatPengatur } from '../util.js';
 
 /** Batas penyusup + Mr. White: warga harus tetap lebih banyak dari mereka. */
@@ -14,15 +12,6 @@ export function susunKomposisi(jumlah, penyusup, mrWhite) {
   return { penyusup: p, mrWhite: m, warga: jumlah - p - m };
 }
 
-/** Pembagian otomatis yang masuk akal: ±1 penyusup per 4 pemain, Mr. White muncul mulai 5 pemain. */
-export function susunOtomatis(jumlah) {
-  let p = Math.max(1, Math.floor(jumlah / 4));
-  let m = jumlah >= 5 ? 1 : 0;
-  while (p + m > batasMusuh(jumlah) && p + m > 1) { if (p > 1) p--; else m--; }
-  if (p + m < 1) p = 1;
-  return { penyusup: p, mrWhite: m };
-}
-
 export function validasiPeran(pengaturan, jumlah) {
   const peny = Number(pengaturan.penyusup) || 0, mr = Number(pengaturan.mrWhite) || 0;
   if (peny + mr < 1) return 'Minimal harus ada 1 Penyusup atau Mr. White.';
@@ -32,11 +21,10 @@ export function validasiPeran(pengaturan, jumlah) {
 
 export default {
   id: 'penyusup', nama: 'Siapa Penyusup?', emoji: '🕵️', warna: '#2EE6A6',
-  deskripsi: 'Semua dapat kata yang sama, kecuali Penyusup yang katanya mirip. Ada juga Mr. White yang tidak punya kata! Beri petunjuk (ada timer per orang), lalu voting.',
+  deskripsi: 'Semua dapat kata yang sama, kecuali Penyusup yang katanya mirip. Ada juga Mr. White yang tidak punya kata! Beri petunjuk, lalu voting.',
   minPemain: 3, maksPemain: 20,
-  // Jumlah Penyusup & Mr. White diatur host lewat stepper (atau otomatis). Waktu petunjuk/voting bisa diatur.
-  opsi: { penyusup: { min: 0, maks: 9 }, mrWhite: { min: 0, maks: 9 }, otomatis: true, waktuPetunjuk: [10, 20, 30, 45, 60, 120, 300], waktuVote: [15, 30, 45, 60, 120, 300] },
-  bawaan: { penyusup: 1, mrWhite: 0, otomatis: true, waktuPetunjuk: 20, waktuVote: 45 },
+  // Jumlah Penyusup & Mr. White diatur host lewat stepper. Isi 0 untuk meniadakan, tapi total minimal 1.
+  opsi: { penyusup: { min: 0, maks: 9 }, mrWhite: { min: 0, maks: 9 } }, bawaan: { penyusup: 1, mrWhite: 0 },
   validasi: (pengaturan, jumlah) => validasiPeran(pengaturan, jumlah),
 
   buat(ctx) {
@@ -48,19 +36,15 @@ export default {
     let kataWarga = '', kataPenyusup = '', hidup = [], komposisi = { penyusup: 0, mrWhite: 0, warga: 0 };
     const { atur } = buatPengatur(ctx, s);
     const jumlahWarga = () => hidup.filter((id) => peran[id] === 'warga').length;
-    const durPetunjuk = () => Math.max(10, Number(ctx.pengaturan.waktuPetunjuk) || 20) * 1000;
-    const durVote = () => Math.max(10, Number(ctx.pengaturan.waktuVote) || 45) * 1000;
-    const sebutMusuh = () => (komposisi.penyusup > 0 ? 'Penyusup' : 'Mr. White');
 
     function mulaiPutaran() { s.putaran++; s.urutanBicara = acak(hidup); s.idx = -1; giliranBicara(); }
     function giliranBicara() {
       s.idx++;
       if (s.idx >= s.urutanBicara.length) return mulaiVoting();
       s.giliranId = s.urutanBicara[s.idx];
-      // Timer petunjuk per orang: kalau waktu habis tanpa petunjuk, ganti ke pemain berikutnya
-      atur('petunjuk', durPetunjuk(), () => { s.petunjuk.push({ id: s.giliranId, putaran: s.putaran, kata: '…' }); giliranBicara(); });
+      atur('petunjuk', 25000, () => { s.petunjuk.push({ id: s.giliranId, putaran: s.putaran, kata: '…' }); giliranBicara(); });
     }
-    function mulaiVoting() { s.suara = {}; s.giliranId = null; atur('voting', durVote(), hitungVote); }
+    function mulaiVoting() { s.suara = {}; s.giliranId = null; atur('voting', 45000, hitungVote); }
     function hitungVote() {
       const t = {};
       Object.values(s.suara).forEach((x) => { t[x] = (t[x] || 0) + 1; });
@@ -75,12 +59,11 @@ export default {
       if (s.diusir?.peran === 'mrwhite') return atur('tebak_mrwhite', 30000, cekMenang);
       cekMenang();
     }
-    // Siklus: petunjuk → voting → (usir) → petunjuk lagi … sampai penyusup/Mr. White tereliminasi
-    // (tanpa batas putaran sesuai revisi; permainan pasti berakhir karena warga habis = musuh menang)
     function cekMenang() {
       const warga = jumlahWarga(), musuh = hidup.length - warga;
-      if (musuh === 0) return akhiri('warga', `Semua ${sebutMusuh().toLowerCase()} berhasil diusir!`);
-      if (musuh >= warga) return akhiri('musuh', `${sebutMusuh()} bertahan sampai akhir!`);
+      if (musuh === 0) return akhiri('warga', 'Semua penyusup berhasil diusir!');
+      if (musuh >= warga) return akhiri('musuh', 'Penyusup bertahan sampai akhir!');
+      if (s.putaran >= 6) return akhiri('musuh', 'Penyusup selamat sampai batas putaran!');
       mulaiPutaran();
     }
     function akhiri(pemenang, alasan) {
@@ -125,7 +108,6 @@ export default {
         const tampilDiusir = s.diusir && ['hasil_vote', 'tebak_mrwhite', 'selesai'].includes(s.fase);
         return {
           fase: s.fase, putaran: s.putaran, sisaMs: sisa(s.berakhir), komposisi,
-          durasiPetunjuk: Math.max(10, Number(ctx.pengaturan.waktuPetunjuk) || 20), durasiVote: Math.max(10, Number(ctx.pengaturan.waktuVote) || 45),
           petunjuk: s.petunjuk.map((p) => ({ ...p, nama: ctx.nama(p.id) })),
           pemain: ctx.pemain().map((p) => ({ id: p.id, nama: p.nama, avatar: p.avatar })),
           hidup, giliranId: s.giliranId, giliranNama: s.giliranId ? ctx.nama(s.giliranId) : null,
@@ -138,7 +120,7 @@ export default {
           ungkap: s.fase === 'selesai' ? { kataWarga, kataPenyusup, peran } : null,
         };
       },
-      ringkasan: () => (s.pemenang ? `${s.pemenang === 'warga' ? 'Warga' : sebutMusuh()} menang. ${s.alasan}` : null),
+      ringkasan: () => (s.pemenang ? `${s.pemenang === 'warga' ? 'Warga' : 'Penyusup'} menang. ${s.alasan}` : null),
     };
   },
 };

@@ -1,16 +1,15 @@
 'use client';
-// Cari Barangnya! versi 1 HP: target DI-GACHA dulu (berganti-ganti lalu berhenti), BARU timer mulai berjalan.
+// Cari Barangnya! versi 1 HP: target muncul, siapa cepat menemukan → teman-teman menilai bersama.
 import { useRef, useState } from 'react';
-import { Layar, Tombol, Pesan } from '@/components/ui';
-import GachaTeks from '@/components/warna/GachaTeks';
-import { BarSisa, PilihPemain, useTimer, acak } from '../kit';
+import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
+import { BarSisa, PilihPemain, useTimer } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
 
 export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
   const items = useRef(ambilKonten('cari_barang', 50));
   const [ronde, setRonde] = useState(1);
   const [target, setTarget] = useState(() => items.current.pop());
-  const [fase, setFase] = useState('siap'); // siap | gacha | cari | pilih | nilai | hasil
+  const [fase, setFase] = useState('cari'); // cari | pilih | nilai | hasil
   const [penantang, setPenantang] = useState(null);
   const [terkunci, setTerkunci] = useState([]);
   const [info, setInfo] = useState('');
@@ -18,32 +17,21 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
   const t = useTimer();
   const durasi = opsi.durasi * 1000;
   const p = (id) => pemain.find((x) => x.id === id);
-  // kandidat gacha: target asli + beberapa item lain, diacak
-  const kandidat = useRef(acak([target, ...items.current.slice(0, 7)]));
 
   const mulaiCari = (ms) => { setFase('cari'); t.mulai(ms, () => hasil('Waktu habis, belum ada yang menemukan.')); };
+  const [siapMulai, setSiapMulai] = useState(false);
   function hasil(pesan) { t.henti(); setInfo(pesan); setFase('hasil'); }
   function berikut() {
     if (ronde >= opsi.ronde) return selesai();
-    const baru = items.current.pop() ?? 'Benda apa saja yang berwarna biru';
-    setRonde(ronde + 1); setTarget(baru); kandidat.current = acak([baru, ...items.current.slice(0, 7)]);
-    setTerkunci([]); setPenantang(null); setFase('siap'); sisaCari.current = durasi;
+    setRonde(ronde + 1); setTarget(items.current.pop() ?? 'Benda apa saja yang berwarna biru'); setTerkunci([]); setPenantang(null); setSiapMulai(false); sisaCari.current = durasi;
   }
 
-  if (fase === 'siap') {
+  if (!siapMulai) {
     return (
       <Layar warna={meta.warna}>
         <p className="font-bold">Ronde {ronde} dari {opsi.ronde}</p>
-        <Pesan emoji="🎰" judul="Siap mencari?" isi="Saat target digacha dan berhenti, timer langsung berjalan. Berlomba cari bendanya!" />
-        <Tombol warna="#1A1033" onClick={() => setFase('gacha')}>Gacha target! 🎰</Tombol>
-      </Layar>
-    );
-  }
-  if (fase === 'gacha') {
-    return (
-      <Layar warna={meta.warna}>
-        <p className="font-bold">Ronde {ronde} dari {opsi.ronde}</p>
-        <GachaTeks kandidat={kandidat.current} target={target} onSelesai={() => mulaiCari(durasi)} />
+        <Pesan emoji="🔎" judul="Siap mencari?" isi="Semua pemain berdiri. Saat target muncul, berlomba cari bendanya!" />
+        <Tombol warna="#1A1033" onClick={() => { setSiapMulai(true); mulaiCari(durasi); }}>Tampilkan target!</Tombol>
       </Layar>
     );
   }

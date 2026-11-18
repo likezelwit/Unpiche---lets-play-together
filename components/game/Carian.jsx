@@ -1,9 +1,7 @@
 'use client';
 // Layar "Cari Barangnya!" (target berupa teks, juri memvoting).
-// Revisi: target DI-GACHA dulu (berganti-ganti lalu berhenti), baru timer pencarian berjalan.
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, BarWaktu, Pesan, Kartu, TombolJuri } from '@/components/ui';
-import GachaTeks from '@/components/warna/GachaTeks';
 
 export default function Carian({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
@@ -17,17 +15,6 @@ export default function Carian({ s, meta }) {
 
   if (s.fase === 'hasil') {
     return <Layar warna={meta.warna}><Pesan emoji={s.pemenangId ? '🏅' : '⌛'} judul={s.pemenangId ? `${s.pemenangNama} menang ronde ini!` : 'Tidak ada pemenang'} isi={s.alasan} /></Layar>;
-  }
-
-  // Gacha target: timer pencarian baru berjalan setelah gacha selesai
-  if (s.fase === 'gacha') {
-    const kandidat = (s.kandidat ?? []).map((k) => (typeof k === 'object' && k ? k.nama : String(k ?? '…')));
-    return (
-      <Layar warna={meta.warna}>
-        <p className="font-bold">Ronde {s.rondeKe} dari {s.total}</p>
-        <GachaTeks kandidat={kandidat.length ? kandidat : ['…']} target={teksTarget} />
-      </Layar>
-    );
   }
 
   if (s.fase === 'periksa') {

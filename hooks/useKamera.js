@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { rgbKeHex } from '@/engine/warna.js';
 
 const UKURAN = 480;      // sisi terpanjang foto yang disimpan
-const BIDIK = 0.18;      // lebar kotak bidik = 18% sisi terpendek (diperbesar sesuai revisi)
+const BIDIK = 0.14;      // lebar kotak bidik = 14% sisi terpendek
 
 function ambilWarna(kanvas) {
   const w = kanvas.width, h = kanvas.height, k = Math.max(6, Math.round(Math.min(w, h) * BIDIK));
@@ -46,18 +46,6 @@ export function useKamera() {
 
   useEffect(() => () => { stream.current?.getTracks().forEach((t) => t.stop()); }, []);
 
-  /** Warna rata-rata di titik bidik SAAT INI (tanpa memotret) — untuk pantauan warna live. */
-  const sampel = useCallback(() => {
-    const v = video.current;
-    if (!v || !v.videoWidth) return null;
-    try {
-      const k = document.createElement('canvas');
-      k.width = 96; k.height = 96;
-      k.getContext('2d').drawImage(v, 0, 0, 96, 96);
-      return ambilWarna(k);
-    } catch { return null; }
-  }, []);
-
   /** Jepret dari video langsung → { hex, foto } */
   const jepret = useCallback(() => {
     const v = video.current;
@@ -84,5 +72,5 @@ export function useKamera() {
     img.src = url;
   }), []);
 
-  return { pasangVideo, status, mulai, berhenti, jepret, dariFile, sampel };
+  return { pasangVideo, status, mulai, berhenti, jepret, dariFile };
 }

@@ -1,7 +1,6 @@
 'use client';
 // Cocokkan Warna 1 HP: 3-2-1 → gacha warna → tiap pemain bergiliran memotret (warna target turun seiring waktu) →
 // setelah SEMUA selesai, sistem mengecek → baru hasil muncul.
-// Revisi: saat kotak putih diarahkan ke benda, latar/border seluruh layar mengikuti warna bidikan secara live.
 import { useMemo, useRef, useState } from 'react';
 import { Layar, Tombol, Pesan } from '@/components/ui';
 import PengambilFoto from '@/components/warna/PengambilFoto';
@@ -24,14 +23,12 @@ export default function CocokkanWarnaOff({ pemain, opsi, meta, tambah, selesai }
   const [fase, setFase] = useState('hitung'); // hitung | gacha | oper | foto | cek | papan
   const [fotos, setFotos] = useState([]);     // { id, nama, hex } — tanpa persen sampai dicek
   const [hasil, setHasil] = useState([]);
-  const [live, setLive] = useState(null);     // warna bidikan saat ini (kotak putih)
   const t = useTimer();
   const durasi = opsi.durasi * 1000;
   const cur = urutan[i];
 
   function simpan(hex) {
     t.henti();
-    setLive(null);
     const baru = [...fotos, { id: cur.id, nama: cur.nama, hex }];
     setFotos(baru);
     if (i + 1 < urutan.length) { setI(i + 1); setFase('oper'); } else mulaiCek(baru);
@@ -64,10 +61,10 @@ export default function CocokkanWarnaOff({ pemain, opsi, meta, tambah, selesai }
     return <OperHP pemain={cur} warna={target.hex} kecilNomor={`Ronde ${ronde} dari ${opsi.ronde} · giliran ${i + 1} dari ${urutan.length}`} judul="Oper HP ke" isi={`Cari benda berwarna ${target.nama.toUpperCase()}! Kamu punya ${opsi.durasi} detik setelah menekan tombol.`} tombol="Aku siap — mulai cari!" onSiap={() => { setFase('foto'); t.mulai(durasi, () => simpan(null)); }} />;
   }
   return (
-    <Layar warna={live ?? meta.warna}>
+    <Layar warna={meta.warna}>
       <TangkiWarna target={target} sisaMs={t.sisa} totalMs={durasi} angka={Math.ceil(t.sisa / 1000)} />
       <p className="font-bold">{cur.avatar} {cur.nama} · ronde {ronde} dari {opsi.ronde}</p>
-      <PengambilFoto key={`${ronde}-${cur.id}`} onKirim={(h) => simpan(h.hex)} kirimLabel="Kunci foto ✅" onWarnaLive={setLive} />
+      <PengambilFoto key={`${ronde}-${cur.id}`} onKirim={(h) => simpan(h.hex)} kirimLabel="Kunci foto ✅" />
     </Layar>
   );
 }
