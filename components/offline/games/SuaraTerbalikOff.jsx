@@ -36,8 +36,8 @@ function Giliran({ pembicara, frasa, pemain, meta, onSelesai }) {
       {rekam.status === 'galat' && <p className="rounded-xl bg-[#FF5CA8] p-3 font-bold">Mikrofon tidak bisa dipakai (butuh izin & HTTPS). Lewati giliran ini.</p>}
       <div className="mt-auto flex flex-col gap-3">
         {rekam.status === 'merekam'
-          ? <Tombol warna="#FF3B3B" className="!py-8" onClick={rekam.berhenti}>⏹ Selesai merekam</Tombol>
-          : <Tombol warna="#1A1033" className="!py-8" disabled={rekam.status === 'siap'} onClick={rekam.mulaiRekam}>🎙️ Rekam (maks. 6 detik)</Tombol>}
+          ? <Tombol cepat warna="#FF3B3B" className="!py-8" onClick={rekam.berhenti}>⏹ Selesai merekam</Tombol>
+          : <Tombol cepat warna="#1A1033" className="!py-8" disabled={rekam.status === 'siap'} onClick={rekam.mulaiRekam}>🎙️ Rekam (maks. 6 detik)</Tombol>}
         <Tombol warna="#FFFFFF" terang={false} kecil onClick={() => onSelesai(null)}>Lewati giliran</Tombol>
       </div>
     </Layar>

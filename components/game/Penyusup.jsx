@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, BarWaktu, Pesan, Kartu } from '@/components/ui';
-import { CekKata, IsiKata } from '@/components/ui/interaksi';
+import { CekKata, KartuLayarPenuh, IsiKataBesar } from '@/components/ui/interaksi';
 
 const NAMA_PERAN = { warga: 'Warga', penyusup: 'Penyusup', mrwhite: 'Mr. White' };
 
@@ -42,13 +42,11 @@ export default function Penyusup({ s, meta }) {
   const [tebakan, setTebakan] = useState('');
 
   if (s.fase === 'peran') {
+    // Layar penuh: kartu menutupi seluruh layar, tarik ke atas untuk melihat kata
     return (
-      <Layar warna={meta.warna}>
-        <Pesan emoji="🕵️" judul="Lihat kata rahasiamu" isi={s.mrWhite ? 'Kamu tidak punya kata. Pura-pura tahu dan tebak kata warga!' : 'Geser kartu ke atas, ingat baik-baik. Jangan sampai ketahuan temanmu!'} />
-        <Komposisi k={s.komposisi} />
-        <IsiKata kata={s.kataSaya} mrWhite={s.mrWhite} tinggi={340} />
-        <BarWaktu sisaMs={s.sisaMs} totalMs={15000} versi={s._n} />
-      </Layar>
+      <KartuLayarPenuh
+        atas={<IsiKataBesar kata={s.kataSaya} mrWhite={s.mrWhite} />}
+        bawah={<><Komposisi k={s.komposisi} /><BarWaktu sisaMs={s.sisaMs} totalMs={15000} versi={s._n} /></>} />
     );
   }
 

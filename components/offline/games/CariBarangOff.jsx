@@ -48,7 +48,7 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
       <Layar warna={meta.warna}>
         <h2 className="text-3xl font-black">Siapa yang menemukan?</h2>
         <PilihPemain daftar={pemain.filter((x) => !terkunci.includes(x.id))} onPilih={(id) => { setPenantang(id); setFase('nilai'); }} />
-        <Tombol warna="#FFFFFF" terang={false} kecil className="mt-auto" onClick={() => mulaiCari(Math.max(1000, sisaCari.current))}>↩ Batal, lanjut mencari</Tombol>
+        <Tombol cepat warna="#FFFFFF" terang={false} kecil className="mt-auto" onClick={() => mulaiCari(Math.max(1000, sisaCari.current))}>↩ Batal, lanjut mencari</Tombol>
       </Layar>
     );
   }
@@ -75,7 +75,7 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
         <p className="text-lg font-black">Cari secepatnya</p>
         <div key={target} className="anim-pop text-5xl font-black leading-tight">{target}</div>
       </div>
-      <Tombol warna="#1A1033" className="!py-6 !text-3xl" onClick={() => { sisaCari.current = t.jeda(); navigator.vibrate?.(50); setFase('pilih'); }}>KETEMU! 🙋</Tombol>
+      <Tombol cepat warna="#1A1033" className="!py-6 !text-3xl" onClick={() => { sisaCari.current = t.jeda(); navigator.vibrate?.(50); setFase('pilih'); }}>KETEMU! 🙋</Tombol>
     </Layar>
   );
 }

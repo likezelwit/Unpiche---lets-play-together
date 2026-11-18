@@ -9,9 +9,10 @@ import HasilAkhir from '@/components/game/HasilAkhir';
 import OfflineApp from '@/components/offline/OfflineApp';
 import { Layar } from '@/components/ui';
 import { GeserMode } from '@/components/ui/interaksi';
+import { MuatProvider } from '@/components/ui/Muat';
 
 export default function Aplikasi() {
-  const { room, hitungMundur, idPemain, galat } = usePermainan();
+  const { room } = usePermainan();
   const [mode, setMode] = useState(null); // null = sedang menentukan; 'offline' | 'online'
 
   // Awal: 1 HP. Kecuali ada tautan undangan (?kode=) atau sesi room sebelumnya → langsung online.
@@ -20,6 +21,13 @@ export default function Aplikasi() {
     try { online = new URLSearchParams(window.location.search).has('kode') || Boolean(localStorage.getItem('unpiche_sesi')); } catch {}
     setMode(online ? 'online' : 'offline');
   }, []);
+
+  // Loading otomatis di setiap tombol hanya untuk mode 1 HP (online: tombol penting saja yang diberi `muat`)
+  return <MuatProvider otomatis={mode === 'offline' && !room}><Isi mode={mode} setMode={setMode} /></MuatProvider>;
+}
+
+function Isi({ mode, setMode }) {
+  const { room, hitungMundur, idPemain, galat } = usePermainan();
 
   if (mode === null) return <Layar><div className="m-auto text-center text-xl font-black">Memuat…</div></Layar>;
 

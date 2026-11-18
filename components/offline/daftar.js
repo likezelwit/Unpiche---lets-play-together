@@ -21,7 +21,7 @@ const KONFIG = {
   bom_chaos: { Komponen: BomChaosOff, cara: 'Lakukan tantangan, lalu tahan layar 1 detik untuk oper HP & ganti tantangan sebelum bom meledak.' },
   bom_estafet: { Komponen: BomEstafetOff, opsi: {}, cara: 'Sebut sesuatu dari kategori lalu oper HP. Saat BOOM, pemegang HP tersingkir.' },
   cari_barang: { Komponen: CariBarangOff, cara: 'Target muncul, berlomba cari bendanya. Teman-teman menilai sah atau tidak.' },
-  cocokkan_warna: { Komponen: CocokkanWarnaOff, opsi: { ronde: [3, 5, 8] }, cara: 'Cari benda berwarna sama dengan target, foto bergiliran, lalu lihat berapa persen cocoknya.' },
+  cocokkan_warna: { Komponen: CocokkanWarnaOff, cara: 'Pilih palet, sistem mengacak warna, tiap pemain bergiliran memotret benda berwarna sama. Hasil keluar setelah semua selesai dicek.' },
   racik_warna: { Komponen: RacikWarnaOff, cara: 'Racik warna semirip mungkin dengan target lewat slider, bergiliran. Dinilai dalam persen.' },
   sebut_3: { Komponen: SebutTigaOff, cara: 'Sebut 3 hal dari kategori sebelum waktu habis. Teman-teman menilai bersama.' },
   jujur_berani: { Komponen: JujurBeraniOff, cara: 'Pilih Jujur atau Berani, selesaikan kartunya untuk dapat poin.' },

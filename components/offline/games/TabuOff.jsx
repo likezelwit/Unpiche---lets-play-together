@@ -52,9 +52,9 @@ export default function TabuOff({ pemain, opsi, meta, tambah, selesai }) {
       </Kartu>
       <p className="text-center font-black">✅ {h.benar} · 🚫 {h.tabu} · ⏭️ {h.lewat}</p>
       <div className="grid grid-cols-3 gap-2">
-        <Tombol warna="#FFFFFF" terang={false} className="!px-2 !py-4 !text-lg" onClick={() => catat('lewat')}>⏭ Lewati</Tombol>
-        <Tombol warna="#FF3B3B" className="!px-2 !py-4 !text-lg" onClick={() => { navigator.vibrate?.(50); catat('tabu'); }}>🚫 Tabu!</Tombol>
-        <Tombol warna="#2EE6A6" terang={false} className="!px-2 !py-4 !text-lg" onClick={() => catat('benar')}>✅ Benar</Tombol>
+        <Tombol cepat warna="#FFFFFF" terang={false} className="!px-2 !py-4 !text-lg" onClick={() => catat('lewat')}>⏭ Lewati</Tombol>
+        <Tombol cepat warna="#FF3B3B" className="!px-2 !py-4 !text-lg" onClick={() => { navigator.vibrate?.(50); catat('tabu'); }}>🚫 Tabu!</Tombol>
+        <Tombol cepat warna="#2EE6A6" terang={false} className="!px-2 !py-4 !text-lg" onClick={() => catat('benar')}>✅ Benar</Tombol>
       </div>
       <p className="text-center text-sm font-bold">Teman yang mendengar kata terlarang boleh teriak “TABU!” — pemberi menekan tombol 🚫 (−1 poin).</p>
     </Layar>

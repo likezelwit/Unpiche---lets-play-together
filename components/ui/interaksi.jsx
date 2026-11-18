@@ -74,20 +74,18 @@ export function KartuGeser({ tinggi = 320, judul = 'KARTU RAHASIA', petunjuk = '
   );
 }
 
-/* Lembar setengah layar berisi kartu geser (kata di belakang kartu). */
+/* Isi di belakang kartu layar penuh: kata (atau pesan Mr. White) dalam ukuran besar. */
+export function IsiKataBesar({ kata, mrWhite, nama }) {
+  return mrWhite
+    ? <><div className="text-8xl">🤫</div><p className="text-5xl font-black leading-tight">Kamu Mr. White</p><p className="text-xl font-bold">Tidak punya kata. Pura-pura tahu & tebak kata warga!</p></>
+    : <><p className="text-xl font-black opacity-60">{nama ? `KATA ${nama.toUpperCase()}` : 'KATAMU'}</p><p className="break-words text-7xl font-black leading-tight">{kata}</p><p className="text-lg font-bold opacity-70">Lepas jarimu → kartu menutup lagi</p></>;
+}
+
+/* Cek kata kapan saja: LAYAR PENUH. Tarik kartu ke atas untuk melihat kata, tombol besar untuk menutup. */
 export function LembarKata({ kata, mrWhite = false, nama, onTutup }) {
-  const [t, setT] = useState(320);
-  useEffect(() => { setT(Math.round(Math.min(420, Math.max(260, window.innerHeight * 0.5)))); }, []);
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-[#1A1033]/70" onClick={onTutup}>
-      <div className="mx-auto w-full max-w-md rounded-t-3xl border-4 border-b-0 border-[#1A1033] bg-[#FFE14D] p-4 pb-[max(1rem,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-3 flex items-center justify-between">
-          <p className="text-lg font-black">{nama ? `Kata ${nama}` : 'Kata rahasiamu'}</p>
-          <button onClick={onTutup} className="rounded-xl border-4 border-[#1A1033] bg-white px-3 py-1 font-black">Tutup ✕</button>
-        </div>
-        <IsiKata kata={kata} mrWhite={mrWhite} tinggi={t} />
-      </div>
-    </div>
+    <KartuLayarPenuh atas={<IsiKataBesar kata={kata} mrWhite={mrWhite} nama={nama} />}
+      bawah={<button onClick={onTutup} className="min-h-[64px] rounded-2xl border-4 border-[#1A1033] bg-[#1A1033] px-6 py-4 text-2xl font-black text-white shadow-[5px_5px_0_#FF5CA8] active:translate-y-[3px]">✕ Tutup</button>} />
   );
 }
 
@@ -96,7 +94,7 @@ export function CekKata({ kata, mrWhite = false, nama, label = '🔒 Cek kataku'
   const [buka, setBuka] = useState(false);
   return (
     <>
-      <button onClick={() => setBuka(true)} className="w-full rounded-2xl border-4 border-[#1A1033] bg-[#1A1033] px-4 py-3 text-lg font-black text-white active:scale-[0.98]">{label}</button>
+      <button onClick={() => setBuka(true)} className="min-h-[56px] w-full rounded-2xl border-4 border-[#1A1033] bg-[#1A1033] px-4 py-3 text-xl font-black text-white active:scale-[0.98]">{label}</button>
       {buka && <LembarKata kata={kata} mrWhite={mrWhite} nama={nama} onTutup={() => setBuka(false)} />}
     </>
   );
@@ -114,7 +112,7 @@ export function IsiKata({ kata, mrWhite, tinggi = 320 }) {
 
 /* ───────────── Stepper angka (− 2 +) ───────────── */
 export function Stepper({ nilai, min = 0, maks = 9, onUbah, disabled, label }) {
-  const btn = 'h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-white text-2xl font-black leading-none disabled:opacity-40 active:translate-y-[2px]';
+  const btn = 'h-12 w-12 rounded-xl border-4 border-[#1A1033] bg-white text-2xl font-black leading-none disabled:opacity-40 active:translate-y-[2px]';
   return (
     <div className="flex items-center gap-2" role="group" aria-label={label}>
       <button className={btn} disabled={disabled || nilai <= min} onClick={() => onUbah(nilai - 1)} aria-label="Kurangi">−</button>
@@ -183,6 +181,34 @@ export function GeserMode({ mode, onUbah }) {
           ? (tahan > 0 ? `Tahan terus… ${Math.max(0, Math.ceil((1 - tahan) * 2))} detik lagi` : '← Geser ke kiri & tahan 2 detik untuk main online')
           : 'Geser ke kanan untuk kembali ke 1 HP rame-rame →'}
       </p>
+    </div>
+  );
+}
+
+/* ───────────── Kartu rahasia LAYAR PENUH ─────────────
+   Seluruh layar tertutup kartu. Tarik ke atas untuk melihat kata di belakangnya; lepas = kartu turun menutup lagi.
+   `atas` = isi di belakang kartu (kata), `bawah` = tombol tetap di dasar layar (mis. "Sudah hafal"). */
+export function KartuLayarPenuh({ atas, bawah, judul = 'KARTU RAHASIA', petunjuk = 'Tarik kartu ke atas untuk melihat katamu', warna = '#5B2EFF' }) {
+  const [dy, setDy] = useState(0), [seret, setSeret] = useState(false), [tinggi, setTinggi] = useState(700);
+  const awal = useRef(0);
+  useEffect(() => { const h = () => setTinggi(window.innerHeight); h(); window.addEventListener('resize', h); return () => window.removeEventListener('resize', h); }, []);
+  const turun = (e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} awal.current = e.clientY + dy; setSeret(true); };
+  const gerak = (e) => { if (seret) setDy(Math.max(0, Math.min(tinggi, awal.current - e.clientY))); };
+  const lepas = () => { setSeret(false); setDy(0); };
+  const buka = Math.min(1, dy / (tinggi * 0.5));
+  return (
+    <div className="fixed inset-0 z-40 overflow-hidden bg-[#FFF8E7]">
+      <div className="absolute inset-0 flex flex-col items-center justify-start gap-3 px-6 pt-[46dvh] text-center">{atas}</div>
+      <div onPointerDown={turun} onPointerMove={gerak} onPointerUp={lepas} onPointerCancel={lepas}
+        style={{ background: warna, transform: `translateY(${-dy}px)`, transition: seret ? 'none' : 'transform .32s cubic-bezier(.2,1.15,.4,1)', touchAction: 'none' }}
+        className="absolute inset-0 flex cursor-grab flex-col items-center justify-center gap-3 rounded-b-[2.5rem] border-b-8 border-[#1A1033] px-6 text-center text-white shadow-[0_10px_0_rgba(26,16,51,.25)]">
+        <span className="text-8xl" style={{ opacity: 1 - buka * 0.6 }}>🂠</span>
+        <p className="text-4xl font-black">{judul}</p>
+        <p className="max-w-xs text-xl font-bold opacity-90">{petunjuk}</p>
+        <span className="anim-goyang mt-3 text-6xl" aria-hidden>⬆️</span>
+        <div className="mt-2 h-2 w-24 rounded-full bg-white/60" aria-hidden />
+      </div>
+      {bawah && <div className="absolute inset-x-0 bottom-0 z-10 mx-auto flex max-w-md flex-col gap-2 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{bawah}</div>}
     </div>
   );
 }

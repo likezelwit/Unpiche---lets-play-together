@@ -53,6 +53,7 @@ export class MesinHost {
     this.menungguKirim = false;
     this.stateTerakhir = new Map(); // id -> json terakhir (tanpa _t) agar tidak menulis ulang yang sama
     this.skorTerakhir = '';
+    this.total = {};           // poin kumulatif lintas permainan (muncul lagi saat "Main lagi")
     this.mati = false;
   }
 
@@ -151,7 +152,7 @@ export class MesinHost {
   /** Host memulai: LOBI -> HITUNG_MUNDUR -> BERMAIN. Mengembalikan { ok, pesan }. */
   mulai() {
     const r = this.room;
-    if (r.status !== 'LOBI') return { ok: false, pesan: 'Permainan sudah berjalan.' };
+    if (r.status !== 'LOBI' && r.status !== 'HASIL') return { ok: false, pesan: 'Permainan sudah berjalan.' };
     const meta = GAME.ambil(r.mode);
     const aktif = r.pemain.filter((p) => p.terhubung);
     if (aktif.length < meta.minPemain) return { ok: false, pesan: `${meta.nama} butuh minimal ${meta.minPemain} pemain.` };
@@ -221,12 +222,16 @@ export class MesinHost {
     if (!rt || r.status !== 'BERMAIN') return;
     rt.ctx.bersihTimer();
     this.rt = null;
-    const papan = this.papanSkor();
+    r.pemain.forEach((p) => { this.total[p.id] = (this.total[p.id] || 0) + p.skor; });
+    const papan = this.papanSkor().map((p) => ({ ...p, total: this.total[p.id] || 0 }));
     r.hasil = { mode: r.mode, papanSkor: papan, ringkasan: rt.instance?.ringkasan?.() ?? null };
     this.pindahStatus('HASIL');
     this.kirimSekarang(); // pastikan skor terakhir tertulis sebelum layar hasil
     this.siarkanMeta();
   }
+
+  /** Reset poin kumulatif (host). */
+  resetTotal() { this.total = {}; }
 
   /** Host menekan "kembali ke lobi" (atau game gagal / host berganti). */
   kembaliKeLobi() {

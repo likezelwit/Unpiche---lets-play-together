@@ -25,6 +25,12 @@ Sekarang **tanpa server sendiri**: hanya Next.js (Vercel) + Firebase Realtime Da
 - **Online:** geser saklar di atas ke **kiri dan tahan 2 detik**. Geser ke kanan untuk kembali ke 1 HP.
 - Batas pemain sekarang **20**. Bila `database.rules.json` kamu membatasi jumlah pemain, naikkan juga di sana.
 
+## Revisi terbaru
+- Setiap game 1 HP diawali hitung mundur 3-2-1 (juga saat "Main lagi"); tiap tombol aksi punya loading yang durasinya mengikuti kecepatan HP/koneksi (`lib/efek.js` → `infoKecepatan`, minimum 0,5 dtk).
+- Poin kumulatif: layar akhir memakai podium + konfeti, kolom "Ronde" dan "TOTAL" terus bertambah saat Main lagi (1 HP: tersimpan di HP; online: dipegang host). Tombol "Reset poin total" ada di layar hasil 1 HP.
+- Cocokkan Warna: pilih palet (15 tema) → 3-2-1 → gacha warna → foto (warna target turun seiring waktu) → sistem mengecek → baru hasil. Palet ada di `engine/warna.js` (`PALET`).
+- Kartu rahasia Penyusup kini layar penuh (`KartuLayarPenuh`).
+
 ## Setup Firebase (sekali saja)
 1. **Authentication → Sign-in method → Anonymous → Enable.**
 2. **Realtime Database → Create database.** Salin **URL database**-nya (tertulis di atas tabel data), contoh

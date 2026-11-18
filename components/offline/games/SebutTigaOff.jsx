@@ -46,7 +46,7 @@ export default function SebutTigaOff({ pemain, opsi, meta, tambah, selesai }) {
         <p className="text-lg font-bold">{pemainIni.avatar} {pemainIni.nama}</p>
         <div key={kategori} className="anim-pop text-5xl font-black leading-tight">{kategori}</div>
       </div>
-      <Tombol warna="#1A1033" onClick={() => { t.henti(); setFase('nilai'); }}>Sudah 3! ✋</Tombol>
+      <Tombol cepat warna="#1A1033" onClick={() => { t.henti(); setFase("nilai"); }}>Sudah 3! ✋</Tombol>
     </Layar>
   );
 }

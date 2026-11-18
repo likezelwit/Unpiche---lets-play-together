@@ -82,8 +82,8 @@ export default function DahiKataOff({ pemain, opsi, meta, tambah, selesai }) {
         {sensor.macet && <p className="rounded-xl bg-white px-3 py-1 text-sm font-bold">Sensor tidak aktif — teman bisa tekan tombol di bawah</p>}
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <Tombol warna="#FF5C5C" onClick={() => jawab(false)}>⬆ Lewati</Tombol>
-        <Tombol warna="#2EE6A6" terang={false} onClick={() => jawab(true)}>⬇ Benar</Tombol>
+        <Tombol cepat warna="#FF5C5C" onClick={() => jawab(false)}>⬆ Lewati</Tombol>
+        <Tombol cepat warna="#2EE6A6" terang={false} onClick={() => jawab(true)}>⬇ Benar</Tombol>
       </div>
     </Layar>
   );

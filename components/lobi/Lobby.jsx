@@ -4,11 +4,10 @@ import { useEffect, useState } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, Kartu, Chip } from '@/components/ui';
 import { Stepper, GeserMode } from '@/components/ui/interaksi';
+import { LABEL_OPSI, tampilOpsi } from '@/components/ui/label';
 import { batasMusuh } from '@/engine/games/penyusup.js';
 
 const AVATAR = ['😎', '🤠', '🥳', '🤪', '😈', '🐱', '🦊', '🐸', '🐼', '👽', '🤖', '🦄'];
-const LABEL_OPSI = { ronde: 'Ronde', durasi: 'Durasi (detik)', kategori: 'Kategori', penyusup: 'Penyusup', mrWhite: 'Mr. White' };
-const huruf = (v) => (typeof v === 'string' ? v.charAt(0).toUpperCase() + v.slice(1) : v);
 
 export default function Lobby({ mode, onUbahMode }) {
   const { room } = usePermainan();
@@ -71,11 +70,11 @@ function Beranda({ mode, onUbahMode }) {
         ))}
       </div>
 
-      <Tombol onClick={aksiBuat} disabled={memuat || !terhubung}>{memuat ? 'Sebentar…' : 'Buat room baru'}</Tombol>
+      <Tombol muat onClick={aksiBuat} disabled={memuat || !terhubung}>{memuat ? 'Sebentar…' : 'Buat room baru'}</Tombol>
       <div className="flex gap-3">
         <input value={kode} onChange={(e) => setKode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} maxLength={6} placeholder="KODE" aria-label="Kode room"
           className="w-full rounded-2xl border-4 border-[#1A1033] bg-white px-4 py-3 text-center text-2xl font-black tracking-[0.3em] outline-none focus-visible:ring-4 focus-visible:ring-[#5B2EFF]" />
-        <Tombol warna="#FFE14D" terang={false} className="shrink-0 !px-5 !text-xl" onClick={aksiGabung} disabled={memuat || !terhubung}>Gabung</Tombol>
+        <Tombol muat warna="#FFE14D" terang={false} className="shrink-0 !px-5 !text-xl" onClick={aksiGabung} disabled={memuat || !terhubung}>Gabung</Tombol>
       </div>
       {!terhubung && <p className="font-bold">🔌 Menghubungkan ke Firebase…</p>}
       {(pesan || galat) && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-4 py-3 font-bold">{pesan || galat}</p>}
@@ -114,7 +113,7 @@ function RuangTunggu() {
   return (
     <Layar warna="#FFF8E7">
       <header className="flex items-center justify-between">
-        <button onClick={keluar} className="font-bold underline underline-offset-4">Keluar</button>
+        <button onClick={keluar} className="min-h-[52px] rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-5 py-2 text-lg font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]">✕ Keluar</button>
         <button onClick={bagikan} className="text-right" aria-label="Bagikan kode room">
           <p className="text-sm font-bold">{salin ? 'Tautan disalin ✅' : 'Kode room · ketuk untuk bagikan'}</p>
           <p className="text-4xl font-black tracking-[0.25em]">{room.kode}</p>
@@ -149,7 +148,7 @@ function RuangTunggu() {
             <div key={kunci} className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-black">{LABEL_OPSI[kunci] ?? kunci}:</span>
               {Array.isArray(opsi)
-                ? opsi.map((o) => <Chip key={o} aktif={room.pengaturan[kunci] === o} disabled={!sayaHost} onClick={() => ubahPengaturan(kunci, o)}>{huruf(o)}</Chip>)
+                ? opsi.map((o) => <Chip key={o} aktif={room.pengaturan[kunci] === o} disabled={!sayaHost} onClick={() => ubahPengaturan(kunci, o)}>{tampilOpsi(kunci, o)}</Chip>)
                 : typeof opsi === 'object'
                   ? <Stepper label={LABEL_OPSI[kunci]} nilai={Number(room.pengaturan[kunci]) || 0} min={opsi.min} maks={Math.min(opsi.maks, kunci === 'penyusup' || kunci === 'mrWhite' ? Math.max(1, batasMusuh(aktif.length)) : opsi.maks)} disabled={!sayaHost} onUbah={(v) => ubahPengaturan(kunci, v)} />
                   : [true, false].map((o) => <Chip key={String(o)} aktif={room.pengaturan[kunci] === o} disabled={!sayaHost} onClick={() => ubahPengaturan(kunci, o)}>{o ? 'Aktif' : 'Mati'}</Chip>)}
@@ -181,7 +180,7 @@ function RuangTunggu() {
 
       <div className="mt-auto pt-2">
         {sayaHost ? (
-          <Tombol className="w-full" onClick={aksiMulai} disabled={!cukup || !semuaSiap || mengajukan || Boolean(masalah)}>
+          <Tombol muat className="w-full" onClick={aksiMulai} disabled={!cukup || !semuaSiap || mengajukan || Boolean(masalah)}>
             {!cukup ? `Butuh minimal ${meta?.minPemain} pemain` : masalah ? 'Atur jumlah peran dulu' : !semuaSiap ? 'Menunggu yang lain siap' : 'Mulai main!'}
           </Tombol>
         ) : (

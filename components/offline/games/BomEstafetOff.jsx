@@ -65,7 +65,7 @@ export default function BomEstafetOff({ pemain, meta, tambah, selesai }) {
         <Kartu key={kategori} className="anim-pop w-full"><p className="text-4xl font-black leading-tight">{kategori}</p></Kartu>
         <p className="text-sm font-bold">Tidak boleh mengoper balik ke orang yang baru mengopermu.</p>
       </div>
-      <Tombol warna="#1A1033" onClick={() => { navigator.vibrate?.(30); setKategori(kat.current.pop() ?? 'Apa saja!'); setOper((o) => o + 1); }}>Sudah sebut — ganti kategori & oper ➜</Tombol>
+      <Tombol cepat warna="#1A1033" onClick={() => { navigator.vibrate?.(30); setKategori(kat.current.pop() ?? 'Apa saja!'); setOper((o) => o + 1); }}>Sudah sebut — ganti kategori & oper ➜</Tombol>
     </Layar>
   );
 }

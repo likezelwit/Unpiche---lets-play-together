@@ -2,7 +2,7 @@
 // Siapa Penyusup? versi 1 HP: HP dioper satu per satu untuk melihat kata (kartu geser), lalu diskusi lisan & voting bersama.
 import { useState } from 'react';
 import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
-import { IsiKata, LembarKata } from '@/components/ui/interaksi';
+import { KartuLayarPenuh, IsiKataBesar, LembarKata } from '@/components/ui/interaksi';
 import { OperHP, PilihPemain, acak } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
 import { normal } from '@/engine/util.js';
@@ -25,7 +25,7 @@ function bagi(pemain, opsi) {
   };
 }
 
-export default function PenyusupOff({ pemain, opsi, meta, selesai }) {
+export default function PenyusupOff({ pemain, opsi, meta, tambah, selesai }) {
   const [g, setG] = useState(() => bagi(pemain, opsi));
   const [cek, setCek] = useState(null); // id pemain yang sedang cek kata
   const p = (id) => pemain.find((x) => x.id === id);
@@ -34,10 +34,19 @@ export default function PenyusupOff({ pemain, opsi, meta, selesai }) {
   const K = g.komposisi;
   const info = <p className="rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-center text-sm font-black">👤 Warga {K.warga} · 🕵️ Penyusup {K.penyusup}{K.mrWhite > 0 ? ` · 🤫 Mr. White ${K.mrWhite}` : ''}</p>;
 
+  // Poin: warga menang → tiap warga +2 · penyusup/Mr. White menang → tiap penyusup/Mr. White +3
+  function akhiri(pemenang, alasan, hidup = g.hidup) {
+    pemain.forEach((x) => {
+      const warga = g.peran[x.id] === 'warga';
+      if (pemenang === 'warga' && warga) tambah(x.id, 2);
+      if (pemenang === 'musuh' && !warga) tambah(x.id, 3);
+    });
+    ubah({ fase: 'akhir', hidup, pemenang, alasan });
+  }
   function cekMenang(hidup, putaran) {
     const warga = hidup.filter((id) => g.peran[id] === 'warga').length, musuh = hidup.length - warga;
-    if (musuh === 0) return ubah({ fase: 'akhir', hidup, pemenang: 'warga', alasan: 'Semua penyusup berhasil diusir!' });
-    if (musuh >= warga) return ubah({ fase: 'akhir', hidup, pemenang: 'musuh', alasan: 'Penyusup bertahan sampai akhir!' });
+    if (musuh === 0) return akhiri('warga', 'Semua penyusup berhasil diusir!', hidup);
+    if (musuh >= warga) return akhiri('musuh', 'Penyusup bertahan sampai akhir!', hidup);
     ubah({ fase: 'diskusi', hidup, putaran: putaran + 1, urutBicara: acak(hidup), pilihan: null, diusir: null });
   }
 
@@ -48,14 +57,15 @@ export default function PenyusupOff({ pemain, opsi, meta, selesai }) {
       return <OperHP pemain={cur} warna={meta.warna} kecilNomor={`Pemain ${g.idx + 1} dari ${pemain.length}`} judul="Oper HP ke" isi="Pemain lain jangan mengintip ya!" tombol={`Aku ${cur.nama} — lihat kataku`} tengah={g.idx === 0 ? info : null} onSiap={() => ubah({ langkah: 'lihat' })} />;
     }
     const mr = g.peran[cur.id] === 'mrwhite';
+    const lanjut = g.idx + 1 < pemain.length;
+    // LAYAR PENUH: kartu menutupi seluruh layar, tarik ke atas untuk melihat kata
     return (
-      <Layar warna={meta.warna}>
-        <Pesan emoji="🕵️" judul={`Halo, ${cur.nama}!`} isi={mr ? 'Kamu tidak punya kata. Pura-pura tahu dan tebak kata warga!' : 'Geser kartu ke atas, ingat kata ini baik-baik.'} anim={false} />
-        <IsiKata kata={kataDari(cur.id)} mrWhite={mr} tinggi={340} />
-        <Tombol warna="#1A1033" onClick={() => (g.idx + 1 < pemain.length ? ubah({ idx: g.idx + 1, langkah: 'oper' }) : ubah({ fase: 'diskusi' }))}>
-          {g.idx + 1 < pemain.length ? 'Sudah hafal — sembunyikan & oper ➜' : 'Sudah hafal — mulai diskusi ➜'}
-        </Tombol>
-      </Layar>
+      <KartuLayarPenuh
+        judul={`KARTU ${cur.nama.toUpperCase()}`} petunjuk="Tarik kartu ke atas untuk melihat katamu. Lepas = kartu menutup lagi."
+        atas={<IsiKataBesar kata={kataDari(cur.id)} mrWhite={mr} />}
+        bawah={<Tombol warna="#1A1033" onClick={() => (lanjut ? ubah({ idx: g.idx + 1, langkah: 'oper' }) : ubah({ fase: 'diskusi' }))}>
+          {lanjut ? 'Sudah hafal — sembunyikan & oper ➜' : 'Sudah hafal — mulai diskusi ➜'}
+        </Tombol>} />
     );
   }
 
@@ -119,13 +129,13 @@ export default function PenyusupOff({ pemain, opsi, meta, selesai }) {
       <Layar warna={meta.warna}>
         <form className="flex flex-1 flex-col justify-center gap-3" onSubmit={(e) => {
           e.preventDefault();
-          if (normal(g.tebakan) === normal(g.kataWarga)) ubah({ fase: 'akhir', pemenang: 'musuh', alasan: 'Mr. White berhasil menebak kata warga!' });
+          if (normal(g.tebakan) === normal(g.kataWarga)) akhiri('musuh', 'Mr. White berhasil menebak kata warga!');
           else cekMenang(g.hidup, g.putaran);
         }}>
           <Pesan emoji="🎯" judul={`Kesempatan terakhir, ${p(g.diusir.id).nama}!`} isi="Tebak kata yang dipegang para warga. Benar = pihakmu menang!" />
           <input value={g.tebakan} onChange={(e) => ubah({ tebakan: e.target.value })} placeholder="Tebakanmu…" autoFocus
             className="rounded-2xl border-4 border-[#1A1033] bg-white px-4 py-3 text-2xl font-bold outline-none" />
-          <Tombol type="submit" warna="#1A1033" disabled={!g.tebakan.trim()}>Tebak!</Tombol>
+          <Tombol cepat type="submit" warna="#1A1033" disabled={!g.tebakan.trim()}>Tebak!</Tombol>
         </form>
       </Layar>
     );
@@ -139,10 +149,8 @@ export default function PenyusupOff({ pemain, opsi, meta, selesai }) {
         <p className="font-black">Kata warga: {g.kataWarga} · Kata penyusup: {g.kataPenyusup}</p>
         {pemain.map((x) => <p key={x.id} className="font-bold">{x.avatar} {x.nama}: {EMOJI_PERAN[g.peran[x.id]]} {NAMA_PERAN[g.peran[x.id]]}</p>)}
       </Kartu>
-      <div className="mt-auto grid grid-cols-2 gap-3">
-        <Tombol warna="#FFFFFF" terang={false} className="!text-xl" onClick={() => setG(bagi(pemain, opsi))}>🔁 Main lagi</Tombol>
-        <Tombol warna="#1A1033" className="!text-xl" onClick={() => selesai(`${g.pemenang === 'warga' ? 'Warga' : 'Penyusup'} menang. ${g.alasan}`)}>Selesai</Tombol>
-      </div>
+      <p className="text-center font-black">🎯 Poin: warga menang +2 · penyusup/Mr. White menang +3 (tiap orang)</p>
+      <Tombol warna="#1A1033" className="mt-auto" onClick={() => selesai(`${g.pemenang === 'warga' ? 'Warga' : 'Penyusup'} menang. ${g.alasan}`)}>Lihat poin 🏆</Tombol>
     </Layar>
   );
 }

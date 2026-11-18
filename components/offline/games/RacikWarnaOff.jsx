@@ -54,7 +54,7 @@ export default function RacikWarnaOff({ pemain, opsi, meta, tambah, selesai }) {
         <div style={{ background: hex }} className="grid place-items-center"><span className="rounded-lg bg-[#1A1033]/70 px-2 py-1 text-sm font-black text-white">RACIKANMU</span></div>
       </div>
       <PenyetelWarna hsl={hsl} onUbah={setHsl} />
-      <Tombol warna="#1A1033" onClick={kunci}>🔒 Kunci jawaban</Tombol>
+      <Tombol cepat warna="#1A1033" onClick={kunci}>🔒 Kunci jawaban</Tombol>
     </Layar>
   );
 }

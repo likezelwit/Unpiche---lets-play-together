@@ -1,6 +1,7 @@
 'use client';
 // components/ui/index.jsx — Komponen dasar bergaya neo-brutalis: border tebal, bayangan keras, tombol besar.
 import { useSisaMs } from '@/hooks/useSisaMs';
+import { useMuat } from './Muat';
 
 export const INK = '#1A1033';
 
@@ -14,12 +15,18 @@ export function Layar({ warna = '#FFF8E7', children, className = '' }) {
   );
 }
 
-export function Tombol({ warna = '#5B2EFF', terang = true, kecil = false, className = '', style, children, ...props }) {
+/* Tombol utama. Bila `muat` aktif, setiap ketukan menampilkan loading (durasi menyesuaikan kecepatan HP/koneksi) sebelum
+   tindakan dijalankan. Mode 1 HP: aktif otomatis. Tambahkan `cepat` untuk tombol yang butuh respons instan (mis. Benar/Lewati). */
+export function Tombol({ warna = '#5B2EFF', terang = true, kecil = false, cepat = false, muat, className = '', style, onClick, children, ...props }) {
+  const { jalankan, otomatis } = useMuat();
+  const pakai = !cepat && (muat ?? otomatis) && typeof onClick === 'function';
+  const klik = pakai ? (e) => jalankan(() => onClick(e)) : onClick;
   return (
     <button
       {...props}
+      onClick={klik}
       style={{ background: warna, color: terang ? '#fff' : INK, ...style }}
-      className={`rounded-2xl border-4 border-[#1A1033] font-black shadow-[5px_5px_0_#1A1033] transition active:translate-x-[3px] active:translate-y-[3px] active:shadow-[2px_2px_0_#1A1033] disabled:opacity-40 disabled:shadow-none ${kecil ? 'px-4 py-2 text-base' : 'px-6 py-4 text-2xl'} ${className}`}
+      className={`rounded-2xl border-4 border-[#1A1033] font-black shadow-[5px_5px_0_#1A1033] transition active:translate-x-[3px] active:translate-y-[3px] active:shadow-[2px_2px_0_#1A1033] disabled:opacity-40 disabled:shadow-none ${kecil ? 'min-h-[52px] px-5 py-3 text-lg' : 'min-h-[64px] px-6 py-4 text-2xl'} ${className}`}
     >
       {children}
     </button>
@@ -66,7 +73,7 @@ export function Judul({ children, kecil }) {
 export function Chip({ aktif, children, ...props }) {
   return (
     <button {...props} aria-pressed={aktif}
-      className={`rounded-full border-4 border-[#1A1033] px-4 py-1 text-base font-black transition ${aktif ? 'bg-[#1A1033] text-white' : 'bg-white'} disabled:opacity-60`}>
+      className={`min-h-[44px] rounded-full border-4 border-[#1A1033] px-4 py-2 text-base font-black transition ${aktif ? 'bg-[#1A1033] text-white' : 'bg-white'} disabled:opacity-60`}>
       {children}
     </button>
   );

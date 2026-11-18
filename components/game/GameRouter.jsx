@@ -41,7 +41,7 @@ export default function GameRouter() {
           </span>
         ))}
       </div>
-      <div className="flex-1">
+      <div key={`${s.jenis}-${s.fase}`} className="anim-layar flex-1">
         {Komponen ? <Komponen s={s} meta={meta} /> : <Layar><Pesan emoji="🤔" judul="Game tidak dikenal" /></Layar>}
       </div>
     </div>

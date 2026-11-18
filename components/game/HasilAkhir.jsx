@@ -1,35 +1,32 @@
 'use client';
+import { useState } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
-import { Layar, Tombol, Kartu, Judul } from '@/components/ui';
-
-const MEDALI = ['🥇', '🥈', '🥉'];
+import { Layar, Tombol } from '@/components/ui';
+import PapanHasil from '@/components/efek/PapanHasil';
 
 export default function HasilAkhir() {
-  const { room, idPemain, kembaliLobi, daftarGame } = usePermainan();
+  const { room, idPemain, kembaliLobi, mulai, daftarGame } = usePermainan();
+  const [galat, setGalat] = useState('');
   const meta = daftarGame.find((g) => g.id === room.mode);
-  const papan = room.hasil?.papanSkor ?? [];
+  const papan = (room.hasil?.papanSkor ?? []).map((p) => ({ ...p, total: p.total ?? p.skor }));
   const sayaHost = room.idHost === idPemain;
-  const tertinggi = papan[0]?.skor ?? 0;
+
+  // Main lagi: game yang sama dimulai lagi (dengan hitung mundur), poin total terus bertambah
+  const mainLagi = async () => { const r = await mulai(); if (r && r.ok === false) setGalat(r.pesan || 'Tidak bisa memulai lagi.'); };
 
   return (
     <Layar warna={meta?.warna ?? '#FFE14D'}>
-      <div className="text-center">
-        <div className="anim-pop text-6xl">🏆</div>
-        <Judul>Hasil {meta?.nama}</Judul>
-        {room.hasil?.ringkasan && <p className="mt-1 text-lg font-bold">{room.hasil.ringkasan}</p>}
-      </div>
-      <Kartu className="flex flex-col gap-2">
-        {papan.map((p, i) => (
-          <div key={p.id} className={`anim-naik flex items-center justify-between rounded-xl border-4 border-[#1A1033] px-3 py-2 ${p.skor === tertinggi && tertinggi > 0 ? 'bg-[#FFE14D]' : 'bg-white'}`} style={{ animationDelay: `${i * 80}ms` }}>
-            <span className="text-lg font-black">{MEDALI[i] ?? `${i + 1}.`} {p.avatar} {p.nama}{p.id === idPemain ? ' (kamu)' : ''}</span>
-            <span className="text-2xl font-black tabular-nums">{p.skor}</span>
-          </div>
-        ))}
-      </Kartu>
+      <PapanHasil papan={papan} idSaya={idPemain} judul={`Hasil ${meta?.nama ?? ''}`} ringkasan={room.hasil?.ringkasan} />
+      {galat && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-4 py-3 font-bold">{galat}</p>}
       <div className="mt-auto">
         {sayaHost
-          ? <Tombol warna="#5B2EFF" className="w-full" onClick={kembaliLobi}>Kembali ke lobi</Tombol>
-          : <p className="text-center text-lg font-bold">Menunggu host membuka lobi…</p>}
+          ? (
+            <div className="grid grid-cols-2 gap-3">
+              <Tombol muat warna="#FFFFFF" terang={false} className="!text-xl" onClick={mainLagi}>🔁 Main lagi</Tombol>
+              <Tombol muat warna="#5B2EFF" className="!text-xl" onClick={kembaliLobi}>Ke lobi</Tombol>
+            </div>
+          )
+          : <p className="text-center text-lg font-bold">Menunggu host: main lagi atau kembali ke lobi…</p>}
       </div>
     </Layar>
   );

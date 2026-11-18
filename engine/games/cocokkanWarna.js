@@ -1,17 +1,20 @@
-// games/cocokkanWarna.js — Cocokkan Warna: sistem memilih satu warna, semua pemain berburu benda berwarna itu,
-// memotretnya, lalu sistem menghitung seberapa mirip warna benda dengan warna target (dalam persen).
+// games/cocokkanWarna.js — Cocokkan Warna: hitung mundur 3-2-1 → sistem "gacha" satu warna dari palet pilihan →
+// semua pemain berburu benda berwarna itu & memotretnya → setelah semua selesai sistem MENGECEK → baru hasil (% kemiripan) muncul.
 // Klien mengirim warna rata-rata di titik bidik foto (`hex`); persen dihitung host dengan fungsi yang sama untuk semua.
 import { pilih, sisa, buatPengatur } from '../util.js';
-import { kemiripan, hexSah, SKALA_FOTO } from '../warna.js';
+import { kemiripan, hexSah, SKALA_FOTO, warnaPalet, PALET } from '../warna.js';
+
+export const MS_HITUNG = 3000, MS_GACHA = 4200, MS_CEK = 3000, MS_HASIL = 7000;
 
 export default {
   id: 'cocokkan_warna', nama: 'Cocokkan Warna', emoji: '📸', warna: '#BA68C8', butuhKamera: true,
-  deskripsi: 'Sistem memilih warna. Cari benda berwarna sama, foto, dan lihat seberapa persen warnanya cocok!',
-  minPemain: 2, maksPemain: 20, opsi: { ronde: [3, 5, 8], durasi: [30, 45, 60] }, bawaan: { ronde: 5, durasi: 45 },
+  deskripsi: 'Sistem mengacak satu warna dari palet pilihanmu. Cari benda berwarna sama, foto, lalu sistem mengecek berapa persen cocoknya!',
+  minPemain: 2, maksPemain: 20,
+  opsi: { palet: Object.keys(PALET), ronde: [3, 5, 8], durasi: [30, 45, 60] }, bawaan: { palet: 'klasik', ronde: 5, durasi: 45 },
 
   buat(ctx) {
     let daftar = [], rondeKe = 0;
-    const s = { fase: 'foto', target: null, berakhir: 0, kirim: {}, hasil: [] };
+    const s = { fase: 'hitung', target: null, berakhir: 0, kirim: {}, hasil: [] };
     const { atur, batal } = buatPengatur(ctx, s);
 
     function mulaiRonde() {
@@ -20,8 +23,12 @@ export default {
         batal(); s.fase = 'selesai'; ctx.sinkron();
         return ctx.timer(2500, () => ctx.selesai());
       }
-      s.target = daftar.pop() ?? pilih(daftar); s.kirim = {}; s.hasil = [];
-      atur('foto', ctx.pengaturan.durasi * 1000, akhiriRonde);
+      if (!daftar.length) daftar = warnaPalet(ctx.pengaturan.palet).sort(() => Math.random() - 0.5);
+      s.target = daftar.pop(); s.kirim = {}; s.hasil = [];
+      atur('hitung', MS_HITUNG, () => atur('gacha', MS_GACHA, () => atur('foto', ctx.pengaturan.durasi * 1000, mulaiCek)));
+    }
+    function mulaiCek() {
+      atur('cek', MS_CEK, akhiriRonde);
     }
     function akhiriRonde() {
       s.hasil = ctx.aktif().map((p) => {
@@ -30,22 +37,22 @@ export default {
         ctx.tambahSkor(p.id, Math.round(pct / 10)); // 0–10 poin per ronde
         return { id: p.id, nama: p.nama, hex, pct };
       }).sort((a, b) => b.pct - a.pct);
-      atur('hasil', 6000, mulaiRonde);
+      atur('hasil', MS_HASIL, mulaiRonde);
     }
 
     return {
-      async mulai() { daftar = await ctx.konten('cari_warna', 50); mulaiRonde(); },
+      async mulai() { mulaiRonde(); },
       tangani(id, aksi, data) {
         if (aksi !== 'foto' || s.fase !== 'foto' || s.kirim[id] || !hexSah(data.hex)) return;
         s.kirim[id] = data.hex.toUpperCase();
-        if (ctx.aktif().every((p) => s.kirim[p.id])) akhiriRonde();
+        if (ctx.aktif().every((p) => s.kirim[p.id])) mulaiCek(); // semua sudah foto → sistem mengecek
       },
       lihat(id) {
-        const saya = s.kirim[id] ?? null;
         return {
-          fase: s.fase, target: s.target, sisaMs: sisa(s.berakhir),
-          sayaSudah: Boolean(saya), sayaPct: saya ? kemiripan(saya, s.target.hex, SKALA_FOTO) : null, sayaHex: saya,
-          sudahKirim: Object.keys(s.kirim).length, jumlah: ctx.aktif().length,
+          fase: s.fase, sisaMs: sisa(s.berakhir), durasi: ctx.pengaturan.durasi,
+          target: ['gacha', 'foto', 'cek', 'hasil'].includes(s.fase) ? s.target : null,
+          palet: warnaPalet(ctx.pengaturan.palet).map((c) => ({ nama: c.nama, hex: c.hex })),
+          sayaSudah: Boolean(s.kirim[id]), sudahKirim: Object.keys(s.kirim).length, jumlah: ctx.aktif().length,
           hasil: s.fase === 'hasil' ? s.hasil : [],
           rondeKe: Math.min(rondeKe, ctx.pengaturan.ronde), total: ctx.pengaturan.ronde,
         };
