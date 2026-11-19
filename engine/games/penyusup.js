@@ -28,30 +28,17 @@ export function validasiPeran(pengaturan, jumlah) {
 }
 
 export default {
-  id: 'penyusup', nama: 'Siapa Dalangnya?', emoji: '🎭', warna: '#2EE6A6',
-  deskripsi: 'Semua dapat kata yang sama, kecuali Dalang yang katanya berbeda. Beri petunjuk, lalu voting siapa paling janggal!',
+  id: 'penyusup', nama: 'Siapa Penyusup?', emoji: '🕵️', warna: '#2EE6A6',
+  deskripsi: 'Semua dapat kata yang sama, kecuali Penyusup yang katanya mirip. Ada juga Mr. White yang tidak punya kata! Beri petunjuk, lalu voting.',
   minPemain: 3, maksPemain: 20,
-  // mode: 'klasik' (warga & dalang dapat kata, ada Mr. White opsional) | 'aturPeranku' (hanya label peran, tak ada kata, tak ada Mr. White)
   // Opsi:
-  //   penyusup/mrWhite : stepper jumlah peran (diisi 0 untuk meniadakan, total minimal 1) — hanya mode klasik
-  //   durasiPetunjuk  : durasi (detik) tiap orang memberi petunjuk (default 25)
+  //   penyusup/mrWhite : stepper jumlah peran (diisi 0 untuk meniadakan, total minimal 1)
+  //   durasiPetunjuk  : durasi (detik) tiap orang memberi petunjuk (default 25, bisa diatur host)
   //   durasiVoting   : durasi (detik) fase voting (default 45)
-  //   durasiPeran    : durasi (detik) fase lihat peran/kata di awal (default 15)
-  opsi: {
-    mode: ['klasik', 'aturPeranku'],
-    penyusup: { min: 0, maks: 9 }, mrWhite: { min: 0, maks: 9 },
-    durasiPetunjuk: { min: 10, maks: 180 }, durasiVoting: { min: 10, maks: 180 }, durasiPeran: { min: 10, maks: 180 },
-  },
-  bawaan: { mode: 'klasik', penyusup: 1, mrWhite: 0, durasiPetunjuk: 25, durasiVoting: 45, durasiPeran: 15 },
-  validasi: (pengaturan, jumlah) => {
-    if (pengaturan.mode === 'aturPeranku') {
-      const peny = Number(pengaturan.penyusup) || 1;
-      if (peny < 1) return 'Minimal 1 Dalang.';
-      if (peny > batasMusuh(jumlah)) return `Untuk ${jumlah} pemain, Dalang maksimal ${batasMusuh(jumlah)}.`;
-      return null;
-    }
-    return validasiPeran(pengaturan, jumlah);
-  },
+  //   durasiPeran    : durasi (detik) fase lihat kata di awal (default 15)
+  opsi: { penyusup: { min: 0, maks: 9 }, mrWhite: { min: 0, maks: 9 }, durasiPetunjuk: { min: 10, maks: 180 }, durasiVoting: { min: 10, maks: 180 }, durasiPeran: { min: 10, maks: 180 } },
+  bawaan: { penyusup: 1, mrWhite: 0, durasiPetunjuk: 25, durasiVoting: 45, durasiPeran: 15 },
+  validasi: (pengaturan, jumlah) => validasiPeran(pengaturan, jumlah),
 
   buat(ctx) {
     const s = {
@@ -116,9 +103,6 @@ export default {
 
     return {
       async mulai() {
-        const mode = ctx.pengaturan.mode || 'klasik';
-        // Mode aturPeranku: tak ada kata, tak ada Mr. White. Warga/Dalang hanya lihat label perannya.
-        const paksaMr0 = mode === 'aturPeranku';
         // Ambil pasangan kata yang belum dipakai di sesi ini (riwayat).
         const semua = await ctx.konten('pasangan_kata', 200);
         const belumTerpakai = semua.filter((p) => !riwayat.some((r) => r.kataWarga === p.kataWarga && r.kataPenyusup === p.kataPenyusup));
@@ -129,7 +113,7 @@ export default {
         kataPenyusup = tukar ? pasangan.kataWarga : pasangan.kataPenyusup;
         const ids = acak(ctx.aktif().map((p) => p.id));
         hidup = [...ids];
-        komposisi = susunKomposisi(ids.length, ctx.pengaturan.penyusup, paksaMr0 ? 0 : ctx.pengaturan.mrWhite);
+        komposisi = susunKomposisi(ids.length, ctx.pengaturan.penyusup, ctx.pengaturan.mrWhite);
         const nPeny = komposisi.penyusup, nMr = komposisi.mrWhite;
         ids.forEach((id, i) => { peran[id] = i < nPeny ? 'penyusup' : i < nPeny + nMr ? 'mrwhite' : 'warga'; });
         atur('peran', msPeran(), mulaiPutaran);
@@ -152,24 +136,19 @@ export default {
       lihat(id) {
         const r = peran[id];
         const tampilDiusir = s.diusir && ['hasil_vote', 'tebak_mrwhite', 'selesai'].includes(s.fase);
-        const mode = ctx.pengaturan.mode || 'klasik';
-        const aturPeranku = mode === 'aturPeranku';
-        // Mode aturPeranku: tak ada kata & tak ada Mr. White. Warga/Dalang hanya lihat label perannya.
-        const kataSaya = aturPeranku ? null : (r === 'mrwhite' ? null : r === 'penyusup' ? kataPenyusup : kataWarga);
         return {
           fase: s.fase, putaran: s.putaran, sisaMs: sisa(s.berakhir), komposisi,
-          mode, aturPeranku,
           adaPenyusup: adaPenyusup(), // false → UI tak menampilkan "Penyusup" sama sekali
           petunjuk: s.petunjuk.map((p) => ({ ...p, nama: ctx.nama(p.id) })),
           pemain: ctx.pemain().map((p) => ({ id: p.id, nama: p.nama, avatar: p.avatar })),
           hidup, giliranId: s.giliranId, giliranNama: s.giliranId ? ctx.nama(s.giliranId) : null,
-          kataSaya, mrWhite: !aturPeranku && r === 'mrwhite', sayaHidup: hidup.includes(id),
-          peranSaya: r, // label peran: 'warga' | 'penyusup' | 'mrwhite' (dipakai mode aturPeranku)
+          kataSaya: r === 'mrwhite' ? null : r === 'penyusup' ? kataPenyusup : kataWarga,
+          mrWhite: r === 'mrwhite', sayaHidup: hidup.includes(id),
           sudahVote: Object.keys(s.suara), suaraSaya: s.suara[id] || null,
           suaraDetail: s.fase === 'hasil_vote' ? s.suara : null, tally: s.fase === 'hasil_vote' ? s.tally : [],
           diusir: tampilDiusir ? { ...s.diusir, nama: ctx.nama(s.diusir.id) } : null,
           sayaDiusir: s.diusir?.id === id, pemenang: s.pemenang, alasan: s.alasan,
-          ungkap: s.fase === 'selesai' ? { kataWarga: aturPeranku ? null : kataWarga, kataPenyusup: aturPeranku ? null : kataPenyusup, peran, adaPenyusup: adaPenyusup(), aturPeranku } : null,
+          ungkap: s.fase === 'selesai' ? { kataWarga, kataPenyusup, peran, adaPenyusup: adaPenyusup() } : null,
         };
       },
       ringkasan: () => (s.pemenang ? `${s.pemenang === 'warga' ? 'Warga' : 'Penyusup'} menang. ${s.alasan}` : null),

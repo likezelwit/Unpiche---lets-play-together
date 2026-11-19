@@ -1,25 +1,19 @@
 'use client';
 // Memories versi 1 HP: ingat urutan warna (gaya Simon). Tak pakai ronde — terus berjalan, makin lama makin susah.
-// Revisi: makin lama makin cepat + jumlah warna bertambah (mulai 3, naik ke 4, 5, 6) seiring naik level.
 // Salah = tersingkir; terakhir bertahan menang. Satu HP dipakai bersama (oper saat putar urutan).
 import { useEffect, useMemo, useState } from 'react';
 import { Layar, Pesan, Kartu } from '@/components/ui';
 import { OperHP } from '../kit';
 import { antara } from '@/engine/util.js';
 
-// Pool warna yang akan ditambah seiring level. Mulai dengan 3, nanti 4, 5, 6.
-const SEMUA_PAD = [
+const PAD = [
   { warna: '#E53935', nama: 'Merah' }, { warna: '#1E88E5', nama: 'Biru' },
   { warna: '#FDD835', nama: 'Kuning' }, { warna: '#43A047', nama: 'Hijau' },
-  { warna: '#FF7043', nama: 'Oranye' }, { warna: '#8E24AA', nama: 'Ungu' },
 ];
-const LANGKAH_MS = 720;
-// Jumlah pad aktif per ronde: ronde 1-2 = 3, 3-5 = 4, 6-9 = 5, 10+ = 6.
-const jumlahPad = (r) => (r >= 10 ? 6 : r >= 6 ? 5 : r >= 3 ? 4 : 3);
+const LANGKAH_MS = 700;
 
 export default function MemoriOff({ pemain, opsi, meta, tambah, selesai }) {
-  const padAktif = useMemo(() => SEMUA_PAD.slice(0, jumlahPad(1)), []);
-  const [seq, setSeq] = useState(() => [antara(0, 2), antara(0, 2)]); // pakai indeks 0..2 awalnya
+  const [seq, setSeq] = useState(() => [antara(0, 3), antara(0, 3)]);
   const [hidup, setHidup] = useState(() => pemain.map((p) => p.id));
   const [giliran, setGiliran] = useState(0); // index pemain yang sedang menjawab
   const [fase, setFase] = useState('tonton'); // tonton | jawab | hasil | selesai
@@ -27,24 +21,20 @@ export default function MemoriOff({ pemain, opsi, meta, tambah, selesai }) {
   const [masukan, setMasukan] = useState([]);
   const [ronde, setRonde] = useState(1);
   const [eliminasi, setEliminasi] = useState([]);
-  const [pad, setPad] = useState(padAktif);
   const p = (id) => pemain.find((x) => x.id === id);
   const pemainSekarang = p(hidup[giliran]);
-  const langkahMs = Math.max(360, LANGKAH_MS - ronde * 18); // makin lama makin cepat
 
-  // Naik level: perbarui jumlah pad aktif sesuai ronde.
-  useEffect(() => { setPad(SEMUA_PAD.slice(0, jumlahPad(ronde))); }, [ronde]);
-
-  // Animasikan urutan: tiap langkah menyala langkahMs.
+  // Animasikan urutan: tiap langkah menyala LANGKAH_MS.
   useEffect(() => {
     setMasukan([]);
     setNyala(null);
     const timer = [];
-    seq.forEach((idx, i) => {
-      timer.push(setTimeout(() => setNyala(idx), 600 + i * langkahMs));
-      timer.push(setTimeout(() => setNyala(null), 600 + i * langkahMs + langkahMs * 0.6));
+    seq.forEach((pad, i) => {
+      timer.push(setTimeout(() => setNyala(pad), 600 + i * LANGKAH_MS));
+      timer.push(setTimeout(() => setNyala(null), 600 + i * LANGKAH_MS + LANGKAH_MS * 0.6));
     });
-    const selesaiTonton = 600 + seq.length * langkahMs + 400;
+    // Setelah urutan selesai → masuk fase jawab.
+    const selesaiTonton = 600 + seq.length * LANGKAH_MS + 400;
     timer.push(setTimeout(() => setFase('jawab'), selesaiTonton));
     return () => timer.forEach(clearTimeout);
   }, [seq, ronde]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -56,18 +46,19 @@ export default function MemoriOff({ pemain, opsi, meta, tambah, selesai }) {
     const baru = [...masukan, i];
     setMasukan(baru);
     if (baru.length === seq.length) {
+      // Cek jawaban pemain ini.
       const benar = baru.every((v, idx) => v === seq[idx]);
       if (benar) {
         tambah(pemainSekarang.id, 1);
+        // Lanjut ke pemain berikutnya (urut hidup).
         const next = (giliran + 1) % hidup.length;
         if (next === 0) {
-          // Semua sudah jawab di ronde ini → naik level (tambah 1-2 langkah + mungkin tambah warna baru).
+          // Semua sudah jawab di ronde ini → naik level (tambah 1-2 langkah).
           setRonde((r) => r + 1);
           setSeq((s) => {
-            const tambahan = ronde >= 3 ? 2 : 1;
-            const maxIdx = jumlahPad(ronde + 1) - 1;
+            const tambahan = ronde >= 3 ? 2 : 1; // makin lama makin cepat memanjang
             const baru2 = [...s];
-            for (let k = 0; k < tambahan; k++) baru2.push(antara(0, maxIdx));
+            for (let k = 0; k < tambahan; k++) baru2.push(antara(0, 3));
             return baru2;
           });
           setGiliran(0);
@@ -76,6 +67,7 @@ export default function MemoriOff({ pemain, opsi, meta, tambah, selesai }) {
         }
         setFase('tonton');
       } else {
+        // Salah → tersingkir.
         setEliminasi((e) => [...e, pemainSekarang.id]);
         const hidupBaru = hidup.filter((id) => id !== pemainSekarang.id);
         if (hidupBaru.length <= 1) {
@@ -84,6 +76,7 @@ export default function MemoriOff({ pemain, opsi, meta, tambah, selesai }) {
           return;
         }
         setHidup(hidupBaru);
+        // Posisi giliran: jika giliran terakhir tersingkir, reset ke 0.
         setGiliran((g) => g >= hidupBaru.length ? 0 : g);
         setFase('tonton');
       }
@@ -106,19 +99,19 @@ export default function MemoriOff({ pemain, opsi, meta, tambah, selesai }) {
   const judul = fase === 'tonton' ? 'Perhatikan urutannya…' : `Ulangi! ${masukan.length}/${seq.length}`;
   return (
     <Layar warna={meta.warna}>
-      <p className="font-bold">Level {ronde} · {seq.length} langkah · {pad.length} warna · {hidup.length} pemain bertahan</p>
+      <p className="font-bold">Ronde {ronde} · {seq.length} langkah · {hidup.length} pemain bertahan</p>
       <h2 className="text-center text-3xl font-black leading-tight">{judul}</h2>
       {fase === 'jawab' && (
         <p className="text-center font-bold">Giliran: {pemainSekarang.avatar} {pemainSekarang.nama}</p>
       )}
       <div className="grid flex-1 grid-cols-2 gap-3">
-        {pad.map((pd, i) => (
-          <button key={i} onClick={() => tekan(i)} aria-label={pd.nama} disabled={fase !== 'jawab'}
-            style={{ background: pd.warna, opacity: nyala === i ? 1 : 0.45, transform: nyala === i ? 'scale(1.04)' : 'scale(1)' }}
+        {PAD.map((pad, i) => (
+          <button key={i} onClick={() => tekan(i)} aria-label={pad.nama} disabled={fase !== 'jawab'}
+            style={{ background: pad.warna, opacity: nyala === i ? 1 : 0.45, transform: nyala === i ? 'scale(1.04)' : 'scale(1)' }}
             className="min-h-32 rounded-3xl border-4 border-[#1A1033] shadow-[5px_5px_0_#1A1033] transition-all duration-100" />
         ))}
       </div>
-      {fase === 'tonton' && <p className="text-center font-bold">👀 Semua perhatikan urutan yang menyala. Makin lama makin cepat & warna bertambah!</p>}
+      {fase === 'tonton' && <p className="text-center font-bold">👀 Semua perhatikan urutan yang menyala.</p>}
     </Layar>
   );
 }

@@ -110,48 +110,14 @@ export function IsiKata({ kata, mrWhite, tinggi = 320 }) {
   );
 }
 
-/* ───────────── Stepper angka (− xx +) ─────────────
-   xx bisa DIKLIK untuk edit langsung (input angka), jadi tak perlu tekan + berkali-kali.
-   Bug lama: tombol + tak bisa dipakai sampai maks (fixed: clamp saat ubah). */
-export function Stepper({ nilai, min = 0, maks = 9, onUbah, disabled, label, langkah = 1 }) {
-  const [edit, setEdit] = useState(false);
+/* ───────────── Stepper angka (− 2 +) ───────────── */
+export function Stepper({ nilai, min = 0, maks = 9, onUbah, disabled, label }) {
   const btn = 'h-12 w-12 rounded-xl border-4 border-[#1A1033] bg-white text-2xl font-black leading-none disabled:opacity-40 active:translate-y-[2px]';
-  const jepit = (v) => Math.max(min, Math.min(maks, Math.round(Number(v) || min)));
-  const terapkan = (v) => { setEdit(false); const n = jepit(v); if (n !== nilai) onUbah?.(n); };
   return (
     <div className="flex items-center gap-2" role="group" aria-label={label}>
-      <button className={btn} disabled={disabled || nilai <= min} onClick={() => onUbah?.(jepit(nilai - langkah))} aria-label="Kurangi">−</button>
-      {edit
-        ? <input type="number" inputMode="numeric" value={nilai} autoFocus
-            onBlur={(e) => terapkan(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') terapkan(e.target.value); if (e.key === 'Escape') setEdit(false); }}
-            min={min} max={maks}
-            className="w-16 rounded-lg border-4 border-[#1A1033] bg-white px-2 py-1 text-center text-2xl font-black tabular-nums outline-none focus-visible:ring-4 focus-visible:ring-[#5B2EFF]" />
-        : <button onClick={() => !disabled && setEdit(true)} className="min-h-[44px] min-w-[3rem] rounded-lg border-2 border-[#1A1033] bg-white px-2 text-2xl font-black tabular-nums active:translate-y-[2px]" aria-label={`Ubah ${label} (klik untuk edit)`} title="Klik untuk ketik angka langsung">{nilai}</button>}
-      <button className={btn} disabled={disabled || nilai >= maks} onClick={() => onUbah?.(jepit(nilai + langkah))} aria-label="Tambah">+</button>
-    </div>
-  );
-}
-
-/* ───────────── Swipe horizontal: ganti item ─────────────
-   Dipakai untuk "geser ke kanan/kiri ganti pemain" di layar Giliran menebak.
-   `onKiri` & `onKanan` dipanggil saat swipe cukup jauh. Anak-anak tetap bisa scroll vertikal. */
-export function SwipeGanti({ onKiri, onKanan, children, className = '' }) {
-  const awal = useRef(null);
-  const turun = (e) => { awal.current = { x: e.clientX, y: e.clientY, t: performance.now() }; };
-  const lepas = (e) => {
-    if (!awal.current) return;
-    const dx = e.clientX - awal.current.x, dy = e.clientY - awal.current.y, dt = performance.now() - awal.current.t;
-    awal.current = null;
-    // Hanya swipe horizontal cepat & jauh, dan bukan scroll vertikal.
-    if (dt > 700) return;
-    if (Math.abs(dx) < 60) return;
-    if (Math.abs(dy) > Math.abs(dx)) return;
-    if (dx > 0) onKanan?.(); else onKiri?.();
-  };
-  return (
-    <div onPointerDown={turun} onPointerUp={lepas} className={className} style={{ touchAction: 'pan-y' }}>
-      {children}
+      <button className={btn} disabled={disabled || nilai <= min} onClick={() => onUbah(nilai - 1)} aria-label="Kurangi">−</button>
+      <span className="w-8 text-center text-2xl font-black tabular-nums">{nilai}</span>
+      <button className={btn} disabled={disabled || nilai >= maks} onClick={() => onUbah(nilai + 1)} aria-label="Tambah">+</button>
     </div>
   );
 }
@@ -223,8 +189,7 @@ export function GeserMode({ mode, onUbah }) {
    Seluruh layar tertutup kartu. Tarik ke atas untuk melihat kata di belakangnya; lepas = kartu turun menutup lagi.
    `atas` = isi di belakang kartu (kata), `bawah` = tombol tetap di dasar layar (mis. "Sudah hafal").
    Tombol `bawah` hanya muncul SETELAH kartu ditarik paling atas (snap), dan menghilang saat kartu diturunkan.
-   Tombol menempel pada bagian bawah kartu (bukan di luar kartu) — ikut naik saat kartu ditarik.
-   PERBAIKAN: saat kartu sudah mentok di atas (nempel), ketuk sekali untuk TURUNKAN kembali (toggle snap). */
+   Tombol menempel pada bagian bawah kartu (bukan di luar kartu) — ikut naik saat kartu ditarik. */
 export function KartuLayarPenuh({ atas, bawah, judul = 'KARTU RAHASIA', petunjuk = 'Tarik kartu ke atas untuk melihat katamu', warna = '#5B2EFF' }) {
   const [dy, setDy] = useState(0), [seret, setSeret] = useState(false), [tinggi, setTinggi] = useState(700);
   const [nempel, setNempel] = useState(false); // true saat kartu sudah ditarik penuh (snap ke atas)
@@ -236,6 +201,7 @@ export function KartuLayarPenuh({ atas, bawah, judul = 'KARTU RAHASIA', petunjuk
     if (!seret) return;
     const baru = Math.max(0, Math.min(tinggi, awal.current - e.clientY));
     setDy(baru);
+    // Saat melewati ambang snap, anggap kartu "terbuka penuh" → tombol bawah muncul.
     setNempel(baru >= SNAP);
   };
   const lepas = () => {
@@ -244,17 +210,11 @@ export function KartuLayarPenuh({ atas, bawah, judul = 'KARTU RAHASIA', petunjuk
     if (dy >= SNAP) { setDy(tinggi); setNempel(true); }
     else { setDy(0); setNempel(false); }
   };
-  // Toggle: ketuk kartu (bukan saat sedang seret) untuk buka/tutup.
-  const ketuk = () => {
-    if (seret) return;
-    if (nempel) { setDy(0); setNempel(false); }
-    else { setDy(tinggi); setNempel(true); }
-  };
   const buka = Math.min(1, dy / SNAP);
   return (
     <div className="fixed inset-0 z-40 overflow-hidden bg-[#FFF8E7]">
       <div className="absolute inset-0 flex flex-col items-center justify-start gap-3 px-6 pt-[46dvh] text-center">{atas}</div>
-      <div onPointerDown={turun} onPointerMove={gerak} onPointerUp={lepas} onPointerCancel={lepas} onClick={ketuk}
+      <div onPointerDown={turun} onPointerMove={gerak} onPointerUp={lepas} onPointerCancel={lepas}
         style={{ background: warna, transform: `translateY(${-dy}px)`, transition: seret ? 'none' : 'transform .32s cubic-bezier(.2,1.15,.4,1)', touchAction: 'none' }}
         className="absolute inset-0 flex cursor-grab flex-col items-center justify-center gap-3 rounded-b-[2.5rem] border-b-8 border-[#1A1033] px-6 text-center text-white shadow-[0_10px_0_rgba(26,16,51,.25)]">
         <span className="text-8xl" style={{ opacity: 1 - buka * 0.6 }}>🂠</span>
@@ -271,12 +231,6 @@ export function KartuLayarPenuh({ atas, bawah, judul = 'KARTU RAHASIA', petunjuk
       {!nempel && !seret && (
         <div className="pointer-events-none absolute inset-x-0 bottom-6 z-10 mx-auto max-w-md px-5 text-center">
           <p className="anim-denyut rounded-full border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-2 text-base font-black text-[#1A1033]">↑ Tarik kartu ke atas dulu untuk lihat kata</p>
-        </div>
-      )}
-      {/* Petunjuk saat sudah nempel: ketuk untuk tutup */}
-      {nempel && !seret && (
-        <div className="pointer-events-none absolute inset-x-0 top-6 z-10 mx-auto max-w-md px-5 text-center">
-          <p className="rounded-full border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-2 text-base font-black text-[#1A1033]">↓ Ketuk kartu untuk tutup kembali</p>
         </div>
       )}
     </div>

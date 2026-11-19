@@ -35,26 +35,3 @@ input { user-select: text; }
 .anim-denyut { animation: denyut .9s ease-in-out infinite; }
 .konfeti { position: fixed; top: 0; z-index: 60; pointer-events: none; animation: jatuh var(--d,3s) linear var(--t,0s) forwards; }
 @media (prefers-reduced-motion: reduce) { .anim-layar, .anim-tumbuh, .anim-denyut, .konfeti { animation: none; } .konfeti { display: none; } }
-
-/* ───────────── Layout landscape paksa untuk "Kata di dahi" ─────────────
-   Saat HP fisik portrait, konten dirotasi 90° agar menyerupai landscape.
-   Kontainer mengikuti dimensi viewport yang ditukar (width↔height). */
-.landscape-paksa {
-  position: fixed; inset: 0; z-index: 50; overflow: hidden;
-}
-@media (orientation: portrait) {
-  .landscape-paksa {
-    width: 100dvh; height: 100dvw;
-    transform: rotate(90deg);
-    transform-origin: top left;
-    top: 0; left: 100%;
-  }
-}
-@media (orientation: landscape) {
-  .landscape-paksa { width: 100dvw; height: 100dvh; }
-}
-
-/* Slider volume (dipakai di panel Setting) */
-.slider-warna { -webkit-appearance: none; appearance: none; height: 12px; border-radius: 9999px; background: #e5e0f0; outline: none; }
-.slider-warna::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border-radius: 9999px; background: #5B2EFF; border: 4px solid #1A1033; cursor: pointer; }
-.slider-warna::-moz-range-thumb { width: 24px; height: 24px; border-radius: 9999px; background: #5B2EFF; border: 4px solid #1A1033; cursor: pointer; }

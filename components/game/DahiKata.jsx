@@ -41,16 +41,14 @@ export default function DahiKata({ s, meta }) {
     setShowFallback(false);
   }, [sayaPenebak, s.fase, sensor.macet, sensor.status]);
 
-  // Minta fullscreen + kunci orientasi landscape saat masuk fase 'main' (penebak saja) untuk pengalaman imersif.
+  // Minta fullscreen saat masuk fase 'main' (penebak saja) untuk pengalaman imersif.
   useEffect(() => {
-    const el = document.documentElement;
-    if (sayaPenebak && s.fase === 'main') {
-      el.requestFullscreen?.().catch(() => {});
-      try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {}
+    if (sayaPenebak && s.fase === 'main' && document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
     }
+    // Keluar fullscreen saat keluar fase main.
     if (s.fase !== 'main' && document.fullscreenElement) {
       document.exitFullscreen?.().catch(() => {});
-      try { screen.orientation?.unlock?.(); } catch {}
     }
   }, [sayaPenebak, s.fase]);
 
@@ -94,10 +92,11 @@ export default function DahiKata({ s, meta }) {
     );
   }
 
-  // fase 'main' → LAYOUT LANDSCAPE (paksa rotasi bila HP portrait) FULLSCREEN: kata besar di tengah.
+  // fase 'main' → LAYOUT LANDSCAPE FULLSCREEN: kata besar di tengah, bar waktu + tombol keluar saja.
+  // Optimalkan untuk hp & tablet: rotasi tampilan via flex-row di layar lebar, kata tetap besar & mudah dibaca teman.
   return (
     <div
-      className="landscape-paksa flex flex-col items-center justify-center gap-4 p-4 text-center"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 p-4 text-center landscape-optimized"
       style={{ background: kilat ?? meta.warna, transition: 'background 0.2s' }}
     >
       {/* Tombol keluar kecil di pojok supaya penebak bisa batal walau fullscreen */}

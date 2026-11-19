@@ -35,33 +35,12 @@ export function BarSisa({ sisa, total }) {
   );
 }
 
-/** Layar "Oper HP ke …": hanya yang bersangkutan yang boleh menekan tombol.
- *  Tambahan: bila `onGanti` diberikan (game berbasis giliran), pengguna bisa SWIPE ke kiri/kanan untuk
- *  berganti ke pemain sebelum/sesudah dalam antrean — tanpa harus memulai dulu.
- *  Misal "Giliran menebak: xxx" tapi xxx tak mau duluan → geser ke kanan untuk ganti ke bbb. */
-export function OperHP({ pemain, warna, judul = 'Oper HP ke', isi, tombol, onSiap, kecilNomor, tengah, onGantiKiri, onGantiKanan, adaSebelum, adaSesudah }) {
-  const awal = useRef(null);
-  const turun = (e) => { awal.current = { x: e.clientX, y: e.clientY }; };
-  const lepas = (e) => {
-    if (!awal.current || !onGantiKiri && !onGantiKanan) return;
-    const dx = (e.clientX ?? 0) - awal.current.x, dy = (e.clientY ?? 0) - awal.current.y;
-    awal.current = null;
-    if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx)) return; // bukan swipe horizontal
-    if (dx > 0 && adaSesudah) onGantiKanan?.();
-    else if (dx < 0 && adaSebelum) onGantiKiri?.();
-  };
+/** Layar "Oper HP ke …": hanya yang bersangkutan yang boleh menekan tombol. */
+export function OperHP({ pemain, warna, judul = 'Oper HP ke', isi, tombol, onSiap, kecilNomor, tengah }) {
   return (
     <Layar warna={warna}>
       {kecilNomor && <p className="font-bold">{kecilNomor}</p>}
-      <div onPointerDown={turun} onPointerUp={lepas} className="flex flex-1 flex-col items-center justify-center gap-3 text-center" style={{ touchAction: 'pan-y' }}>
-        {/* Petunjuk swipe bila ada opsi ganti */}
-        {(adaSebelum || adaSesudah) && (
-          <div className="mb-1 flex items-center justify-center gap-3 text-sm font-black opacity-70">
-            {adaSebelum && <span>← swipe</span>}
-            <span className="opacity-60">geser ganti pemain</span>
-            {adaSesudah && <span>swipe →</span>}
-          </div>
-        )}
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
         <p className="text-xl font-black">{judul}</p>
         <div className="anim-pop text-8xl">{pemain.avatar}</div>
         <p className="break-words text-5xl font-black leading-tight">{pemain.nama}</p>

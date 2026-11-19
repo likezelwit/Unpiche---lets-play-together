@@ -2,7 +2,7 @@
 import { acak, sisa, buatPengatur, sahkanDurasi } from '../util.js';
 
 export default {
-  id: 'dahi_kata', nama: 'Kata di dahi', emoji: '🤳', warna: '#FFE14D',
+  id: 'dahi_kata', nama: 'Dahi Kata', emoji: '🤳', warna: '#FFE14D',
   deskripsi: 'Taruh HP di dahi, teman memberi petunjuk. Miringkan HP ke bawah kalau benar, ke atas untuk lewati!',
   minPemain: 2, maksPemain: 20,
   // ronde & durasi: STEPPER fleksibel. ronde 1–5 (maks 5, sesuai permintaan). durasi 10–300 dtk (5 menit maks).
