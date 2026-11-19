@@ -43,7 +43,7 @@ export default function Carian({ s, meta }) {
     return (
       <Layar warna={meta.warna}>
         <p className="font-bold">Ronde {s.rondeKe} dari {s.total}</p>
-        <Gacha palet={palet} target={palet[0]} onSelesai={() => {}} />
+        <Gacha key={`${s.rondeKe}-${teksTarget}`} palet={palet} target={palet[0]} onSelesai={() => {}} />
         <p className="text-center text-lg font-bold">🎰 Mengundi target… siap-siap mencari!</p>
       </Layar>
     );

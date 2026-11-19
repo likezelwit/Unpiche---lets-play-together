@@ -21,20 +21,19 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
   const p = (id) => pemain.find((x) => x.id === id);
 
   const mulaiCari = (ms) => { setFase('cari'); t.mulai(ms, () => hasil('Waktu habis, belum ada yang menemukan.')); };
-  const [siapMulai, setSiapMulai] = useState(false);
   function hasil(pesan) { t.henti(); setInfo(pesan); setFase('hasil'); }
   function berikut() {
     if (ronde >= opsi.ronde) return selesai();
-    setRonde(ronde + 1); setTarget(items.current.pop() ?? 'Benda apa saja yang berwarna biru'); setTerkunci([]); setPenantang(null); setSiapMulai(false); sisaCari.current = durasi; setFase('gacha');
+    setRonde(ronde + 1); setTarget(items.current.pop() ?? 'Benda apa saja yang berwarna biru'); setTerkunci([]); setPenantang(null); sisaCari.current = durasi; setFase('gacha');
   }
 
-  // Fase GACHA: target "dikocok" 3 detik, baru kemudian timer cari dimulai.
-  if (fase === 'gacha' && !siapMulai) {
+  // Fase GACHA: target "dikocok" 3 detik, lalu langsung masuk fase cari (timer mulai).
+  if (fase === 'gacha') {
     const palet = [{ nama: target, hex: meta.warna }, { nama: 'Lain', hex: '#FFFFFF' }];
     return (
       <Layar warna={meta.warna}>
         <p className="font-bold">Ronde {ronde} dari {opsi.ronde}</p>
-        <Gacha palet={palet} target={palet[0]} onSelesai={() => { setSiapMulai(true); mulaiCari(durasi); }} />
+        <Gacha key={`${ronde}-${target}`} palet={palet} target={palet[0]} onSelesai={() => mulaiCari(durasi)} />
         <p className="text-center text-lg font-bold">🎰 Mengundi target… siap-siap mencari!</p>
       </Layar>
     );

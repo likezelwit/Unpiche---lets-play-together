@@ -3,9 +3,11 @@ import { useEffect, useState } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, BarWaktu, Pesan, Kartu } from '@/components/ui';
 
-const PAD = [
+// Pool warna; komponen memakai `s.jumlahWarna` buah pertama (makin lama makin banyak).
+const SEMUA_PAD = [
   { warna: '#E53935', nama: 'Merah' }, { warna: '#1E88E5', nama: 'Biru' },
   { warna: '#FDD835', nama: 'Kuning' }, { warna: '#43A047', nama: 'Hijau' },
+  { warna: '#FF7043', nama: 'Oranye' }, { warna: '#8E24AA', nama: 'Ungu' },
 ];
 
 export default function Memori({ s, meta }) {
@@ -13,6 +15,7 @@ export default function Memori({ s, meta }) {
   const [nyala, setNyala] = useState(null);
   const [masukan, setMasukan] = useState([]);
   const sudahKirim = s.sudahKirim.includes(idPemain);
+  const pad = SEMUA_PAD.slice(0, s.jumlahWarna || 4);
 
   // Animasikan urutan dari server: tiap langkah menyala `langkahMs`
   useEffect(() => {
@@ -46,16 +49,17 @@ export default function Memori({ s, meta }) {
 
   return (
     <Layar warna={meta.warna}>
-      <p className="font-bold">Ronde {s.ronde} · {s.hidupJumlah} pemain bertahan</p>
+      <p className="font-bold">Level {s.ronde} · {s.panjang} langkah · {pad.length} warna · {s.hidupJumlah} pemain bertahan</p>
       <h2 className="text-center text-3xl font-black leading-tight">{judul}</h2>
       <div className="grid flex-1 grid-cols-2 gap-3">
-        {PAD.map((p, i) => (
+        {pad.map((p, i) => (
           <button key={i} onClick={() => tekan(i)} aria-label={p.nama} disabled={s.fase !== 'ulang' || !s.sayaHidup || sudahKirim}
             style={{ background: p.warna, opacity: nyala === i ? 1 : 0.45, transform: nyala === i ? 'scale(1.04)' : 'scale(1)' }}
             className="min-h-32 rounded-3xl border-4 border-[#1A1033] shadow-[5px_5px_0_#1A1033] transition-all duration-100" />
         ))}
       </div>
       {s.fase === 'ulang' && <BarWaktu sisaMs={s.sisaMs} totalMs={6000 + s.panjang * 1500} versi={s._n} />}
+      {s.fase === 'tonton' && <p className="text-center font-bold">👀 Makin lama makin cepat & warna bertambah!</p>}
     </Layar>
   );
 }

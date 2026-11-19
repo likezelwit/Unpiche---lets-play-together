@@ -29,10 +29,10 @@ export function bip(tinggi) {
   } catch {}
 }
 
-const AMBANG = 0.5;        // seberapa jauh dari netral (≈ 30° miring) untuk pemicu posisi
-const AMBANG_KEMBALI = 0.25; // harus kembali sedekat ini ke netral sebelum gerakan berikutnya
-const AMBANG_CEPAT = 0.18;  // kecepatan perubahan z (per ~80ms) yang menandakan gerakan tegas (bukan goyang tangan)
-const JEDA_MS = 900;
+const AMBANG = 0.62;        // seberapa jauh dari netral (≈ 38° miring) untuk pemicu posisi — lebih tinggi = kurang sensitif
+const AMBANG_KEMBALI = 0.32; // harus kembali sedekat ini ke netral sebelum gerakan berikutnya
+const AMBANG_CEPAT = 0.28;  // kecepatan perubahan z (per ~80ms) yang menandakan gerakan tegas — dinaikkan agar goyangan kecil tak memicu
+const JEDA_MS = 1300;       // jeda antar jawaban lebih lama supaya tak double-trigger
 
 export function useSensorMiring({ aktif, pantau = false, onBawah, onAtas }) {
   const [status, setStatus] = useState('belum'); // belum | aktif | ditolak | tidakAda

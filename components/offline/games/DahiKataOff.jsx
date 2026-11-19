@@ -2,7 +2,7 @@
 // Dahi Kata versi 1 HP: HP ditaruh di dahi penebak, teman memberi petunjuk. Sensor miring + tombol cadangan.
 // Saat mulai: layout landscape + fullscreen, hanya kata besar + tombol keluar. Tombol Lewati/Benar dihapus default
 // (sensor cukup); tombol kecil muncul HANYA bila sensor macet.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
 import { BarSisa, OperHP, useTimer, acak, buatAntrean } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
@@ -10,9 +10,10 @@ import { useSensorMiring } from '@/hooks/useSensorMiring';
 import PanelSensor from '@/components/game/PanelSensor';
 
 export default function DahiKataOff({ pemain, opsi, meta, tambah, selesai }) {
-  const antrean = useMemo(() => buatAntrean(pemain, opsi.ronde, acak), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const daftar = useRef(ambilKonten('kata_dahi', 200, { kategori: opsi.kategori }));
+  // Antrean giliran dibuat sebagai state agar bisa diganti via swipe (bukan const useMemo).
+  const [antrean, setAntrean] = useState(() => buatAntrean(pemain, opsi.ronde, acak)); // eslint-disable-line react-hooks/exhaustive-deps
   const [gi, setGi] = useState(0);
+  const daftar = useRef(ambilKonten('kata_dahi', 200, { kategori: opsi.kategori }));
   const [fase, setFase] = useState('oper'); // oper | siap | hitung | main | jeda
   const [kata, setKata] = useState('');
   const [benar, setBenar] = useState([]);
@@ -22,6 +23,14 @@ export default function DahiKataOff({ pemain, opsi, meta, tambah, selesai }) {
   const t = useTimer();
   const penebak = pemain.find((p) => p.id === antrean[gi]);
   const durasi = Math.max(10, Math.min(300, opsi.durasi)) * 1000;
+
+  // Ganti pemain via swipe di layar "Giliran menebak". Geser kanan = pemain berikut, kiri = sebelum.
+  const gantiPemain = (arah) => {
+    if (fase !== 'oper') return;
+    const next = (arah === 'kanan' ? gi + 1 : gi - 1 + antrean.length) % antrean.length;
+    if (next === gi) return;
+    setGi(next);
+  };
 
   const kataBaru = () => setKata(daftar.current.pop() ?? 'Kata habis!');
   const jawab = (ok) => {
@@ -45,10 +54,17 @@ export default function DahiKataOff({ pemain, opsi, meta, tambah, selesai }) {
     setShowFallback(false);
   }, [fase, sensor.macet, sensor.status]);
 
-  // Fullscreen saat main untuk pengalaman imersif.
+  // Fullscreen saat main untuk pengalaman imersif + kunci orientasi landscape.
   useEffect(() => {
-    if (fase === 'main' && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen?.().catch(() => {});
-    if (fase !== 'main' && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    const el = document.documentElement;
+    if (fase === 'main') {
+      el.requestFullscreen?.().catch(() => {});
+      // Coba kunci orientasi landscape (bila didukung). Gagal diam-diam (iOS tak dukung).
+      try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {}
+    } else {
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      try { screen.orientation?.unlock?.(); } catch {}
+    }
   }, [fase]);
 
   function berikut() {
@@ -56,7 +72,8 @@ export default function DahiKataOff({ pemain, opsi, meta, tambah, selesai }) {
     setGi(gi + 1); setBenar([]); setLewat([]); setFase('oper');
   }
 
-  if (fase === 'oper') return <OperHP pemain={penebak} warna={meta.warna} kecilNomor={`Giliran ${gi + 1} dari ${antrean.length}`} judul="Giliran menebak:" isi="Ambil HP, teman-temanmu akan memberi petunjuk." tombol="Aku siap!" onSiap={() => setFase('siap')} />;
+  const adaSebelum = antrean.length > 1, adaSesudah = antrean.length > 1;
+  if (fase === 'oper') return <OperHP pemain={penebak} warna={meta.warna} kecilNomor={`Giliran ${gi + 1} dari ${antrean.length}`} judul="Giliran menebak:" isi="Ambil HP, teman-temanmu akan memberi petunjuk. (Geser ←/→ untuk ganti pemain kalau yang ini tak mau duluan.)" tombol="Aku siap!" onSiap={() => setFase('siap')} onGantiKiri={() => gantiPemain('kiri')} onGantiKanan={() => gantiPemain('kanan')} adaSebelum={adaSebelum} adaSesudah={adaSesudah} />;
 
   if (fase === 'siap') {
     return (
@@ -90,10 +107,10 @@ export default function DahiKataOff({ pemain, opsi, meta, tambah, selesai }) {
     );
   }
 
-  // fase 'main' → LAYOUT LANDSCAPE FULLSCREEN: kata besar di tengah, bar waktu + tombol keluar.
+  // fase 'main' → LAYOUT LANDSCAPE (paksa rotasi bila HP portrait) FULLSCREEN: kata besar di tengah.
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 p-4 text-center"
+      className="landscape-paksa flex flex-col items-center justify-center gap-4 p-4 text-center"
       style={{ background: kilat ?? meta.warna, transition: 'background 0.2s' }}
     >
       <button

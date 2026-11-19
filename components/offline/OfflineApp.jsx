@@ -101,11 +101,12 @@ export default function OfflineApp({ mode, onUbahMode }) {
 
   if (layar === 'atur') return <div key="a" className="anim-layar"><Atur game={game} opsi={opsi} setOpsi={setOpsi} pemain={pemain} total={total} kembali={() => setLayar('beranda')} mulai={mulai} /></div>;
 
-  return <div key="b" className="anim-layar"><Beranda mode={mode} onUbahMode={onUbahMode} pemain={pemain} simpan={simpan} pilihGame={pilihGame} total={total} /></div>;
+  return <div key="b" className="anim-layar"><Beranda mode={mode} onUbahMode={onUbahMode} pemain={pemain} simpan={simpan} pilihGame={pilihGame} total={total} onResetTotal={() => simpanTotal({})} /></div>;
 }
 
 /* ───────────── Beranda: daftar game + pemain ───────────── */
-function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total }) {
+function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTotal }) {
+  const { beritahu, tanya } = usePopUp();
   const adaTotal = pemain.some((p) => total[p.id] > 0);
   const [ubah, setUbah] = useState(false);
   // Nama langsung diketik tanpa hapus "Pemain x" — placeholder yang hilang saat fokus, value default kosong.
@@ -148,7 +149,14 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total }) {
 
       {adaTotal && (
         <Kartu className="flex flex-col gap-2">
-          <p className="font-black">🏆 Poin total malam ini</p>
+          <div className="flex items-center justify-between">
+            <p className="font-black">🏆 Poin total malam ini</p>
+            <button onClick={async () => {
+              const ya = await tanya({ judul: 'Reset poin total?', isi: 'Semua poin kumulatif malam ini akan dikosongkan.', emoji: '♻️' });
+              if (ya) onResetTotal?.();
+            }} aria-label="Reset poin total"
+              className="min-h-[40px] rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-3 text-sm font-black text-white active:translate-y-[2px]">♻️ Reset</button>
+          </div>
           <div className="flex flex-wrap gap-2">{[...pemain].sort((a, b) => (total[b.id] || 0) - (total[a.id] || 0)).map((p, i) => <span key={p.id} className="rounded-full border-4 border-[#1A1033] bg-white px-3 py-1 font-black">{p.avatar} {p.nama || `Pemain ${i + 1}`} · {total[p.id] || 0}</span>)}</div>
         </Kartu>
       )}
@@ -219,7 +227,11 @@ function Atur({ game, opsi, setOpsi, pemain, total, kembali, mulai }) {
           );
         })}
         {game.id === 'penyusup' && (
-          <p className="text-sm font-bold">👤 Warga: {Math.max(0, n - (opsi.penyusup || 0) - (opsi.mrWhite || 0))}. Isi 0 untuk meniadakan Penyusup atau Mr. White, tapi minimal 1 dari keduanya.</p>
+          <>
+            {opsi.mode === 'aturPeranku'
+              ? <p className="text-sm font-bold">🎭 Mode atur peranku: hanya tahu peranmu (Warga/Dalang), tak ada kata, tak ada Mr. White. Warga: {Math.max(0, n - (opsi.penyusup || 1))}.</p>
+              : <p className="text-sm font-bold">👤 Warga: {Math.max(0, n - (opsi.penyusup || 0) - (opsi.mrWhite || 0))}. Isi 0 untuk meniadakan Dalang atau Mr. White, tapi minimal 1 dari keduanya.</p>}
+          </>
         )}
       </Kartu>
       {masalah && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-3 font-bold">⚠️ {masalah}</p>}
