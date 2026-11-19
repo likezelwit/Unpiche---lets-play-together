@@ -3,6 +3,13 @@
     ".read": false,
     ".write": false,
 
+    "roomsPublic": {
+      ".read": "auth != null",
+      "$kode": {
+        ".write": "auth != null"
+      }
+    },
+
     "rooms": {
       "$kode": {
         ".read": "auth != null",
@@ -20,6 +27,9 @@
           "hitung": { ".validate": "newData.isNumber() || newData.isNull()" },
           "galat": { ".validate": "newData.hasChildren(['pesan', 't'])" },
           "maksPeserta": { ".validate": "newData.isNumber()" },
+          "siapaBisaGabung": { ".validate": "newData.isString()" },
+          "izinkanMenonton": { ".validate": "newData.isBoolean()" },
+          "perluPersetujuanHost": { ".validate": "newData.isBoolean()" },
           "izinHost": { ".validate": "newData.isBoolean()" },
           "izin": { ".validate": "newData.hasChildren()" },
           "dibuat": { ".validate": "newData.isNumber()" },
@@ -27,6 +37,13 @@
         },
 
         "pemain": {
+          ".read": "auth != null",
+          "$id": {
+            ".write": "auth != null && (auth.uid === $id || root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid)"
+          }
+        },
+
+        "menunggu": {
           ".read": "auth != null",
           "$id": {
             ".write": "auth != null && (auth.uid === $id || root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid)"

@@ -60,12 +60,12 @@ export default function PengambilFoto({ onKirim, kirimLabel = 'Kirim foto ✅', 
             <p className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-sm font-black [text-shadow:0_1px_3px_#000]" style={{ color: teksGelap ? '#1A1033' : '#fff' }}>Arahkan kotak ke bendanya</p>
           </>
         )}
-        {kamera.status === 'minta' && <p className="p-6 text-center font-bold text-white">Meminta izin kamera…</p>}
+        {kamera.status === 'minta' && <p className="p-6 text-center font-bold text-white">Menyiapkan kamera…</p>}
         {kamera.status === 'galat' && (
           <div className="flex flex-col items-center gap-3 p-6 text-center text-white">
-            <p className="font-bold">Kamera tidak bisa dibuka (butuh izin & HTTPS). Pakai kamera bawaan HP saja:</p>
+            <p className="font-bold">Gunakan kamera bawaan perangkat untuk mengambil foto:</p>
             <Tombol cepat warna="#FFE14D" terang={false} kecil onClick={() => inputFile.current?.click()}>📷 Buka kamera HP</Tombol>
-            <Tombol cepat warna="#FFFFFF" terang={false} kecil onClick={kamera.mulai}>Coba lagi</Tombol>
+            <Tombol cepat warna="#FFFFFF" terang={false} kecil onClick={kamera.mulai}>Coba kamera langsung</Tombol>
           </div>
         )}
       </div>

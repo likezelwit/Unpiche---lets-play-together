@@ -46,6 +46,10 @@ export default {
         return {
           fase: s.fase, target: s.target, sisaMs: sisa(s.berakhir), sayaKunci: Boolean(s.kunci[id]),
           sudahKunci: Object.keys(s.kunci).length, jumlah: ctx.aktif().length,
+          progresPemain: ctx.aktif().map((p) => ({
+            id: p.id, nama: p.nama, avatar: p.avatar, sudah: Boolean(s.kunci[p.id]),
+            ...(s.kunci[id] && s.racikan[p.id] ? { hex: s.racikan[p.id] } : {}),
+          })),
           hasil: s.fase === 'hasil' ? s.hasil : [],
           rondeKe: Math.min(rondeKe, ctx.pengaturan.ronde), total: ctx.pengaturan.ronde,
         };

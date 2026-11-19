@@ -2,15 +2,16 @@
 // Cari Barangnya! versi 1 HP: target muncul (lewat gacha), siapa cepat menemukan → teman-teman menilai bersama.
 // Revisi: target ditampilkan lewat animasi gacha dulu (3 detik), baru kemudian timer cari dimulai.
 import { useRef, useState } from 'react';
-import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
+import { Layar, Tombol, Pesan } from '@/components/ui';
 import { BarSisa, PilihPemain, useTimer } from '../kit';
-import Gacha from '@/components/warna/Gacha';
+import GachaTeks from '@/components/warna/GachaTeks';
 import { ambilKonten } from '@/engine/konten.js';
 
 export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
   const items = useRef(ambilKonten('cari_barang', 50));
+  const kandidat = useRef(ambilKonten('cari_barang', 24));
   const [ronde, setRonde] = useState(1);
-  const [target, setTarget] = useState(() => items.current.pop());
+  const [target, setTarget] = useState(() => items.current.pop() ?? 'Benda berwarna biru');
   const [fase, setFase] = useState('gacha'); // gacha | cari | pilih | nilai | hasil
   const [penantang, setPenantang] = useState(null);
   const [terkunci, setTerkunci] = useState([]);
@@ -25,17 +26,21 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
   function hasil(pesan) { t.henti(); setInfo(pesan); setFase('hasil'); }
   function berikut() {
     if (ronde >= opsi.ronde) return selesai();
-    setRonde(ronde + 1); setTarget(items.current.pop() ?? 'Benda apa saja yang berwarna biru'); setTerkunci([]); setPenantang(null); setSiapMulai(false); sisaCari.current = durasi; setFase('gacha');
+    setRonde(ronde + 1);
+    setTarget(items.current.pop() ?? 'Benda apa saja yang berwarna biru');
+    setTerkunci([]);
+    setPenantang(null);
+    setSiapMulai(false);
+    sisaCari.current = durasi;
+    setFase('gacha');
   }
 
-  // Fase GACHA: target "dikocok" 3 detik, baru kemudian timer cari dimulai.
+  // Fase GACHA: target "dikocok" memakai GachaTeks, baru kemudian timer cari dimulai.
   if (fase === 'gacha' && !siapMulai) {
-    const palet = [{ nama: target, hex: meta.warna }, { nama: 'Lain', hex: '#FFFFFF' }];
     return (
       <Layar warna={meta.warna}>
         <p className="font-bold">Ronde {ronde} dari {opsi.ronde}</p>
-        <Gacha palet={palet} target={palet[0]} onSelesai={() => { setSiapMulai(true); mulaiCari(durasi); }} />
-        <p className="text-center text-lg font-bold">🎰 Mengundi target… siap-siap mencari!</p>
+        <GachaTeks key={ronde} kandidat={kandidat.current} target={target} onSelesai={() => { setSiapMulai(true); mulaiCari(durasi); }} />
       </Layar>
     );
   }

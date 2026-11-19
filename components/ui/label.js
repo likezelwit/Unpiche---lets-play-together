@@ -1,5 +1,18 @@
 import { LABEL_PALET } from '@/engine/warna.js';
-export const LABEL_OPSI = { ronde: 'Ronde', durasi: 'Durasi (detik)', kategori: 'Kategori', palet: 'Palet warna', penyusup: 'Penyusup', mrWhite: 'Mr. White' };
+export const LABEL_OPSI = {
+  ronde: 'Ronde',
+  durasi: 'Durasi (detik)',
+  durasiPetunjuk: 'Durasi petunjuk (dtk)',
+  durasiVoting: 'Durasi voting (dtk)',
+  durasiPeran: 'Durasi lihat kartu (dtk)',
+  modePeran: 'Mode permainan',
+  sebutan: 'Jumlah sebutan',
+  kategori: 'Kategori',
+  palet: 'Palet warna',
+  penyusup: 'Penyusup',
+  mrWhite: 'Mr. White',
+};
+const LABEL_NILAI = { klasik: 'Klasik', atur_peran: 'Atur Peranku' };
 const huruf = (v) => (typeof v === 'string' ? v.charAt(0).toUpperCase() + v.slice(1) : v);
 /** Tampilan nilai opsi pada tombol pilihan (palet memakai label khusus). */
-export const tampilOpsi = (kunci, v) => (kunci === 'palet' ? LABEL_PALET[v] ?? v : huruf(v));
+export const tampilOpsi = (kunci, v) => (kunci === 'palet' ? LABEL_PALET[v] ?? v : LABEL_NILAI[v] ?? huruf(v));

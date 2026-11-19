@@ -72,7 +72,7 @@ export class MesinHost {
     const sekarang = Date.now();
     this.room.pemain = urut.map((d) => {
       const p = lama.get(d.id) || { id: d.id, skor: 0, afkSejak: null };
-      p.nama = d.nama; p.avatar = d.avatar; p.siap = Boolean(d.siap);
+      p.nama = d.nama; p.avatar = d.avatar; p.siap = Boolean(d.siap); p.penonton = Boolean(d.penonton);
       const baruTerhubung = Boolean(d.terhubung);
       // Catat kapan pemain mulai AFK (terputus). Dipakai oleh cekAFK().
       if (baruTerhubung) p.afkSejak = null;
@@ -104,6 +104,7 @@ export class MesinHost {
   // ───────────── Tampilan ─────────────
   papanSkor() {
     return [...this.room.pemain]
+      .filter((p) => !p.penonton)
       .map((p) => ({ id: p.id, nama: p.nama, avatar: p.avatar, skor: p.skor, terhubung: p.terhubung }))
       .sort((a, b) => b.skor - a.skor);
   }
@@ -154,7 +155,7 @@ export class MesinHost {
     for (const p of this.room.pemain) {
       let tampilan;
       try { tampilan = this.rt.instance.lihat(p.id); } catch (e) { console.error('Galat lihat():', this.rt.meta.id, e); continue; }
-      const json = JSON.stringify({ jenis: this.rt.meta.id, ...tampilan, papanSkor: papan });
+      const json = JSON.stringify({ jenis: this.rt.meta.id, ...tampilan, papanSkor: papan, penonton: Boolean(p.penonton) });
       if (this.stateTerakhir.get(p.id) === json) continue;
       this.stateTerakhir.set(p.id, json);
       // `_t` = jam server saat dibuat; klien memakainya untuk mengoreksi sisaMs bila state dibaca belakangan
@@ -186,8 +187,11 @@ export class MesinHost {
       const min = Math.max(opsi.min ?? 0, kunci === 'ronde' ? 1 : 0);
       let maks = opsi.maks ?? 99;
       if (kunci === 'ronde') maks = Math.min(maks, MAKS_RONDE);
-      // durasi boleh ditambah bebas selama dalam [10, 180]
-      if (kunci === 'durasi') { n = sahkanDurasi(n); maks = MAKS_DURASI_DETIK; }
+      // durasi* boleh ditambah bebas selama dalam [10, 180]
+      if (kunci === 'durasi' || kunci.startsWith('durasi')) {
+        n = sahkanDurasi(n);
+        maks = Math.min(opsi.maks ?? MAKS_DURASI_DETIK, MAKS_DURASI_DETIK);
+      }
       sah = n >= min && n <= maks;
       nilai = Math.max(min, Math.min(maks, n));
     } else sah = false;
@@ -203,7 +207,7 @@ export class MesinHost {
     const r = this.room;
     if (r.status !== 'LOBI' && r.status !== 'HASIL') return { ok: false, pesan: 'Permainan sudah berjalan.' };
     const meta = GAME.ambil(r.mode);
-    const aktif = r.pemain.filter((p) => p.terhubung);
+    const aktif = r.pemain.filter((p) => p.terhubung && !p.penonton);
     if (aktif.length < meta.minPemain) return { ok: false, pesan: `${meta.nama} butuh minimal ${meta.minPemain} pemain.` };
     if (!aktif.every((p) => p.siap || p.id === r.idHost)) return { ok: false, pesan: 'Masih ada yang belum siap.' };
     const masalah = meta.validasi?.(r.pengaturan, aktif.length);
@@ -231,8 +235,8 @@ export class MesinHost {
       kode: room.kode,
       pengaturan: { ...room.pengaturan },
       registri: () => GAME.semua(),
-      pemain: () => room.pemain,
-      aktif: () => room.pemain.filter((p) => p.terhubung),
+      pemain: () => room.pemain.filter((p) => !p.penonton),
+      aktif: () => room.pemain.filter((p) => p.terhubung && !p.penonton),
       nama: (id) => room.pemain.find((p) => p.id === id)?.nama ?? '—',
       skor: (id) => room.pemain.find((p) => p.id === id)?.skor ?? 0,
       tambahSkor: (id, n) => { const p = room.pemain.find((x) => x.id === id); if (p) p.skor += n; },
@@ -292,6 +296,8 @@ export class MesinHost {
     // Hapus pemain yang sudah AFK / putus koneksi.
     const pergi = r.pemain.filter((p) => !p.terhubung).map((p) => p.id);
     r.pemain = r.pemain.filter((p) => p.terhubung);
+    // Reset flag penonton saat kembali ke lobi
+    r.pemain.forEach((p) => { p.penonton = false; });
     if (pergi.length) this.t.hapusPemain(pergi);
     if (r.status !== 'LOBI') this.pindahStatus('LOBI');
     r.hasil = null;
@@ -312,7 +318,8 @@ export class MesinHost {
   async aksi(idPemain, aksi, data) {
     const rt = this.rt;
     if (!rt?.instance || this.room.status !== 'BERMAIN' || typeof aksi !== 'string') return;
-    if (!this.room.pemain.some((p) => p.id === idPemain)) return;
+    const p = this.room.pemain.find((x) => x.id === idPemain);
+    if (!p || p.penonton) return;
     try {
       await rt.instance.tangani(idPemain, aksi, data && typeof data === 'object' ? data : {});
       rt.ctx.sinkron();

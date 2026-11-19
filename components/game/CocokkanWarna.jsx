@@ -2,7 +2,7 @@
 // Cocokkan Warna (online): 3-2-1 → gacha warna → foto (warna target turun seiring waktu) → sistem mengecek → hasil.
 import { useEffect } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
-import { Layar, Pesan, Detik } from '@/components/ui';
+import { Kartu, Layar, Pesan, Detik } from '@/components/ui';
 import PengambilFoto from '@/components/warna/PengambilFoto';
 import PapanRonde from '@/components/warna/PapanRonde';
 import Gacha from '@/components/warna/Gacha';
@@ -12,7 +12,6 @@ import { nada, getar } from '@/lib/efek';
 
 export default function CocokkanWarna({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
-  // Latar ikut warna palet (bila ada); fallback ke warna meta game.
   const warnaLatar = s.warnaPalet ?? meta.warna;
   const detik = Math.ceil(s.sisaMs / 1000);
   useEffect(() => { if (s.fase === 'hitung' && detik > 0) { nada(440 + (3 - detik) * 110, 150, 'square', 0.15); getar(25); } }, [detik, s.fase, s.rondeKe]);
@@ -35,11 +34,29 @@ export default function CocokkanWarna({ s, meta }) {
   if (s.fase === 'hasil') return <Layar warna={warnaLatar}><PapanRonde targetHex={s.target.hex} targetNama={s.target.nama} hasil={s.hasil} idSaya={idPemain} /></Layar>;
 
   const tangki = <TangkiWarna target={s.target} sisaMs={s.sisaMs} totalMs={s.durasi * 1000} versi={s._n} />;
-  if (s.sayaSudah) {
+  if (s.sayaSudah || s.penonton) {
     return (
       <Layar warna={warnaLatar}>
         {tangki}
-        <Pesan emoji="📨" judul="Fotomu terkirim!" isi={`${s.sudahKirim} dari ${s.jumlah} pemain sudah kirim. Hasil muncul setelah semua selesai & dicek.`} />
+        <Pesan
+          emoji={s.penonton ? '👁️' : '📨'}
+          judul={s.penonton ? 'Menonton pemain lain' : 'Fotomu terkirim!'}
+          isi={`${s.sudahKirim} dari ${s.jumlah} pemain sudah kirim. Hasil muncul setelah semua selesai & dicek.`}
+        />
+        {Array.isArray(s.progresPemain) && s.progresPemain.length > 0 && (
+          <Kartu className="flex flex-col gap-2">
+            <p className="text-xs font-black uppercase opacity-70">Progres Pemain</p>
+            {s.progresPemain.map((p) => (
+              <div key={p.id} className="flex items-center justify-between gap-2 text-sm font-bold">
+                <span className="truncate">{p.avatar} {p.nama}</span>
+                <div className="flex items-center gap-2">
+                  {p.hex && <span className="h-5 w-8 rounded border-2 border-[#1A1033]" style={{ background: p.hex }} />}
+                  <span className="text-xs font-black">{p.sudah ? '✔ Sudah' : '📷 Mencari…'}</span>
+                </div>
+              </div>
+            ))}
+          </Kartu>
+        )}
       </Layar>
     );
   }
@@ -51,3 +68,4 @@ export default function CocokkanWarna({ s, meta }) {
     </Layar>
   );
 }
+

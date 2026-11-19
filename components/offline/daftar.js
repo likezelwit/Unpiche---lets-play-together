@@ -16,7 +16,7 @@ import MemoriOff from './games/MemoriOff';
 
 // id → { Komponen, cara (satu kalimat cara main di 1 HP), ...penyesuaian }
 const KONFIG = {
-  penyusup: { Komponen: PenyusupOff, cara: 'HP dioper satu per satu: geser kartu ke atas untuk melihat kata rahasiamu, lalu diskusi & voting bersama.' },
+  penyusup: { Komponen: PenyusupOff, cara: 'HP dioper satu per satu: geser kartu ke atas untuk melihat kata atau peranmu, lalu diskusi & voting bersama.' },
   dahi_kata: { Komponen: DahiKataOff, cara: 'Taruh HP di dahi, layar menghadap teman. Miring ke bawah = benar, ke atas = lewati.' },
   tabu: { Komponen: TabuOff, minPemain: 3, cara: 'Pemberi petunjuk memegang HP; yang lain menebak dan teriak TABU kalau kata terlarang disebut.' },
   bom_chaos: { Komponen: BomChaosOff, cara: 'Lakukan tantangan, lalu tahan layar 1 detik untuk oper HP & ganti tantangan sebelum bom meledak.' },

@@ -1,17 +1,17 @@
 'use client';
-// components/lobi/Lobby.jsx — Beranda (buat / gabung / cari room, UID, add teman) dan Ruang Tunggu
-// (pilih game, pengaturan, ready check, chat, kick, transfer host, poin lobby, template bagikan baru).
+// components/lobi/Lobby.jsx — Beranda (Tambah teman pojok kanan atas, Gabung ruangan, Buat ruangan) & Ruang Tunggu
 import { useEffect, useMemo, useState } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
-import { Layar, Tombol, Kartu, Chip } from '@/components/ui';
+import { Layar, Tombol, Kartu, Chip, usePopUp } from '@/components/ui';
 import { Stepper, GeserMode } from '@/components/ui/interaksi';
+import Setting from '@/components/ui/Setting';
+import { ChatBubble, PanelChat, TitikMerah } from '@/components/ui/ChatBubble';
 import { LABEL_OPSI, tampilOpsi } from '@/components/ui/label';
 import { batasMusuh } from '@/engine/games/penyusup.js';
 import { MAKS_PEMAIN } from '@/engine/host.js';
+import { MAKS_DURASI_DETIK, MAKS_RONDE } from '@/engine/util.js';
 
 const AVATAR = ['😎', '🤠', '🥳', '🤪', '😈', '🐱', '🦊', '🐸', '🐼', '👽', '🤖', '🦄'];
-// Game yang tak seharusnya online (dahi kata butuh sensor miring + HP di dahi, tak cocak multipemain).
-const SAJA_OFFLINE = ['dahi_kata'];
 
 export default function Lobby({ mode, onUbahMode }) {
   const { room } = usePermainan();
@@ -19,24 +19,42 @@ export default function Lobby({ mode, onUbahMode }) {
 }
 
 function Beranda({ mode, onUbahMode }) {
-  const { buatRoom, gabung, terhubung, galat, setGalat, idPemain, cariRoom } = usePermainan();
+  const {
+    buatRoom, gabung, cariRoomMatch, terhubung, galat, setGalat, idPemain,
+    teman, tambahTemanProfil, hapusTemanProfil, menungguPersetujuan, batalkanMenunggu,
+  } = usePermainan();
+
   const [nama, setNama] = useState('');
   const [avatar, setAvatar] = useState('😎');
   const [kode, setKode] = useState('');
   const [memuat, setMemuat] = useState(false);
   const [pesan, setPesan] = useState('');
-  // Konfigurasi room baru: jumlah peserta + izin via link/teman.
-  const [maksPeserta, setMaksPeserta] = useState(8);
-  const [izinLink, setIzinLink] = useState(false);
-  // Pencarian room ("search a room").
-  const [cari, setCari] = useState('');
-  const [hasilCari, setHasilCari] = useState(null);
+  const [bukaSetting, setBukaSetting] = useState(false);
+
+  // Panel modal: null | 'gabung' | 'buat' | 'teman'
+  const [modal, setModal] = useState(null);
+  const [subGabung, setSubGabung] = useState(null); // null | 'kode'
+
+  // Form Buat Ruangan (default 3 peserta)
+  const [maksPeserta, setMaksPeserta] = useState(3);
+  const [siapaBisaGabung, setSiapaBisaGabung] = useState('semua'); // 'semua' | 'teman' | 'undangan'
+  const [izinkanMenonton, setIzinkanMenonton] = useState(true);
+  const [perluPersetujuanHost, setPerluPersetujuanHost] = useState(false);
+
+  // Form Tambah Teman
+  const [uidTemanBaru, setUidTemanBaru] = useState('');
+  const [namaTemanBaru, setNamaTemanBaru] = useState('');
+  const [infoTeman, setInfoTeman] = useState('');
 
   useEffect(() => {
     try {
       setNama(localStorage.getItem('unpiche_nama') || '');
       const dariUrl = new URLSearchParams(window.location.search).get('kode');
-      if (dariUrl) setKode(dariUrl.toUpperCase().slice(0, 6));
+      if (dariUrl) {
+        setKode(dariUrl.toUpperCase().slice(0, 6));
+        setModal('gabung');
+        setSubGabung('kode');
+      }
     } catch {}
   }, []);
 
@@ -46,13 +64,21 @@ function Beranda({ mode, onUbahMode }) {
     setPesan(''); setGalat('');
     return true;
   };
+
   async function aksiBuat() {
     if (!valid()) return;
     setMemuat(true);
-    const b = await buatRoom(nama.trim(), avatar, { maksPeserta, izinViaLinkTeman: izinLink });
+    const b = await buatRoom(nama.trim(), avatar, {
+      maksPeserta,
+      siapaBisaGabung,
+      izinkanMenonton,
+      perluPersetujuanHost,
+    });
     setMemuat(false);
     if (!b.ok) setPesan(b.pesan);
+    else setModal(null);
   }
+
   async function aksiGabung(viaLink = false) {
     if (!valid()) return;
     if (kode.length < 4) return setPesan('Kode room terdiri dari 4–6 karakter.');
@@ -60,38 +86,94 @@ function Beranda({ mode, onUbahMode }) {
     const b = await gabung(kode, nama.trim(), avatar, viaLink);
     setMemuat(false);
     if (!b.ok) setPesan(b.pesan);
+    else setModal(null);
   }
-  async function aksiCari() {
-    if (cari.length < 4) { setHasilCari({ ok: false, pesan: 'Kode minimal 4 karakter.' }); return; }
-    const b = await cariRoom(cari);
-    setHasilCari(b);
-    if (b.ok) setKode(b.kode);
+
+  async function aksiCariMatch() {
+    if (!valid()) return;
+    setMemuat(true);
+    const b = await cariRoomMatch(nama.trim(), avatar);
+    setMemuat(false);
+    if (!b.ok) setPesan(b.pesan);
+    else setModal(null);
+  }
+
+  function simpanTeman() {
+    const res = tambahTemanProfil(uidTemanBaru, namaTemanBaru);
+    if (!res.ok) { setInfoTeman(res.pesan); return; }
+    setUidTemanBaru('');
+    setNamaTemanBaru('');
+    setInfoTeman('Teman ditambahkan!');
+    setTimeout(() => setInfoTeman(''), 2000);
+  }
+
+  // Tampilan menunggu persetujuan host
+  if (menungguPersetujuan) {
+    return (
+      <Layar warna="#FFF8E7" className="justify-center">
+        <Kartu className="flex flex-col items-center gap-4 text-center">
+          <div className="anim-goyang text-6xl">⏳</div>
+          <h2 className="text-2xl font-black">Menunggu persetujuan host</h2>
+          <p className="font-bold">Permintaan masuk ke room <span className="rounded-lg bg-[#FFE14D] px-2 py-0.5">{menungguPersetujuan.kode}</span> sudah dikirim.</p>
+          <Tombol warna="#FF5CA8" terang={false} onClick={batalkanMenunggu}>Batalkan</Tombol>
+        </Kartu>
+      </Layar>
+    );
   }
 
   return (
-    <Layar warna="#FFF8E7" className="justify-center">
-      {onUbahMode && <GeserMode mode={mode} onUbah={onUbahMode} />}
-      <h1 className="text-6xl font-black tracking-tight">Unpic<span className="text-[#5B2EFF]">He</span> <span className="text-2xl">🌐</span></h1>
-      <p className="-mt-3 text-lg font-medium">Main online: tiap teman pakai HP sendiri. Buat room, bagikan kodenya!</p>
+    <Layar warna="#FFF8E7">
+      {/* Bar paling atas: GeserMode, Settings, Daftar Teman + Tombol bulat Tambah Teman di pojok kanan atas */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setBukaSetting(true)}
+            aria-label="Pengaturan"
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-4 border-[#1A1033] bg-white text-xl font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
+          >⚙️</button>
+        </div>
 
-      {/* UID pemain (tampilan ringkas, bisa disalin untuk dijadikan teman). */}
-      {idPemain && (
-        <Kartu className="flex flex-col gap-1">
-          <p className="text-sm font-black">🆔 UID-mu</p>
-          <div className="flex items-center gap-2">
-            <code className="min-w-0 flex-1 truncate rounded-lg bg-[#1A1033] px-3 py-2 text-sm font-bold text-white">{idPemain}</code>
-            <button onClick={() => { try { navigator.clipboard?.writeText(idPemain); setPesan('UID disalin!'); setTimeout(() => setPesan(''), 1500); } catch {} }}
-              className="min-h-[44px] shrink-0 rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] px-3 font-black active:translate-y-[2px]">Salin</button>
-          </div>
-          <p className="text-xs font-bold opacity-70">Bagikan UID ini ke teman supaya bisa di-add sebagai teman room.</p>
-        </Kartu>
-      )}
+        {/* Daftar teman di samping tombol tambah teman (pojok kanan atas) */}
+        <div className="flex min-w-0 items-center justify-end gap-1.5">
+          {teman.length > 0 && (
+            <div className="flex max-w-[180px] items-center gap-1 overflow-x-auto py-1">
+              {teman.map((t) => (
+                <button
+                  key={t.uid}
+                  onClick={() => setModal('teman')}
+                  title={`${t.nama} (${t.uid})`}
+                  className="shrink-0 rounded-full border-2 border-[#1A1033] bg-[#2EE6A6] px-2.5 py-1 text-xs font-black text-[#1A1033] shadow-[2px_2px_0_#1A1033]"
+                >
+                  👤 {t.nama}
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            onClick={() => setModal('teman')}
+            aria-label="Tambah teman"
+            title="Tambah teman (UID)"
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-full border-4 border-[#1A1033] bg-[#FFE14D] text-xl font-black text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
+          >
+            👥+
+          </button>
+        </div>
+      </div>
+
+      {onUbahMode && <GeserMode mode={mode} onUbah={onUbahMode} />}
+      <Setting buka={bukaSetting} onTutup={() => setBukaSetting(false)} />
+
+      <header>
+        <h1 className="text-6xl font-black tracking-tight">Unpic<span className="text-[#5B2EFF]">He</span> <span className="text-2xl">🌐</span></h1>
+        <p className="text-lg font-medium">Main online: tiap teman pakai HP sendiri. Gabung atau buat ruangan!</p>
+      </header>
 
       <label className="flex flex-col gap-2 font-bold">
         Nama panggilan
         <input value={nama} onChange={(e) => setNama(e.target.value)} maxLength={16} placeholder="Contoh: Budi Kece" autoComplete="nickname"
-          className="rounded-2xl border-4 border-[#1A1033] bg-white px-4 py-3 text-xl outline-none focus-visible:ring-4 focus-visible:ring-[#5B2EFF]" />
+          className="rounded-2xl border-4 border-[#1A1033] bg-white px-4 py-3 text-xl text-[#1A1033] outline-none focus-visible:ring-4 focus-visible:ring-[#5B2EFF]" />
       </label>
+
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Avatar">
         {AVATAR.map((a) => (
           <button key={a} role="radio" aria-checked={avatar === a} onClick={() => setAvatar(a)}
@@ -99,68 +181,197 @@ function Beranda({ mode, onUbahMode }) {
         ))}
       </div>
 
-      {/* Konfigurasi room baru: jumlah peserta + izin via link/teman */}
-      <Kartu className="flex flex-col gap-3">
-        <p className="font-black">⚙️ Atur room baru</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-black">Jumlah peserta maks:</span>
-          <Stepper label="Jumlah peserta" nilai={maksPeserta} min={2} maks={MAKS_PEMAIN} onUbah={setMaksPeserta} />
-        </div>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={izinLink} onChange={(e) => setIzinLink(e.target.checked)} className="h-5 w-5" />
-          <span className="text-sm font-bold">🔒 Izinkan gabung hanya via link undangan / teman (room terkunci)</span>
-        </label>
-      </Kartu>
-
-      <Tombol muat onClick={aksiBuat} disabled={memuat || !terhubung}>{memuat ? 'Sebentar…' : 'Buat room baru'}</Tombol>
-
-      {/* Cari room ("search a room") */}
-      <Kartu className="flex flex-col gap-2">
-        <p className="text-sm font-black">🔍 Cari room (search a room)</p>
-        <div className="flex gap-2">
-          <input value={cari} onChange={(e) => setCari(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} maxLength={6} placeholder="KODE" aria-label="Cari room"
-            className="w-full rounded-2xl border-4 border-[#1A1033] bg-white px-4 py-3 text-center text-xl font-black tracking-[0.2em] outline-none focus-visible:ring-4 focus-visible:ring-[#5B2EFF]" />
-          <Tombol kecil warna="#2EE6A6" terang={false} className="shrink-0" onClick={aksiCari}>Cari</Tombol>
-        </div>
-        {hasilCari && (
-          <p role="status" className={`text-sm font-bold ${hasilCari.ok ? 'text-[#1B8F63]' : ''}`}>{hasilCari.ok ? `✅ Room ${hasilCari.kode} ditemukan! Kode sudah terisi di bawah.` : hasilCari.pesan}</p>
-        )}
-      </Kartu>
-
-      <div className="flex gap-3">
-        <input value={kode} onChange={(e) => setKode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} maxLength={6} placeholder="KODE" aria-label="Kode room"
-          className="w-full rounded-2xl border-4 border-[#1A1033] bg-white px-4 py-3 text-center text-2xl font-black tracking-[0.3em] outline-none focus-visible:ring-4 focus-visible:ring-[#5B2EFF]" />
-        <Tombol muat warna="#FFE14D" terang={false} className="shrink-0 !px-5 !text-xl" onClick={() => aksiGabung(false)} disabled={memuat || !terhubung}>Gabung</Tombol>
+      {/* Dua tombol utama: Gabung ruangan & Buat ruangan */}
+      <div className="mt-2 grid grid-cols-1 gap-3">
+        <Tombol warna="#FFE14D" terang={false} onClick={() => { setPesan(''); setSubGabung(null); setModal('gabung'); }}>
+          🚪 Gabung ruangan
+        </Tombol>
+        <Tombol warna="#5B2EFF" onClick={() => { setPesan(''); setModal('buat'); }}>
+          ➕ Buat ruangan
+        </Tombol>
       </div>
+
       {!terhubung && <p className="font-bold">🔌 Menghubungkan ke Firebase…</p>}
       {(pesan || galat) && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-4 py-3 font-bold">{pesan || galat}</p>}
+
+      {/* ───── Modal Tambah Teman & UID Saya ───── */}
+      {modal === 'teman' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => setModal(null)}>
+          <div className="anim-pop flex w-full max-w-md flex-col gap-3 rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] p-5 text-[#1A1033] shadow-[8px_8px_0_#1A1033]" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl font-black">👥 Tambah teman</h2>
+              <button onClick={() => setModal(null)} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
+            </div>
+
+            {idPemain && (
+              <div className="rounded-xl border-2 border-[#1A1033] bg-white p-3">
+                <p className="text-xs font-black opacity-70">🆔 UID-mu (bagikan ke teman):</p>
+                <div className="mt-1 flex items-center gap-2">
+                  <code className="min-w-0 flex-1 truncate rounded-lg bg-[#1A1033] px-2 py-1.5 text-xs font-bold text-white">{idPemain}</code>
+                  <button onClick={() => { try { navigator.clipboard?.writeText(idPemain); setInfoTeman('UID kamu disalin!'); } catch {} }}
+                    className="rounded-lg border-2 border-[#1A1033] bg-[#FFE14D] px-3 py-1 text-xs font-black">Salin</button>
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-2">
+              <input value={uidTemanBaru} onChange={(e) => setUidTemanBaru(e.target.value)} placeholder="Masukkan UID teman…"
+                className="rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-sm font-bold text-[#1A1033] outline-none" />
+              <input value={namaTemanBaru} onChange={(e) => setNamaTemanBaru(e.target.value)} placeholder="Nama panggilan teman (opsional)" maxLength={16}
+                className="rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-sm font-bold text-[#1A1033] outline-none" />
+              <Tombol kecil warna="#2EE6A6" terang={false} onClick={simpanTeman}>＋ Tambahkan ke daftar teman</Tombol>
+              {infoTeman && <p className="text-xs font-black text-[#1B8F63]">{infoTeman}</p>}
+            </div>
+
+            <div className="max-h-40 overflow-y-auto">
+              <p className="mb-1 text-xs font-black uppercase opacity-70">Daftar teman ({teman.length})</p>
+              {teman.length === 0 ? (
+                <p className="text-sm font-bold opacity-60">Belum ada teman ditambahkan.</p>
+              ) : (
+                <ul className="flex flex-col gap-1.5">
+                  {teman.map((t) => (
+                    <li key={t.uid} className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#1A1033] bg-white px-3 py-1.5">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-black">👤 {t.nama}</p>
+                        <p className="truncate font-mono text-[11px] opacity-60">{t.uid}</p>
+                      </div>
+                      <button onClick={() => hapusTemanProfil(t.uid)} aria-label="Hapus teman" className="rounded-lg border-2 border-[#1A1033] bg-[#FF5CA8] px-2 py-0.5 text-xs font-black">✕</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ───── Modal Gabung Ruangan ───── */}
+      {modal === 'gabung' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => setModal(null)}>
+          <div className="anim-pop flex w-full max-w-md flex-col gap-3 rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] p-5 text-[#1A1033] shadow-[8px_8px_0_#1A1033]" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl font-black">🚪 Gabung ruangan</h2>
+              <button onClick={() => setModal(null)} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
+            </div>
+
+            {subGabung !== 'kode' ? (
+              <div className="flex flex-col gap-3">
+                <Tombol muat warna="#2EE6A6" terang={false} disabled={memuat || !terhubung} onClick={aksiCariMatch}>
+                  {memuat ? 'Mencari…' : '🔍 Cari room (Matchmaking)'}
+                </Tombol>
+                <p className="-mt-1 text-center text-xs font-bold opacity-75">Mencari room terbuka yang tidak mengunci akses link saja.</p>
+                <Tombol warna="#FFE14D" terang={false} onClick={() => setSubGabung('kode')}>
+                  ⌨️ Masukkan kode
+                </Tombol>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3">
+                <button onClick={() => setSubGabung(null)} className="self-start text-sm font-black underline">← Pilih cara lain</button>
+                <input value={kode} onChange={(e) => setKode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} maxLength={6} placeholder="KODE" aria-label="Kode room" autoFocus
+                  className="w-full rounded-2xl border-4 border-[#1A1033] bg-white px-4 py-3 text-center text-2xl font-black tracking-[0.3em] text-[#1A1033] outline-none focus-visible:ring-4 focus-visible:ring-[#5B2EFF]" />
+                <Tombol muat warna="#FFE14D" terang={false} disabled={memuat || !terhubung} onClick={() => aksiGabung(Boolean(new URLSearchParams(window.location.search).get('kode')))}>
+                  {memuat ? 'Menggabung…' : 'Gabung sekarang'}
+                </Tombol>
+              </div>
+            )}
+
+            {pesan && <p role="alert" className="rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] px-3 py-2 text-sm font-bold">{pesan}</p>}
+          </div>
+        </div>
+      )}
+
+      {/* ───── Modal Buat Ruangan ───── */}
+      {modal === 'buat' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => setModal(null)}>
+          <div className="anim-pop flex max-h-[90dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] p-5 text-[#1A1033] shadow-[8px_8px_0_#1A1033]" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl font-black">➕ Buat ruangan</h2>
+              <button onClick={() => setModal(null)} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#1A1033] bg-white p-3">
+              <span className="font-black">👥 Jumlah peserta</span>
+              <Stepper label="Jumlah peserta" nilai={maksPeserta} min={2} maks={MAKS_PEMAIN} onUbah={setMaksPeserta} />
+            </div>
+
+            <div className="flex flex-col gap-2 rounded-xl border-2 border-[#1A1033] bg-white p-3">
+              <p className="font-black">🔑 Siapa yang bisa bergabung?</p>
+              <div className="flex flex-col gap-2">
+                {[
+                  { id: 'semua', label: '🌐 Semua orang' },
+                  { id: 'teman', label: '👥 Teman saja' },
+                  { id: 'undangan', label: '🔗 Hanya melalui undangan' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setSiapaBisaGabung(opt.id)}
+                    className={`rounded-xl border-4 border-[#1A1033] px-3 py-2 text-left text-sm font-black transition ${siapaBisaGabung === opt.id ? 'bg-[#FFE14D] shadow-[3px_3px_0_#1A1033]' : 'bg-[#FFF8E7]'}`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2 rounded-xl border-2 border-[#1A1033] bg-white p-3">
+              <p className="font-black">🛠️ Pengaturan peserta</p>
+              <label className="flex cursor-pointer items-center justify-between gap-2 py-1">
+                <span className="text-sm font-bold">👁️ Izinkan menonton (masuk saat game berlangsung)</span>
+                <input type="checkbox" checked={izinkanMenonton} onChange={(e) => setIzinkanMenonton(e.target.checked)} className="h-5 w-5 accent-[#5B2EFF]" />
+              </label>
+              <label className="flex cursor-pointer items-center justify-between gap-2 py-1">
+                <span className="text-sm font-bold">🛡️ Host harus menyetujui peserta baru</span>
+                <input type="checkbox" checked={perluPersetujuanHost} onChange={(e) => setPerluPersetujuanHost(e.target.checked)} className="h-5 w-5 accent-[#5B2EFF]" />
+              </label>
+            </div>
+
+            {pesan && <p role="alert" className="rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] px-3 py-2 text-sm font-bold">{pesan}</p>}
+
+            <Tombol muat warna="#5B2EFF" disabled={memuat || !terhubung} onClick={aksiBuat}>
+              {memuat ? 'Membuat…' : 'Buat ruangan sekarang!'}
+            </Tombol>
+          </div>
+        </div>
+      )}
     </Layar>
   );
 }
 
 function RuangTunggu() {
-  const { room, idPemain, daftarGame, pilihMode, ubahPengaturan, siap, mulai, keluar, galat, setGalat, kirimChat, chat, kickPemain, transferHost, addTeman, ubahKonfigurasiRoom } = usePermainan();
+  const {
+    room, idPemain, daftarGame, pilihMode, ubahPengaturan, siap, mulai, keluar, galat, setGalat,
+    kirimChat, chat, kickPemain, transferHost, addTeman, ubahKonfigurasiRoom, gantiKodeRoom,
+    daftarMenunggu, terimaPeserta, tolakPeserta,
+  } = usePermainan();
+  const { beritahu } = usePopUp();
   const [salin, setSalin] = useState(false);
   const [mengajukan, setMengajukan] = useState(false);
   const [tampilkanChat, setTampilkanChat] = useState(false);
-  const [teksChat, setTeksChat] = useState('');
+  const [terakhirBaca, setTerakhirBaca] = useState(0);
   const [uidTeman, setUidTeman] = useState('');
-  const [panelKelola, setPanelKelola] = useState(false); // panel kick/transfer/add teman
-  // Filter game online: Dahi Kata tak seharusnya online.
+  const [panelKelola, setPanelKelola] = useState(false);
+  const [gantiKodeMuat, setGantiKodeMuat] = useState(false);
+
   const daftarOnline = useMemo(() => daftarGame.filter((g) => g.id !== 'dahi_kata'), [daftarGame]);
   const meta = daftarOnline.find((g) => g.id === room.mode);
   const sayaHost = room.idHost === idPemain;
   const saya = room.pemain.find((p) => p.id === idPemain);
-  const aktif = room.pemain.filter((p) => p.terhubung);
+  const aktif = room.pemain.filter((p) => p.terhubung && !p.penonton);
   const cukup = meta && aktif.length >= meta.minPemain;
   const semuaSiap = aktif.every((p) => p.siap || p.id === room.idHost);
   const masalah = meta?.validasi?.(room.pengaturan, aktif.length) ?? null;
-  // Poin lobby kumulatif (lintas game).
   const poinLobby = room.poinLobby || {};
+
+  const terakhirChat = chat[chat.length - 1];
+  const adaChatBaru = Boolean(terakhirChat && !tampilkanChat && terakhirChat.t > terakhirBaca && terakhirChat.id !== idPemain);
+
+  useEffect(() => {
+    if (tampilkanChat && terakhirChat) setTerakhirBaca(terakhirChat.t);
+  }, [tampilkanChat, terakhirChat]);
 
   useEffect(() => { if (galat) { const t = setTimeout(() => setGalat(''), 4000); return () => clearTimeout(t); } }, [galat, setGalat]);
 
-  // Template bagikan baru: "Gabung room (nama host)! buat main game (game terakhir dipilih host) rame rame! ?kode=KODE"
   async function bagikan() {
     const host = room.pemain.find((p) => p.id === room.idHost);
     const namaHost = host?.nama || 'Host';
@@ -172,49 +383,119 @@ function RuangTunggu() {
       else { await navigator.clipboard.writeText(teks); setSalin(true); setTimeout(() => setSalin(false), 1500); }
     } catch {}
   }
+
   async function aksiMulai() {
     setMengajukan(true);
     const b = await mulai();
     setMengajukan(false);
     if (!b.ok) setGalat(b.pesan);
   }
-  function kirim() { if (teksChat.trim()) { kirimChat(teksChat); setTeksChat(''); } }
+
+  async function aksiGantiKode() {
+    setGantiKodeMuat(true);
+    const r = await gantiKodeRoom();
+    setGantiKodeMuat(false);
+    if (!r.ok) beritahu({ judul: 'Gagal mengganti kode', isi: r.pesan, emoji: '⚠️' });
+  }
 
   return (
     <Layar warna="#FFF8E7">
+      {/* Bubble mengambang 10 detik saat ada pesan masuk */}
+      {!tampilkanChat && <ChatBubble chat={chat} terakhirDilihat={terakhirBaca} />}
+
+      {/* Header: Keluar (kiri), Chat (tengah, gampang disadari + titik merah), Kelola ruangan (paling kanan atas) */}
       <header className="flex items-center justify-between gap-2">
-        <button onClick={keluar} className="min-h-[52px] rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-5 py-2 text-lg font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]">✕ Keluar</button>
-        {/* Kode permainan: jadi "card" yang menandakan bisa diklik (ada border tebal + shadow + ikon ketuk). */}
-        <button onClick={bagikan} aria-label="Bagikan kode room" className="rounded-xl border-4 border-[#1A1033] bg-[#5B2EFF] px-4 py-2 text-right text-white shadow-[4px_4px_0_#1A1033] active:translate-y-[2px]">
-          <p className="text-xs font-bold opacity-90">{salin ? 'Tautan disalin ✅' : '🃏 Kode room · ketuk untuk bagikan'}</p>
-          <p className="text-3xl font-black tracking-[0.25em]">{room.kode}</p>
+        <button onClick={keluar} className="min-h-[48px] rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-4 py-2 text-base font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]">
+          ✕ Keluar
         </button>
-        <button onClick={() => setTampilkanChat(!tampilkanChat)} aria-label="Chat room"
-          className="min-h-[52px] rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-2 text-lg font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]">💬</button>
+
+        <button
+          onClick={() => { setTampilkanChat(true); if (terakhirChat) setTerakhirBaca(terakhirChat.t); }}
+          aria-label="Chat room"
+          className="relative flex min-h-[48px] items-center gap-1.5 rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-2 text-base font-black text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
+        >
+          💬 Chat
+          <TitikMerah adaBaru={adaChatBaru} />
+        </button>
+
+        <button
+          onClick={() => setPanelKelola(true)}
+          aria-label="Kelola ruangan"
+          className="min-h-[48px] rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-sm font-black text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
+        >
+          ⚙️ Kelola ruangan
+        </button>
       </header>
 
-      {/* Panel chat */}
+      {/* Panel Chat penuh */}
       {tampilkanChat && (
-        <Kartu className="flex max-h-[40vh] flex-col gap-2">
-          <div className="flex-1 overflow-y-auto rounded-xl bg-[#FFF8E7] p-2" style={{ minHeight: '120px' }}>
-            {chat.length === 0 ? <p className="text-center text-sm font-bold opacity-60">Belum ada pesan. Sapa temanmu!</p> :
-              chat.map((m, i) => (
-                <div key={i} className={`mb-1 flex flex-col ${m.id === idPemain ? 'items-end' : 'items-start'}`}>
-                  <span className="text-xs font-bold opacity-70">{m.avatar} {m.nama}{m.id === idPemain ? ' (kamu)' : ''}</span>
-                  <span className={`max-w-[80%] rounded-xl border-2 border-[#1A1033] px-3 py-1 text-sm font-bold ${m.id === idPemain ? 'bg-[#5B2EFF] text-white' : 'bg-white'}`}>{m.teks}</span>
-                </div>
-              ))}
-          </div>
-          <div className="flex gap-2">
-            <input value={teksChat} onChange={(e) => setTeksChat(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') kirim(); }} placeholder="Ketik pesan…" maxLength={200}
-              className="w-full rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-base font-bold outline-none focus-visible:ring-4 focus-visible:ring-[#5B2EFF]" />
-            <Tombol kecil warna="#1A1033" className="shrink-0" onClick={kirim}>Kirim</Tombol>
-          </div>
-        </Kartu>
+        <PanelChat
+          chat={chat}
+          idPemain={idPemain}
+          onKirim={kirimChat}
+          onTutup={() => setTampilkanChat(false)}
+        />
       )}
 
+      {/* ───── 1. PEMAIN (Paling atas) ───── */}
+      <section aria-label="Daftar pemain" className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-black">👥 Pemain ({aktif.length}/{room.maksPeserta})</h2>
+          <span className="rounded-full border-2 border-[#1A1033] bg-white px-2.5 py-0.5 text-xs font-black">
+            {room.siapaBisaGabung === 'teman' ? '👥 Teman saja' : room.siapaBisaGabung === 'undangan' ? '🔗 Undangan' : '🌐 Semua orang'}
+          </span>
+        </div>
+
+        {/* Antrean persetujuan host */}
+        {sayaHost && daftarMenunggu.length > 0 && (
+          <Kartu className="flex flex-col gap-2 !bg-[#FFE14D]">
+            <p className="text-sm font-black">🛡️ Menunggu persetujuanmu ({daftarMenunggu.length}):</p>
+            {daftarMenunggu.map((m) => (
+              <div key={m.id} className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#1A1033] bg-white px-3 py-2">
+                <span className="font-black">{m.avatar} {m.nama}</span>
+                <div className="flex gap-1.5">
+                  <button onClick={() => terimaPeserta(m.id, m)} className="rounded-lg border-2 border-[#1A1033] bg-[#2EE6A6] px-2.5 py-1 text-xs font-black">✓ Terima</button>
+                  <button onClick={() => tolakPeserta(m.id)} className="rounded-lg border-2 border-[#1A1033] bg-[#FF5CA8] px-2.5 py-1 text-xs font-black">✕ Tolak</button>
+                </div>
+              </div>
+            ))}
+          </Kartu>
+        )}
+
+        <ul className="flex flex-col gap-2">
+          {room.pemain.map((p) => (
+            <li key={p.id} className={`flex items-center justify-between rounded-xl border-4 border-[#1A1033] bg-white px-4 py-2 ${p.terhubung ? '' : 'opacity-40'}`}>
+              <div className="flex items-center gap-2">
+                <span className="font-bold">{p.avatar} {p.nama}{p.id === room.idHost && ' 👑'}{p.id === idPemain && ' (kamu)'}</span>
+                {p.penonton && <span className="rounded-full bg-[#B39DFF] px-2 text-xs font-black">👁️ Penonton</span>}
+                {poinLobby[p.id] > 0 && <span className="rounded-full bg-[#FFE14D] px-2 text-xs font-black">🏆 {poinLobby[p.id]}</span>}
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-black">{p.id === room.idHost ? 'Host' : p.siap ? 'Siap ✅' : 'Belum'}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* ───── 2. TOMBOL SIAP / MULAI (Langsung di bawah pemain) ───── */}
+      <div className="flex flex-col gap-2">
+        {masalah && sayaHost && cukup && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-3 font-bold">⚠️ {masalah}</p>}
+        {galat && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-4 py-3 font-bold">{galat}</p>}
+        {sayaHost ? (
+          <Tombol muat className="w-full" onClick={aksiMulai} disabled={!cukup || !semuaSiap || mengajukan || Boolean(masalah)}>
+            {!cukup ? `Butuh minimal ${meta?.minPemain} pemain` : masalah ? 'Atur jumlah peran dulu' : !semuaSiap ? 'Menunggu yang lain siap' : '🚀 Mulai main!'}
+          </Tombol>
+        ) : (
+          <Tombol warna={saya?.siap ? '#FFFFFF' : '#2EE6A6'} terang={false} className="w-full" onClick={() => siap(!saya?.siap)}>
+            {saya?.siap ? 'Batal siap' : 'Aku siap! ✅'}
+          </Tombol>
+        )}
+      </div>
+
+      {/* ───── 3. PILIH GAME (Di bawah tombol siap) ───── */}
       <section aria-label="Pilih game">
-        <h2 className="mb-2 text-lg font-black">Pilih game {!sayaHost && <span className="text-sm font-medium">(host yang memilih)</span>}</h2>
+        <h2 className="mb-2 text-lg font-black">🎮 Pilih game {!sayaHost && <span className="text-sm font-medium">(host yang memilih)</span>}</h2>
         <div className="grid grid-cols-2 gap-2">
           {daftarOnline.map((g) => {
             const terpilih = g.id === room.mode;
@@ -228,7 +509,7 @@ function RuangTunggu() {
             );
           })}
         </div>
-        <p className="mt-1 text-center text-xs font-bold opacity-70">🤳 Dahi Kata tak tersedia online (butuh HP di dahi). Mainkan di mode 1 HP.</p>
+        <p className="mt-1 text-center text-xs font-bold opacity-70">🤳 Kata di dahi tersedia di mode 1 HP rame-rame.</p>
       </section>
 
       {meta && (
@@ -238,17 +519,35 @@ function RuangTunggu() {
             <p className="font-medium">{meta.deskripsi}</p>
             <p className="mt-1 text-sm font-bold">Minimal {meta.minPemain} pemain</p>
           </div>
-          {Object.entries(meta.opsi).map(([kunci, opsi]) => (
-            <div key={kunci} className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-black">{LABEL_OPSI[kunci] ?? kunci}:</span>
-              {Array.isArray(opsi)
-                ? opsi.map((o) => <Chip key={o} aktif={room.pengaturan[kunci] === o} disabled={!sayaHost} onClick={() => ubahPengaturan(kunci, o)}>{tampilOpsi(kunci, o)}</Chip>)
-                : typeof opsi === 'object'
-                  ? <Stepper label={LABEL_OPSI[kunci]} nilai={Number(room.pengaturan[kunci]) || 0} min={opsi.min} maks={Math.min(opsi.maks, kunci === 'penyusup' || kunci === 'mrWhite' ? Math.max(1, batasMusuh(aktif.length)) : opsi.maks)} disabled={!sayaHost} onUbah={(v) => ubahPengaturan(kunci, v)} />
-                  : [true, false].map((o) => <Chip key={String(o)} aktif={room.pengaturan[kunci] === o} disabled={!sayaHost} onClick={() => ubahPengaturan(kunci, o)}>{o ? 'Aktif' : 'Mati'}</Chip>)}
-            </div>
-          ))}
-          {room.mode === 'penyusup' && (
+          {Object.entries(meta.opsi).map(([kunci, opsi]) => {
+            if (room.mode === 'penyusup' && kunci === 'mrWhite' && room.pengaturan.modePeran === 'atur_peran') return null;
+            const isPeran = kunci === 'penyusup' || kunci === 'mrWhite';
+            const isDurasi = kunci === 'durasi' || kunci.startsWith('durasi');
+            const maks = isPeran
+              ? Math.min(opsi.maks, Math.max(1, batasMusuh(aktif.length)))
+              : isDurasi
+                ? Math.min(opsi.maks, MAKS_DURASI_DETIK)
+                : kunci === 'ronde'
+                  ? Math.min(opsi.maks, MAKS_RONDE)
+                  : opsi.maks;
+            const label = (room.mode === 'penyusup' && kunci === 'penyusup' && room.pengaturan.modePeran === 'atur_peran') ? 'Impostor' : (LABEL_OPSI[kunci] ?? kunci);
+            return (
+              <div key={kunci} className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-black">{label}:</span>
+                {Array.isArray(opsi)
+                  ? opsi.map((o) => <Chip key={o} aktif={room.pengaturan[kunci] === o} disabled={!sayaHost} onClick={() => ubahPengaturan(kunci, o)}>{tampilOpsi(kunci, o)}</Chip>)
+                  : typeof opsi === 'object'
+                    ? <Stepper label={label} nilai={Number(room.pengaturan[kunci]) || 0} min={opsi.min} maks={maks} disabled={!sayaHost} onUbah={(v) => ubahPengaturan(kunci, v)} />
+                    : [true, false].map((o) => <Chip key={String(o)} aktif={room.pengaturan[kunci] === o} disabled={!sayaHost} onClick={() => ubahPengaturan(kunci, o)}>{o ? 'Aktif' : 'Mati'}</Chip>)}
+              </div>
+            );
+          })}
+          {room.mode === 'penyusup' && room.pengaturan.modePeran === 'atur_peran' && (
+            <p className="text-sm font-bold">
+              👤 Warga: {Math.max(0, aktif.length - Math.max(1, Number(room.pengaturan.penyusup) || 1))} · 🕵️ Impostor: {Math.max(1, Number(room.pengaturan.penyusup) || 1)} (tanpa kata rahasia & tanpa Mr. White).
+            </p>
+          )}
+          {room.mode === 'penyusup' && room.pengaturan.modePeran !== 'atur_peran' && (
             <p className="text-sm font-bold">
               👤 Warga: {Math.max(0, aktif.length - (Number(room.pengaturan.penyusup) || 0) - (Number(room.pengaturan.mrWhite) || 0))}
               {' '}· Kosongkan salah satu (0) kalau tidak mau ada Penyusup / Mr. White, tapi minimal 1 dari keduanya.
@@ -257,77 +556,99 @@ function RuangTunggu() {
         </Kartu>
       )}
 
-      {/* Konfigurasi room (host): maksPeserta + izin via link/teman */}
-      {sayaHost && (
-        <Kartu className="flex flex-col gap-2">
-          <button onClick={() => setPanelKelola(!panelKelola)} className="flex items-center justify-between text-left">
-            <span className="font-black">⚙️ Kelola room</span>
-            <span className="rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] px-3 py-1 font-black text-sm">{panelKelola ? 'Tutup' : 'Buka'}</span>
-          </button>
-          {panelKelola && (
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-black">Jumlah peserta maks:</span>
-                <Stepper label="Jumlah peserta" nilai={room.maksPeserta ?? MAKS_PEMAIN} min={2} maks={MAKS_PEMAIN} onUbah={(v) => ubahKonfigurasiRoom({ maksPeserta: v })} />
+      {/* ───── 4. KODE RUANGAN (Paling bawah) ───── */}
+      <button onClick={bagikan} aria-label="Bagikan kode room" className="mt-auto w-full rounded-2xl border-4 border-[#1A1033] bg-[#5B2EFF] px-4 py-3 text-center text-white shadow-[5px_5px_0_#1A1033] active:translate-y-[2px]">
+        <p className="text-xs font-bold opacity-90">{salin ? 'Tautan & kode disalin ✅' : '🃏 Kode ruangan · ketuk untuk bagikan undangan'}</p>
+        <p className="text-4xl font-black tracking-[0.28em]">{room.kode}</p>
+      </button>
+
+      {/* ───── Modal Kelola Ruangan (dari pojok kanan atas) ───── */}
+      {panelKelola && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => setPanelKelola(false)}>
+          <div className="anim-pop flex max-h-[90dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] p-5 text-[#1A1033] shadow-[8px_8px_0_#1A1033]" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl font-black">⚙️ Kelola ruangan</h2>
+              <button onClick={() => setPanelKelola(false)} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
+            </div>
+
+            {/* Akses & Pengaturan Room */}
+            <div className="flex flex-col gap-3 rounded-xl border-2 border-[#1A1033] bg-white p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-black">👥 Jumlah peserta</span>
+                <Stepper label="Jumlah peserta" nilai={room.maksPeserta ?? 3} min={2} maks={MAKS_PEMAIN} disabled={!sayaHost} onUbah={(v) => ubahKonfigurasiRoom({ maksPeserta: v })} />
               </div>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={Boolean(room.izinViaLinkTeman)} onChange={(e) => ubahKonfigurasiRoom({ izinViaLinkTeman: e.target.checked })} className="h-5 w-5" />
-                <span className="text-sm font-bold">🔒 Izinkan gabung hanya via link / teman</span>
+
+              <div className="flex flex-col gap-1.5">
+                <span className="text-sm font-black">🔑 Siapa yang bisa bergabung?</span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[
+                    { id: 'semua', label: '🌐 Semua' },
+                    { id: 'teman', label: '👥 Teman' },
+                    { id: 'undangan', label: '🔗 Undangan' },
+                  ].map((o) => (
+                    <button
+                      key={o.id}
+                      disabled={!sayaHost}
+                      onClick={() => ubahKonfigurasiRoom({ siapaBisaGabung: o.id })}
+                      className={`rounded-xl border-2 border-[#1A1033] py-2 text-xs font-black ${room.siapaBisaGabung === o.id ? 'bg-[#FFE14D]' : 'bg-[#FFF8E7] opacity-70'}`}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <label className="flex items-center justify-between gap-2">
+                <span className="text-sm font-bold">👁️ Izinkan menonton</span>
+                <input type="checkbox" disabled={!sayaHost} checked={Boolean(room.izinkanMenonton)} onChange={(e) => ubahKonfigurasiRoom({ izinkanMenonton: e.target.checked })} className="h-5 w-5 accent-[#5B2EFF]" />
               </label>
-              <div className="flex flex-col gap-2">
-                <p className="text-sm font-black">➕ Add teman (UID) — supaya bisa gabung walau room terkunci:</p>
+
+              <label className="flex items-center justify-between gap-2">
+                <span className="text-sm font-bold">🛡️ Host harus menyetujui peserta baru</span>
+                <input type="checkbox" disabled={!sayaHost} checked={Boolean(room.perluPersetujuanHost)} onChange={(e) => ubahKonfigurasiRoom({ perluPersetujuanHost: e.target.checked })} className="h-5 w-5 accent-[#5B2EFF]" />
+              </label>
+
+              {sayaHost && (
+                <Tombol kecil muat warna="#5B2EFF" disabled={gantiKodeMuat} onClick={aksiGantiKode}>
+                  {gantiKodeMuat ? 'Mengganti kode…' : '🔄 Ganti kode room'}
+                </Tombol>
+              )}
+            </div>
+
+            {/* Pengaturan Fungsi: Kick pemain & Pindahkan host */}
+            <div className="flex flex-col gap-2 rounded-xl border-2 border-[#1A1033] bg-white p-3">
+              <p className="text-sm font-black">👑 Peserta di ruangan</p>
+              {room.pemain.map((p) => (
+                <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#1A1033] bg-[#FFF8E7] px-3 py-2">
+                  <span className="truncate text-sm font-bold">{p.avatar} {p.nama}{p.id === room.idHost && ' 👑'}</span>
+                  {sayaHost && p.id !== idPemain && (
+                    <div className="flex shrink-0 gap-1.5">
+                      <button onClick={() => transferHost(p.id)} className="rounded-lg border-2 border-[#1A1033] bg-[#5B2EFF] px-2 py-1 text-xs font-black text-white" title="Pindahkan host">
+                        👑 Jadi Host
+                      </button>
+                      <button onClick={() => kickPemain(p.id)} className="rounded-lg border-2 border-[#1A1033] bg-[#FF5CA8] px-2 py-1 text-xs font-black text-[#1A1033]" title="Kick pemain">
+                        ✕ Kick
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Tambah teman ke whitelist room */}
+            {sayaHost && (
+              <div className="flex flex-col gap-2 rounded-xl border-2 border-[#1A1033] bg-white p-3">
+                <p className="text-sm font-black">➕ Tambah teman ke room (UID)</p>
                 <div className="flex gap-2">
-                  <input value={uidTeman} onChange={(e) => setUidTeman(e.target.value)} placeholder="UID teman" className="w-full rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-sm font-bold outline-none" />
+                  <input value={uidTeman} onChange={(e) => setUidTeman(e.target.value)} placeholder="UID teman"
+                    className="w-full rounded-xl border-2 border-[#1A1033] bg-[#FFF8E7] px-3 py-2 text-sm font-bold text-[#1A1033] outline-none" />
                   <Tombol kecil warna="#2EE6A6" terang={false} className="shrink-0" onClick={() => { if (uidTeman.trim()) { addTeman(uidTeman); setUidTeman(''); } }}>Add</Tombol>
                 </div>
               </div>
-              <p className="text-xs font-bold opacity-70">Kick / transfer host: ketuk pemain di daftar di bawah.</p>
-            </div>
-          )}
-        </Kartu>
+            )}
+          </div>
+        </div>
       )}
-
-      <section aria-label="Daftar pemain">
-        <h2 className="mb-2 text-lg font-black">Pemain ({aktif.length}{room.maksPeserta ? `/${room.maksPeserta}` : ''})</h2>
-        <ul className="flex flex-col gap-2">
-          {room.pemain.map((p) => (
-            <li key={p.id} className={`flex items-center justify-between rounded-xl border-4 border-[#1A1033] bg-white px-4 py-2 ${p.terhubung ? '' : 'opacity-40'}`}>
-              <div className="flex items-center gap-2">
-                <span className="font-bold">{p.avatar} {p.nama}{p.id === room.idHost && ' 👑'}{p.id === idPemain && ' (kamu)'}</span>
-                {/* Poin lobby kumulatif (tetap walau ganti game) */}
-                {poinLobby[p.id] > 0 && <span className="rounded-full bg-[#FFE14D] px-2 text-xs font-black">🏆 {poinLobby[p.id]}</span>}
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="font-black text-sm">{p.id === room.idHost ? 'Host' : p.siap ? 'Siap ✅' : 'Belum'}</span>
-                {/* Host: tombol kick & transfer untuk pemain lain */}
-                {sayaHost && p.id !== idPemain && (
-                  <span className="flex gap-1">
-                    <button onClick={() => transferHost(p.id)} aria-label={`Jadikan ${p.nama} host`} title="Transfer host"
-                      className="h-8 w-8 rounded-lg border-2 border-[#1A1033] bg-[#5B2EFF] text-white font-black">👑</button>
-                    <button onClick={() => kickPemain(p.id)} aria-label={`Keluarkan ${p.nama}`} title="Kick"
-                      className="h-8 w-8 rounded-lg border-2 border-[#1A1033] bg-[#FF5CA8] text-white font-black">✕</button>
-                  </span>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {masalah && sayaHost && cukup && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-3 font-bold">⚠️ {masalah}</p>}
-      {galat && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-4 py-3 font-bold">{galat}</p>}
-
-      <div className="mt-auto pt-2">
-        {sayaHost ? (
-          <Tombol muat className="w-full" onClick={aksiMulai} disabled={!cukup || !semuaSiap || mengajukan || Boolean(masalah)}>
-            {!cukup ? `Butuh minimal ${meta?.minPemain} pemain` : masalah ? 'Atur jumlah peran dulu' : !semuaSiap ? 'Menunggu yang lain siap' : 'Mulai main!'}
-          </Tombol>
-        ) : (
-          <Tombol warna={saya?.siap ? '#FFFFFF' : '#2EE6A6'} terang={false} className="w-full" onClick={() => siap(!saya?.siap)}>
-            {saya?.siap ? 'Batal siap' : 'Aku siap!'}
-          </Tombol>
-        )}
-      </div>
     </Layar>
   );
 }

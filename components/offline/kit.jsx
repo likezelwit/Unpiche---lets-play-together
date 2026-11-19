@@ -35,15 +35,86 @@ export function BarSisa({ sisa, total }) {
   );
 }
 
-/** Layar "Oper HP ke …": hanya yang bersangkutan yang boleh menekan tombol. */
-export function OperHP({ pemain, warna, judul = 'Oper HP ke', isi, tombol, onSiap, kecilNomor, tengah }) {
+/** Tukar pemain pada indeks giliran `gi` di antrean dengan pemain lain (geser kanan = berikutnya, kiri = sebelumnya). */
+export function tukarGiliranAntrean(antrean, gi, pemain, arah = 1) {
+  if (!antrean.length || !pemain.length) return antrean;
+  const salinan = [...antrean];
+  const sekarangId = salinan[gi];
+  const indeksLain = [];
+  for (let k = gi + 1; k < salinan.length; k++) {
+    if (salinan[k] !== sekarangId) indeksLain.push(k);
+  }
+  if (indeksLain.length > 0) {
+    const targetIdx = arah >= 0 ? indeksLain[0] : indeksLain[indeksLain.length - 1];
+    [salinan[gi], salinan[targetIdx]] = [salinan[targetIdx], salinan[gi]];
+    return salinan;
+  }
+  // Jika sudah di giliran terakhir, ganti langsung ke pemain lain di daftar.
+  if (pemain.length > 1) {
+    const pos = pemain.findIndex((p) => p.id === sekarangId);
+    const nextPos = (pos + (arah >= 0 ? 1 : -1) + pemain.length) % pemain.length;
+    salinan[gi] = pemain[nextPos].id;
+  }
+  return salinan;
+}
+
+/** Layar "Oper HP ke …": hanya yang bersangkutan yang boleh menekan tombol. Bisa digeser kiri/kanan untuk ganti pemain. */
+export function OperHP({ pemain, warna, judul = 'Oper HP ke', isi, tombol, onSiap, onGantiPemain, kecilNomor, tengah }) {
+  const [dx, setDx] = useState(0);
+  const awalX = useRef(null);
+  const sentuhMulai = (e) => {
+    if (!onGantiPemain) return;
+    awalX.current = e.clientX ?? e.touches?.[0]?.clientX ?? null;
+  };
+  const sentuhGerak = (e) => {
+    if (!onGantiPemain || awalX.current === null) return;
+    const x = e.clientX ?? e.touches?.[0]?.clientX ?? awalX.current;
+    setDx(Math.max(-120, Math.min(120, x - awalX.current)));
+  };
+  const sentuhSelesai = () => {
+    if (!onGantiPemain || awalX.current === null) return;
+    if (Math.abs(dx) >= 48) onGantiPemain(dx > 0 ? 1 : -1);
+    awalX.current = null;
+    setDx(0);
+  };
+
   return (
     <Layar warna={warna}>
       {kecilNomor && <p className="font-bold">{kecilNomor}</p>}
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+      <div
+        onPointerDown={sentuhMulai}
+        onPointerMove={sentuhGerak}
+        onPointerUp={sentuhSelesai}
+        onPointerCancel={sentuhSelesai}
+        style={{ transform: dx ? `translateX(${dx * 0.35}px)` : undefined, touchAction: 'pan-y' }}
+        className="flex flex-1 select-none flex-col items-center justify-center gap-3 text-center transition-transform duration-150"
+      >
         <p className="text-xl font-black">{judul}</p>
-        <div className="anim-pop text-8xl">{pemain.avatar}</div>
+        <div className="flex w-full items-center justify-center gap-4">
+          {onGantiPemain && (
+            <button
+              type="button"
+              onClick={() => onGantiPemain(-1)}
+              aria-label="Pemain sebelumnya"
+              className="grid h-12 w-12 shrink-0 place-items-center rounded-full border-4 border-[#1A1033] bg-white text-2xl font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
+            >‹</button>
+          )}
+          <div className="anim-pop text-8xl">{pemain.avatar}</div>
+          {onGantiPemain && (
+            <button
+              type="button"
+              onClick={() => onGantiPemain(1)}
+              aria-label="Pemain berikutnya"
+              className="grid h-12 w-12 shrink-0 place-items-center rounded-full border-4 border-[#1A1033] bg-white text-2xl font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
+            >›</button>
+          )}
+        </div>
         <p className="break-words text-5xl font-black leading-tight">{pemain.nama}</p>
+        {onGantiPemain && (
+          <p className="rounded-xl border-2 border-[#1A1033] bg-white/85 px-3 py-1 text-xs font-black">
+            ↔ Geser layar ke kanan/kiri untuk ganti pemain
+          </p>
+        )}
         {isi && <p className="text-lg font-medium">{isi}</p>}
         {tengah}
       </div>

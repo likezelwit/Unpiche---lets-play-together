@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Layar, Tombol, Kartu, Chip, Judul, usePopUp } from '@/components/ui';
 import { GeserMode, Stepper } from '@/components/ui/interaksi';
+import Setting from '@/components/ui/Setting';
 import HitungMundur3 from '@/components/efek/HitungMundur3';
 import PapanHasil from '@/components/efek/PapanHasil';
 import { LABEL_OPSI, tampilOpsi } from '@/components/ui/label';
@@ -101,13 +102,15 @@ export default function OfflineApp({ mode, onUbahMode }) {
 
   if (layar === 'atur') return <div key="a" className="anim-layar"><Atur game={game} opsi={opsi} setOpsi={setOpsi} pemain={pemain} total={total} kembali={() => setLayar('beranda')} mulai={mulai} /></div>;
 
-  return <div key="b" className="anim-layar"><Beranda mode={mode} onUbahMode={onUbahMode} pemain={pemain} simpan={simpan} pilihGame={pilihGame} total={total} /></div>;
+  return <div key="b" className="anim-layar"><Beranda mode={mode} onUbahMode={onUbahMode} pemain={pemain} simpan={simpan} pilihGame={pilihGame} total={total} onResetTotal={() => simpanTotal({})} /></div>;
 }
 
 /* ───────────── Beranda: daftar game + pemain ───────────── */
-function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total }) {
+function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTotal }) {
+  const { tanya } = usePopUp();
   const adaTotal = pemain.some((p) => total[p.id] > 0);
   const [ubah, setUbah] = useState(false);
+  const [bukaSetting, setBukaSetting] = useState(false);
   // Nama langsung diketik tanpa hapus "Pemain x" — placeholder yang hilang saat fokus, value default kosong.
   const ganti = (id, nama) => simpan(pemain.map((p) => (p.id === id ? { ...p, nama: nama.slice(0, 16) } : p)));
   const tambahPemain = () => {
@@ -116,7 +119,15 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total }) {
   };
   return (
     <Layar warna="#FFF8E7">
-      <GeserMode mode={mode} onUbah={onUbahMode} />
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1"><GeserMode mode={mode} onUbah={onUbahMode} /></div>
+        <button
+          onClick={() => setBukaSetting(true)}
+          aria-label="Pengaturan"
+          className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-4 border-[#1A1033] bg-white text-2xl font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
+        >⚙️</button>
+      </div>
+      <Setting buka={bukaSetting} onTutup={() => setBukaSetting(false)} />
       <header>
         <h1 className="text-6xl font-black tracking-tight">Unpic<span className="text-[#5B2EFF]">He</span> <span className="text-2xl">📱</span></h1>
         <p className="text-lg font-medium">1 HP rame-rame: oper-operan satu HP, tanpa room & tanpa daftar. Pilih game!</p>
@@ -148,7 +159,16 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total }) {
 
       {adaTotal && (
         <Kartu className="flex flex-col gap-2">
-          <p className="font-black">🏆 Poin total malam ini</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-black">🏆 Poin total malam ini</p>
+            <button
+              onClick={async () => {
+                const ya = await tanya({ judul: 'Reset poin malam ini?', isi: 'Semua poin kumulatif akan kembali ke 0.', emoji: '♻️' });
+                if (ya) onResetTotal();
+              }}
+              className="rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] px-3 py-1 text-xs font-black shadow-[2px_2px_0_#1A1033] active:translate-y-[1px]"
+            >♻️ Reset poin</button>
+          </div>
           <div className="flex flex-wrap gap-2">{[...pemain].sort((a, b) => (total[b.id] || 0) - (total[a.id] || 0)).map((p, i) => <span key={p.id} className="rounded-full border-4 border-[#1A1033] bg-white px-3 py-1 font-black">{p.avatar} {p.nama || `Pemain ${i + 1}`} · {total[p.id] || 0}</span>)}</div>
         </Kartu>
       )}
@@ -209,16 +229,35 @@ function Atur({ game, opsi, setOpsi, pemain, total, kembali, mulai }) {
               </div>
             );
           }
+          // Mode Atur Peranku: sembunyikan Mr. White & sesuaikan label Penyusup -> Impostor
+          if (game.id === 'penyusup' && kunci === 'mrWhite' && opsi.modePeran === 'atur_peran') return null;
           // Stepper objek {min,maks}
-          const maks = Math.min(o.maks, kunci === 'penyusup' || kunci === 'mrWhite' ? Math.max(1, batasMusuh(n)) : MAKS_RONDE);
+          const isPeran = kunci === 'penyusup' || kunci === 'mrWhite';
+          const isDurasi = kunci === 'durasi' || kunci.startsWith('durasi');
+          const maks = isPeran
+            ? Math.min(o.maks, Math.max(1, batasMusuh(n)))
+            : isDurasi
+              ? Math.min(o.maks, MAKS_DURASI_DETIK)
+              : kunci === 'ronde'
+                ? Math.min(o.maks, maksRonde)
+                : o.maks;
+          const min = isPeran && game.id === 'penyusup' && opsi.modePeran === 'atur_peran' && kunci === 'penyusup' ? 1 : o.min;
+          const label = (game.id === 'penyusup' && kunci === 'penyusup' && opsi.modePeran === 'atur_peran') ? 'Impostor' : (LABEL_OPSI[kunci] ?? kunci);
+          const val = Math.max(min, Math.min(maks, Number(opsi[kunci] ?? o.min) || 0));
           return (
             <div key={kunci} className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-black">{LABEL_OPSI[kunci] ?? kunci}:</span>
-              <Stepper label={LABEL_OPSI[kunci]} nilai={Number(opsi[kunci]) || 0} min={o.min} maks={maks} onUbah={(v) => setOpsi({ ...opsi, [kunci]: v })} />
+              <span className="text-sm font-black">{label}:</span>
+              <Stepper label={label} nilai={val} min={min} maks={maks} onUbah={(v) => setOpsi({ ...opsi, [kunci]: v })} />
+              {isDurasi && <span className="text-xs font-bold opacity-70">detik ({min}–{maks})</span>}
             </div>
           );
         })}
-        {game.id === 'penyusup' && (
+        {game.id === 'penyusup' && opsi.modePeran === 'atur_peran' && (
+          <p className="text-sm font-bold">
+            👤 Warga: {Math.max(0, n - Math.max(1, Number(opsi.penyusup) || 1))} · 🎭 Impostor: {Math.max(1, Number(opsi.penyusup) || 1)}. Mode Atur Peranku tidak memakai kata rahasia dan tidak ada Mr. White.
+          </p>
+        )}
+        {game.id === 'penyusup' && opsi.modePeran !== 'atur_peran' && (
           <p className="text-sm font-bold">👤 Warga: {Math.max(0, n - (opsi.penyusup || 0) - (opsi.mrWhite || 0))}. Isi 0 untuk meniadakan Penyusup atau Mr. White, tapi minimal 1 dari keduanya.</p>
         )}
       </Kartu>

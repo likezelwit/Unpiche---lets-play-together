@@ -1,12 +1,12 @@
 'use client';
 // Tabu versi 1 HP: pemberi petunjuk memegang HP (layar menghadap dirinya), yang lain menebak & berteriak TABU.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
-import { BarSisa, OperHP, useTimer, acak, buatAntrean } from '../kit';
+import { BarSisa, OperHP, useTimer, acak, buatAntrean, tukarGiliranAntrean } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
 
 export default function TabuOff({ pemain, opsi, meta, tambah, selesai }) {
-  const antrean = useMemo(() => buatAntrean(pemain, opsi.ronde, acak), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [antrean, setAntrean] = useState(() => buatAntrean(pemain, opsi.ronde, acak));
   const kartu = useRef(ambilKonten('tabu', 100));
   const [gi, setGi] = useState(0);
   const [fase, setFase] = useState('oper'); // oper | siap | main | jeda
@@ -30,7 +30,20 @@ export default function TabuOff({ pemain, opsi, meta, tambah, selesai }) {
   }
   useEffect(() => () => t.henti(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (fase === 'oper') return <OperHP pemain={giver} warna={meta.warna} kecilNomor={`Giliran ${gi + 1} dari ${antrean.length}`} judul="Pemberi petunjuk:" isi="Pegang HP agar layar tidak terlihat penebak. Jelaskan kata tanpa menyebut kata terlarang!" tombol="Aku siap — mulai!" onSiap={() => { setFase('siap'); mulaiMain(); }} />;
+  if (fase === 'oper') {
+    return (
+      <OperHP
+        pemain={giver}
+        warna={meta.warna}
+        kecilNomor={`Giliran ${gi + 1} dari ${antrean.length}`}
+        judul="Pemberi petunjuk:"
+        isi="Pegang HP agar layar tidak terlihat penebak. Jelaskan kata tanpa menyebut kata terlarang!"
+        tombol="Aku siap — mulai!"
+        onGantiPemain={(arah) => setAntrean((a) => tukarGiliranAntrean(a, gi, pemain, arah))}
+        onSiap={() => { setFase('siap'); mulaiMain(); }}
+      />
+    );
+  }
 
   if (fase === 'jeda') {
     return (

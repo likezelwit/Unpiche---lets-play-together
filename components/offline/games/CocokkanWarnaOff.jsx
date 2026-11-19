@@ -9,12 +9,13 @@ import Gacha from '@/components/warna/Gacha';
 import TangkiWarna from '@/components/warna/TangkiWarna';
 import Mengecek from '@/components/warna/Mengecek';
 import HitungMundur3 from '@/components/efek/HitungMundur3';
-import { OperHP, useTimer, acak } from '../kit';
+import { OperHP, useTimer, acak, tukarGiliranAntrean } from '../kit';
 import { kemiripan, warnaPalet, SKALA_FOTO } from '@/engine/warna.js';
 import { MS_CEK } from '@/engine/games/cocokkanWarna.js';
 
 export default function CocokkanWarnaOff({ pemain, opsi, meta, tambah, selesai }) {
-  const urutan = useMemo(() => acak(pemain), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [urutanIds, setUrutanIds] = useState(() => acak(pemain).map((p) => p.id));
+  const urutan = useMemo(() => urutanIds.map((id) => pemain.find((p) => p.id === id)).filter(Boolean), [urutanIds, pemain]);
   const palet = useMemo(() => warnaPalet(opsi.palet), []); // eslint-disable-line react-hooks/exhaustive-deps
   const daftar = useRef(acak(palet));
   const [ronde, setRonde] = useState(1);
@@ -60,7 +61,18 @@ export default function CocokkanWarnaOff({ pemain, opsi, meta, tambah, selesai }
     );
   }
   if (fase === 'oper') {
-    return <OperHP pemain={cur} warna={target.hex} kecilNomor={`Ronde ${ronde} dari ${opsi.ronde} · giliran ${i + 1} dari ${urutan.length}`} judul="Oper HP ke" isi={`Cari benda berwarna ${target.nama.toUpperCase()}! Kamu punya ${opsi.durasi} detik setelah menekan tombol.`} tombol="Aku siap — mulai cari!" onSiap={() => { setFase('foto'); t.mulai(durasi, () => simpan(null)); }} />;
+    return (
+      <OperHP
+        pemain={cur}
+        warna={target.hex}
+        kecilNomor={`Ronde ${ronde} dari ${opsi.ronde} · giliran ${i + 1} dari ${urutan.length}`}
+        judul="Oper HP ke"
+        isi={`Cari benda berwarna ${target.nama.toUpperCase()}! Kamu punya ${opsi.durasi} detik setelah menekan tombol.`}
+        tombol="Aku siap — mulai cari!"
+        onGantiPemain={(arah) => setUrutanIds((u) => tukarGiliranAntrean(u, i, pemain, arah))}
+        onSiap={() => { setFase('foto'); t.mulai(durasi, () => simpan(null)); }}
+      />
+    );
   }
   return (
     <Layar warna={warnaLatar}>

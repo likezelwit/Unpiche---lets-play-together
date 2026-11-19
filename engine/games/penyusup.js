@@ -21,23 +21,37 @@ export function susunKomposisi(jumlah, penyusup, mrWhite) {
 }
 
 export function validasiPeran(pengaturan, jumlah) {
-  const peny = Number(pengaturan.penyusup) || 0, mr = Number(pengaturan.mrWhite) || 0;
+  const mode = pengaturan.modePeran === 'atur_peran' ? 'atur_peran' : 'klasik';
+  const peny = Number(pengaturan.penyusup) || 0, mr = mode === 'atur_peran' ? 0 : (Number(pengaturan.mrWhite) || 0);
+  if (mode === 'atur_peran') {
+    if (peny < 1) return 'Minimal harus ada 1 Impostor.';
+    if (peny > batasMusuh(jumlah)) return `Untuk ${jumlah} pemain, Impostor maksimal ${batasMusuh(jumlah)}.`;
+    return null;
+  }
   if (peny + mr < 1) return 'Minimal harus ada 1 Penyusup atau Mr. White.';
   if (peny + mr > batasMusuh(jumlah)) return `Untuk ${jumlah} pemain, Penyusup + Mr. White maksimal ${batasMusuh(jumlah)}.`;
   return null;
 }
 
 export default {
-  id: 'penyusup', nama: 'Siapa Penyusup?', emoji: '🕵️', warna: '#2EE6A6',
-  deskripsi: 'Semua dapat kata yang sama, kecuali Penyusup yang katanya mirip. Ada juga Mr. White yang tidak punya kata! Beri petunjuk, lalu voting.',
+  id: 'penyusup', nama: 'Siapa Dalangnya?', emoji: '🕵️', warna: '#2EE6A6',
+  deskripsi: 'Mode Klasik: semua dapat kata kecuali Penyusup & Mr. White. Mode Atur Peranku: langsung dapat peran Warga atau Impostor tanpa kata rahasia!',
   minPemain: 3, maksPemain: 20,
   // Opsi:
-  //   penyusup/mrWhite : stepper jumlah peran (diisi 0 untuk meniadakan, total minimal 1)
+  //   modePeran       : 'klasik' (pakai kata + opsi Mr. White) atau 'atur_peran' (hanya Warga & Impostor tanpa kata)
+  //   penyusup/mrWhite: stepper jumlah peran (diisi 0 untuk meniadakan, total minimal 1)
   //   durasiPetunjuk  : durasi (detik) tiap orang memberi petunjuk (default 25, bisa diatur host)
-  //   durasiVoting   : durasi (detik) fase voting (default 45)
-  //   durasiPeran    : durasi (detik) fase lihat kata di awal (default 15)
-  opsi: { penyusup: { min: 0, maks: 9 }, mrWhite: { min: 0, maks: 9 }, durasiPetunjuk: { min: 10, maks: 180 }, durasiVoting: { min: 10, maks: 180 }, durasiPeran: { min: 10, maks: 180 } },
-  bawaan: { penyusup: 1, mrWhite: 0, durasiPetunjuk: 25, durasiVoting: 45, durasiPeran: 15 },
+  //   durasiVoting    : durasi (detik) fase voting (default 45)
+  //   durasiPeran     : durasi (detik) fase lihat kata/peran di awal (default 15)
+  opsi: {
+    modePeran: ['klasik', 'atur_peran'],
+    penyusup: { min: 0, maks: 9 },
+    mrWhite: { min: 0, maks: 9 },
+    durasiPetunjuk: { min: 10, maks: 180 },
+    durasiVoting: { min: 10, maks: 180 },
+    durasiPeran: { min: 10, maks: 180 },
+  },
+  bawaan: { modePeran: 'klasik', penyusup: 1, mrWhite: 0, durasiPetunjuk: 25, durasiVoting: 45, durasiPeran: 15 },
   validasi: (pengaturan, jumlah) => validasiPeran(pengaturan, jumlah),
 
   buat(ctx) {
@@ -50,6 +64,7 @@ export default {
     // Riwayat pasangan kata yang sudah dipakai sesi ini (dan dipertahankan lewat ctx.konten jika tersedia).
     const riwayat = [];
     const { atur } = buatPengatur(ctx, s);
+    const isAturPeran = () => ctx.pengaturan.modePeran === 'atur_peran';
     const jumlahWarga = () => hidup.filter((id) => peran[id] === 'warga').length;
     const adaPenyusup = () => komposisi.penyusup > 0;
 
@@ -81,13 +96,13 @@ export default {
       atur('hasil_vote', 6000, setelahVote);
     }
     function setelahVote() {
-      if (s.diusir?.peran === 'mrwhite') return atur('tebak_mrwhite', 30000, cekMenang);
+      if (!isAturPeran() && s.diusir?.peran === 'mrwhite') return atur('tebak_mrwhite', 30000, cekMenang);
       cekMenang();
     }
     function cekMenang() {
       const warga = jumlahWarga(), musuh = hidup.length - warga;
-      if (musuh === 0) return akhiri('warga', 'Semua penyusup berhasil diusir!');
-      if (musuh >= warga) return akhiri('musuh', 'Penyusup bertahan sampai akhir!');
+      if (musuh === 0) return akhiri('warga', isAturPeran() ? 'Semua Impostor berhasil ditemukan!' : 'Semua penyusup berhasil diusir!');
+      if (musuh >= warga) return akhiri('musuh', isAturPeran() ? 'Impostor menguasai permainan!' : 'Penyusup bertahan sampai akhir!');
       // Siklus berulang: kasih petunjuk lagi, lalu voting lagi. Tak ada batas putaran — sampai penyusup tereliminasi.
       mulaiPutaran();
     }
@@ -103,19 +118,27 @@ export default {
 
     return {
       async mulai() {
-        // Ambil pasangan kata yang belum dipakai di sesi ini (riwayat).
-        const semua = await ctx.konten('pasangan_kata', 200);
-        const belumTerpakai = semua.filter((p) => !riwayat.some((r) => r.kataWarga === p.kataWarga && r.kataPenyusup === p.kataPenyusup));
-        const pasangan = (belumTerpakai.length ? belumTerpakai : semua)[0] ?? { kataWarga: 'Kucing', kataPenyusup: 'Lemari' };
-        riwayat.push({ kataWarga: pasangan.kataWarga, kataPenyusup: pasangan.kataPenyusup });
-        const tukar = Math.random() < 0.5;
-        kataWarga = tukar ? pasangan.kataPenyusup : pasangan.kataWarga;
-        kataPenyusup = tukar ? pasangan.kataWarga : pasangan.kataPenyusup;
         const ids = acak(ctx.aktif().map((p) => p.id));
         hidup = [...ids];
-        komposisi = susunKomposisi(ids.length, ctx.pengaturan.penyusup, ctx.pengaturan.mrWhite);
-        const nPeny = komposisi.penyusup, nMr = komposisi.mrWhite;
-        ids.forEach((id, i) => { peran[id] = i < nPeny ? 'penyusup' : i < nPeny + nMr ? 'mrwhite' : 'warga'; });
+        if (isAturPeran()) {
+          kataWarga = '';
+          kataPenyusup = '';
+          komposisi = susunKomposisi(ids.length, Math.max(1, Number(ctx.pengaturan.penyusup) || 1), 0);
+          const nPeny = komposisi.penyusup;
+          ids.forEach((id, i) => { peran[id] = i < nPeny ? 'penyusup' : 'warga'; });
+        } else {
+          // Ambil pasangan kata yang belum dipakai di sesi ini (riwayat).
+          const semua = await ctx.konten('pasangan_kata', 200);
+          const belumTerpakai = semua.filter((p) => !riwayat.some((r) => r.kataWarga === p.kataWarga && r.kataPenyusup === p.kataPenyusup));
+          const pasangan = (belumTerpakai.length ? belumTerpakai : semua)[0] ?? { kataWarga: 'Kucing', kataPenyusup: 'Lemari' };
+          riwayat.push({ kataWarga: pasangan.kataWarga, kataPenyusup: pasangan.kataPenyusup });
+          const tukar = Math.random() < 0.5;
+          kataWarga = tukar ? pasangan.kataPenyusup : pasangan.kataWarga;
+          kataPenyusup = tukar ? pasangan.kataWarga : pasangan.kataPenyusup;
+          komposisi = susunKomposisi(ids.length, ctx.pengaturan.penyusup, ctx.pengaturan.mrWhite);
+          const nPeny = komposisi.penyusup, nMr = komposisi.mrWhite;
+          ids.forEach((id, i) => { peran[id] = i < nPeny ? 'penyusup' : i < nPeny + nMr ? 'mrwhite' : 'warga'; });
+        }
         atur('peran', msPeran(), mulaiPutaran);
       },
       tangani(id, aksi, data) {
@@ -136,22 +159,25 @@ export default {
       lihat(id) {
         const r = peran[id];
         const tampilDiusir = s.diusir && ['hasil_vote', 'tebak_mrwhite', 'selesai'].includes(s.fase);
+        const mode = isAturPeran() ? 'atur_peran' : 'klasik';
         return {
-          fase: s.fase, putaran: s.putaran, sisaMs: sisa(s.berakhir), komposisi,
+          fase: s.fase, putaran: s.putaran, sisaMs: sisa(s.berakhir), komposisi, modePeran: mode,
           adaPenyusup: adaPenyusup(), // false → UI tak menampilkan "Penyusup" sama sekali
           petunjuk: s.petunjuk.map((p) => ({ ...p, nama: ctx.nama(p.id) })),
           pemain: ctx.pemain().map((p) => ({ id: p.id, nama: p.nama, avatar: p.avatar })),
           hidup, giliranId: s.giliranId, giliranNama: s.giliranId ? ctx.nama(s.giliranId) : null,
-          kataSaya: r === 'mrwhite' ? null : r === 'penyusup' ? kataPenyusup : kataWarga,
-          mrWhite: r === 'mrwhite', sayaHidup: hidup.includes(id),
+          peranSaya: r === 'warga' ? 'warga' : r === 'mrwhite' ? 'mrwhite' : mode === 'atur_peran' ? 'impostor' : 'penyusup',
+          kataSaya: mode === 'atur_peran' ? null : r === 'mrwhite' ? null : r === 'penyusup' ? kataPenyusup : kataWarga,
+          mrWhite: mode === 'atur_peran' ? false : r === 'mrwhite',
+          sayaHidup: hidup.includes(id),
           sudahVote: Object.keys(s.suara), suaraSaya: s.suara[id] || null,
           suaraDetail: s.fase === 'hasil_vote' ? s.suara : null, tally: s.fase === 'hasil_vote' ? s.tally : [],
           diusir: tampilDiusir ? { ...s.diusir, nama: ctx.nama(s.diusir.id) } : null,
           sayaDiusir: s.diusir?.id === id, pemenang: s.pemenang, alasan: s.alasan,
-          ungkap: s.fase === 'selesai' ? { kataWarga, kataPenyusup, peran, adaPenyusup: adaPenyusup() } : null,
+          ungkap: s.fase === 'selesai' ? { kataWarga, kataPenyusup, peran, adaPenyusup: adaPenyusup(), modePeran: mode } : null,
         };
       },
-      ringkasan: () => (s.pemenang ? `${s.pemenang === 'warga' ? 'Warga' : 'Penyusup'} menang. ${s.alasan}` : null),
+      ringkasan: () => (s.pemenang ? `${s.pemenang === 'warga' ? 'Warga' : isAturPeran() ? 'Impostor' : 'Penyusup'} menang. ${s.alasan}` : null),
     };
   },
 };

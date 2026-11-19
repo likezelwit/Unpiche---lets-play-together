@@ -4,17 +4,40 @@ import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, BarWaktu, Pesan, Kartu } from '@/components/ui';
 import { CekKata, KartuLayarPenuh, IsiKataBesar } from '@/components/ui/interaksi';
 
-const NAMA_PERAN = { warga: 'Warga', penyusup: 'Penyusup', mrwhite: 'Mr. White' };
+const namaPeran = (peran, modePeran) => {
+  if (peran === 'warga') return 'Warga';
+  if (peran === 'mrwhite') return 'Mr. White';
+  return modePeran === 'atur_peran' ? 'Impostor' : 'Penyusup';
+};
 
-// Cek kata: kartu rahasia yang digeser ke atas (lihat components/ui/interaksi.jsx)
-function KataSaya({ s }) { return <CekKata kata={s.kataSaya} mrWhite={s.mrWhite} />; }
+function buatTeksBacakan(s) {
+  if (s.modePeran === 'atur_peran') {
+    return s.peranSaya === 'impostor' ? 'Peranmu adalah Impostor' : 'Peranmu adalah Warga';
+  }
+  if (s.mrWhite) return 'Kamu Mister White. Kamu tidak punya kata.';
+  return s.kataSaya ? `Katamu adalah ${s.kataSaya}` : '';
+}
 
-function Komposisi({ k }) {
+function KataSaya({ s }) {
+  if (s.penonton) return null;
+  const aturPeran = s.modePeran === 'atur_peran';
+  return (
+    <CekKata
+      kata={s.kataSaya}
+      mrWhite={s.mrWhite}
+      modePeran={s.modePeran}
+      peran={s.peranSaya}
+      teksBacakan={buatTeksBacakan(s)}
+      label={aturPeran ? '🔒 Cek peranku' : '🔒 Cek kataku'}
+    />
+  );
+}
+
+function Komposisi({ k, modePeran }) {
   if (!k) return null;
-  // Hanya tampilkan "Penyusup" bila memang ada penyusup di komposisi (penyusup > 0).
   const bagian = [`👤 Warga ${k.warga}`];
-  if (k.penyusup > 0) bagian.push(`🕵️ Penyusup ${k.penyusup}`);
-  if (k.mrWhite > 0) bagian.push(`🤫 Mr. White ${k.mrWhite}`);
+  if (k.penyusup > 0) bagian.push(`${modePeran === 'atur_peran' ? '🕵️ Impostor' : '🕵️ Penyusup'} ${k.penyusup}`);
+  if (modePeran !== 'atur_peran' && k.mrWhite > 0) bagian.push(`🤫 Mr. White ${k.mrWhite}`);
   return <p className="rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-center text-sm font-black">{bagian.join(' · ')}</p>;
 }
 
@@ -40,18 +63,31 @@ export default function Penyusup({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
   const [kata, setKata] = useState('');
   const [tebakan, setTebakan] = useState('');
+  const aturPeran = s.modePeran === 'atur_peran';
 
   if (s.fase === 'peran') {
-    // Layar penuh: kartu menutupi seluruh layar, tarik ke atas untuk melihat kata
+    if (s.penonton) {
+      return (
+        <Layar warna={meta.warna}>
+          <Pesan emoji="👁️" judul="Mode Menonton" isi="Pemain sedang mengintip kartu peran/kata mereka. Permainan akan segera dimulai!" />
+          <Komposisi k={s.komposisi} modePeran={s.modePeran} />
+          <BarWaktu sisaMs={s.sisaMs} totalMs={15000} versi={s._n} />
+        </Layar>
+      );
+    }
     return (
       <KartuLayarPenuh
-        atas={<IsiKataBesar kata={s.kataSaya} mrWhite={s.mrWhite} />}
-        bawah={<><Komposisi k={s.komposisi} /><BarWaktu sisaMs={s.sisaMs} totalMs={15000} versi={s._n} /></>} />
+        judul={aturPeran ? 'KARTU PERAN' : 'KARTU RAHASIA'}
+        petunjuk={aturPeran ? 'Tarik kartu ke atas untuk melihat peranmu' : 'Tarik kartu ke atas untuk melihat katamu'}
+        teksBacakan={buatTeksBacakan(s)}
+        atas={<IsiKataBesar kata={s.kataSaya} mrWhite={s.mrWhite} modePeran={s.modePeran} peran={s.peranSaya} />}
+        bawah={<><Komposisi k={s.komposisi} modePeran={s.modePeran} /><BarWaktu sisaMs={s.sisaMs} totalMs={15000} versi={s._n} /></>}
+      />
     );
   }
 
   if (s.fase === 'petunjuk') {
-    const giliranSaya = s.giliranId === idPemain && s.sayaHidup;
+    const giliranSaya = !s.penonton && s.giliranId === idPemain && s.sayaHidup;
     return (
       <Layar warna={meta.warna}>
         <p className="font-bold">Putaran {s.putaran}</p>
@@ -77,9 +113,11 @@ export default function Penyusup({ s, meta }) {
     return (
       <Layar warna={meta.warna}>
         <h2 className="text-3xl font-black">Siapa yang mencurigakan?</h2>
-        <Komposisi k={s.komposisi} />
+        <Komposisi k={s.komposisi} modePeran={s.modePeran} />
         <DaftarPetunjuk s={s} />
-        {s.sayaHidup ? (
+        {s.penonton ? (
+          <Pesan emoji="👁️" judul="Mode Menonton" isi="Menunggu para pemain menentukan siapa yang dicurigai." anim={false} />
+        ) : s.sayaHidup ? (
           <div className="grid grid-cols-2 gap-3">
             {kandidat.map((p) => (
               <Tombol key={p.id} warna={s.suaraSaya === p.id ? '#1A1033' : '#FFFFFF'} terang={s.suaraSaya === p.id} className="!px-2 !py-3 !text-lg" onClick={() => aksi('vote', { id: p.id })}>
@@ -98,7 +136,7 @@ export default function Penyusup({ s, meta }) {
     return (
       <Layar warna={meta.warna}>
         {s.diusir
-          ? <Pesan emoji="🚪" judul={`${s.diusir.nama} diusir!`} isi={`Ternyata dia ${NAMA_PERAN[s.diusir.peran]}.`} />
+          ? <Pesan emoji="🚪" judul={`${s.diusir.nama} diusir!`} isi={`Ternyata dia ${namaPeran(s.diusir.peran, s.modePeran)}.`} />
           : <Pesan emoji="🤝" judul="Suara seri" isi="Tidak ada yang diusir. Lanjut putaran berikutnya!" />}
         <Kartu className="flex flex-col gap-1">
           {s.tally.map((t) => <p key={t.id} className="font-bold">{s.pemain.find((p) => p.id === t.id)?.nama}: {t.jumlah} suara</p>)}
@@ -110,7 +148,7 @@ export default function Penyusup({ s, meta }) {
   if (s.fase === 'tebak_mrwhite') {
     return (
       <Layar warna={meta.warna}>
-        {s.sayaDiusir ? (
+        {s.sayaDiusir && !s.penonton ? (
           <form onSubmit={(e) => { e.preventDefault(); aksi('tebak', { kata: tebakan }); }} className="flex flex-1 flex-col justify-center gap-3">
             <Pesan emoji="🎯" judul="Kesempatan terakhir, Mr. White!" isi="Tebak kata yang dipegang para warga. Benar = kamu menang!" />
             <input value={tebakan} onChange={(e) => setTebakan(e.target.value)} placeholder="Tebakanmu…" autoFocus
@@ -123,20 +161,23 @@ export default function Penyusup({ s, meta }) {
     );
   }
 
-  // selesai: jika tak ada penyusup sama sekali (mr white saja), judul "Mr. White menang/kalah" & tak tampilkan kata penyusup.
   const adaPenyusup = s.ungkap?.adaPenyusup !== false;
+  const musuhLabel = aturPeran ? 'Impostor' : 'Penyusup';
   const judulAkhir = !adaPenyusup
     ? (s.pemenang === 'warga' ? 'Warga menang!' : 'Mr. White menang!')
-    : (s.pemenang === 'warga' ? 'Warga menang!' : 'Penyusup menang!');
+    : (s.pemenang === 'warga' ? 'Warga menang!' : `${musuhLabel} menang!`);
   return (
     <Layar warna={meta.warna}>
       <Pesan emoji={!adaPenyusup && s.pemenang !== 'warga' ? '🤫' : (s.pemenang === 'warga' ? '🎉' : '🕵️')} judul={judulAkhir} isi={s.alasan} />
       {s.ungkap && (
         <Kartu className="flex flex-col gap-2">
-          <p className="font-black">Kata warga: {s.ungkap.kataWarga}{adaPenyusup ? ` · Kata penyusup: ${s.ungkap.kataPenyusup}` : ''}</p>
-          {s.pemain.map((p) => <p key={p.id} className="font-bold">{p.avatar} {p.nama}: {NAMA_PERAN[s.ungkap.peran[p.id]]}</p>)}
+          {!aturPeran && (
+            <p className="font-black">Kata warga: {s.ungkap.kataWarga}{adaPenyusup ? ` · Kata penyusup: ${s.ungkap.kataPenyusup}` : ''}</p>
+          )}
+          {s.pemain.map((p) => <p key={p.id} className="font-bold">{p.avatar} {p.nama}: {namaPeran(s.ungkap.peran[p.id], s.modePeran)}</p>)}
         </Kartu>
       )}
     </Layar>
   );
 }
+

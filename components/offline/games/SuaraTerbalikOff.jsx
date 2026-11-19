@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
 import { usePerekamTerbalik } from '@/hooks/usePerekamTerbalik';
-import { OperHP, PilihPemain, acak, buatAntrean } from '../kit';
+import { OperHP, PilihPemain, acak, buatAntrean, tukarGiliranAntrean } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
 import { nada } from '@/lib/efek';
 
@@ -70,7 +70,7 @@ function Giliran({ pembicara, frasa, pemain, meta, onSelesai }) {
     return (
       <Layar warna={meta.warna}>
         <Kartu className="text-center"><p className="text-sm font-black">{pembicara.nama}, ucapkan kalimat ini</p><p className="text-3xl font-black">{frasa}</p></Kartu>
-        {rekam.status === 'galat' && <p className="rounded-xl bg-[#FF5CA8] p-3 font-bold">Mikrofon tidak bisa dipakai (butuh izin & HTTPS). Lewati giliran ini.</p>}
+        {rekam.status === 'galat' && <p className="rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] p-3 font-bold">Mikrofon gagal merekam. Coba ketuk Rekam lagi atau lewati giliran.</p>}
         <div className="mt-auto flex flex-col gap-3">
           {rekam.status === 'merekam'
             ? <Tombol cepat warna="#FF3B3B" className="!py-8" onClick={rekam.berhenti}>⏹ Selesai merekam</Tombol>
@@ -134,14 +134,27 @@ function Giliran({ pembicara, frasa, pemain, meta, onSelesai }) {
 }
 
 export default function SuaraTerbalikOff({ pemain, opsi, meta, tambah, selesai }) {
-  const antrean = useMemo(() => buatAntrean(pemain, opsi.ronde, acak), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [antrean, setAntrean] = useState(() => buatAntrean(pemain, opsi.ronde, acak));
   const frasa = useRef(ambilKonten('suara_terbalik', 50));
   const [gi, setGi] = useState(0);
   const [siap, setSiap] = useState(false);
   const [f, setF] = useState(() => frasa.current.pop());
   const pembicara = pemain.find((p) => p.id === antrean[gi]);
 
-  if (!siap) return <OperHP pemain={pembicara} warna={meta.warna} kecilNomor={`Giliran ${gi + 1} dari ${antrean.length}`} judul="Pembicara:" isi="Kamu akan merekam satu kalimat. Teman-teman menirukan suara terbaliknya." tombol="Aku siap!" onSiap={() => setSiap(true)} />;
+  if (!siap) {
+    return (
+      <OperHP
+        pemain={pembicara}
+        warna={meta.warna}
+        kecilNomor={`Giliran ${gi + 1} dari ${antrean.length}`}
+        judul="Pembicara:"
+        isi="Kamu akan merekam satu kalimat. Teman-teman menirukan suara terbaliknya."
+        tombol="Aku siap!"
+        onGantiPemain={(arah) => setAntrean((a) => tukarGiliranAntrean(a, gi, pemain, arah))}
+        onSiap={() => setSiap(true)}
+      />
+    );
+  }
   return (
     <Giliran key={gi} pembicara={pembicara} frasa={f} pemain={pemain} meta={meta}
       onSelesai={(hasil) => {

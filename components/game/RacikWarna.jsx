@@ -2,7 +2,7 @@
 // Racik Warna (online): tiru warna target dengan slider; host menghitung persen kemiripan.
 import { useEffect, useRef, useState } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
-import { Layar, Tombol, BarWaktu, Pesan } from '@/components/ui';
+import { Kartu, Layar, Tombol, BarWaktu, Pesan } from '@/components/ui';
 import PenyetelWarna, { RACIK_AWAL } from '@/components/warna/PenyetelWarna';
 import PapanRonde from '@/components/warna/PapanRonde';
 import { hslKeHex } from '@/engine/warna.js';
@@ -13,11 +13,9 @@ export default function RacikWarna({ s, meta }) {
   const sudahUbah = useRef(false);
   const hex = hslKeHex(...hsl);
 
-  // Setiap ronde baru: slider kembali ke awal
   useEffect(() => { setHsl(RACIK_AWAL); sudahUbah.current = false; }, [s.rondeKe]);
-  // Kirim draft 0,5 detik setelah slider berhenti digeser (agar waktu habis pun racikan terakhir tetap dihitung)
   useEffect(() => {
-    if (s.fase !== 'main' || s.sayaKunci || !sudahUbah.current) return;
+    if (s.penonton || s.fase !== 'main' || s.sayaKunci || !sudahUbah.current) return;
     const t = setTimeout(() => aksi('racik', { hex }), 500);
     return () => clearTimeout(t);
   }, [hex]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -31,10 +29,33 @@ export default function RacikWarna({ s, meta }) {
       <BarWaktu sisaMs={s.sisaMs} totalMs={null} versi={s._n} />
       <div className="grid flex-1 grid-rows-2 overflow-hidden rounded-2xl border-4 border-[#1A1033]">
         <div style={{ background: s.target }} className="grid place-items-center text-sm font-black text-white mix-blend-normal"><span className="rounded-lg bg-[#1A1033]/70 px-2 py-1">TARGET</span></div>
-        <div style={{ background: hex }} className="grid place-items-center text-sm font-black text-white"><span className="rounded-lg bg-[#1A1033]/70 px-2 py-1">RACIKANMU</span></div>
+        <div style={{ background: hex }} className="grid place-items-center text-sm font-black text-white"><span className="rounded-lg bg-[#1A1033]/70 px-2 py-1">{s.penonton ? 'MODE MENONTON' : 'RACIKANMU'}</span></div>
       </div>
-      <PenyetelWarna hsl={hsl} disabled={s.sayaKunci} onUbah={(b) => { sudahUbah.current = true; setHsl(b); }} />
-      <Tombol warna="#1A1033" disabled={s.sayaKunci} onClick={() => aksi('racik', { hex, kunci: true })}>{s.sayaKunci ? 'Terkunci ✔ menunggu yang lain' : '🔒 Kunci jawaban'}</Tombol>
+
+      {(s.sayaKunci || s.penonton) && Array.isArray(s.progresPemain) && s.progresPemain.length > 0 && (
+        <Kartu className="flex flex-col gap-1.5 !p-3">
+          <p className="text-xs font-black uppercase opacity-70">👁️ Progres Pemain Lain</p>
+          {s.progresPemain.map((p) => (
+            <div key={p.id} className="flex items-center justify-between gap-2 text-xs font-bold">
+              <span className="truncate">{p.avatar} {p.nama}</span>
+              <div className="flex items-center gap-2">
+                {p.hex && <span className="h-5 w-8 rounded border-2 border-[#1A1033]" style={{ background: p.hex }} />}
+                <span className="font-black">{p.sudah ? '🔒 Terkunci' : '🎨 Meracik…'}</span>
+              </div>
+            </div>
+          ))}
+        </Kartu>
+      )}
+
+      {!s.penonton && (
+        <>
+          <PenyetelWarna hsl={hsl} disabled={s.sayaKunci} onUbah={(b) => { sudahUbah.current = true; setHsl(b); }} />
+          <Tombol warna="#1A1033" disabled={s.sayaKunci} onClick={() => aksi('racik', { hex, kunci: true })}>
+            {s.sayaKunci ? 'Terkunci ✔ menunggu yang lain' : '🔒 Kunci jawaban'}
+          </Tombol>
+        </>
+      )}
     </Layar>
   );
 }
+

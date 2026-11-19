@@ -7,7 +7,7 @@ export default function buatCarian(meta, jenisKonten) {
     opsi: { ronde: [3, 5, 8], durasi: [30, 45, 60] }, bawaan: { ronde: 5, durasi: 45 },
 
     buat(ctx) {
-      let items = [], rondeKe = 0, sisaCari = 0;
+      let items = [], kandidat = [], rondeKe = 0, sisaCari = 0;
       const s = { fase: 'gacha', target: null, berakhir: 0, penantangId: null, suara: {}, terkunci: [], pemenangId: null, alasan: '' };
       const { atur, batal } = buatPengatur(ctx, s);
       const juri = () => ctx.aktif().filter((p) => p.id !== s.penantangId).map((p) => p.id);
@@ -36,7 +36,11 @@ export default function buatCarian(meta, jenisKonten) {
       }
 
       return {
-        async mulai() { items = await ctx.konten(jenisKonten, 50); mulaiRonde(); },
+        async mulai() {
+          items = await ctx.konten(jenisKonten, 50);
+          kandidat = items.filter((x) => typeof x === 'string').slice(0, 24);
+          mulaiRonde();
+        },
         tangani(id, aksi, data) {
           if (aksi === 'ketemu' && s.fase === 'cari' && !s.terkunci.includes(id)) {
             sisaCari = sisa(s.berakhir); s.penantangId = id; s.suara = {};
@@ -48,7 +52,7 @@ export default function buatCarian(meta, jenisKonten) {
         },
         lihat(id) {
           return {
-            fase: s.fase, target: s.target, sisaMs: sisa(s.berakhir),
+            fase: s.fase, target: s.target, kandidat, sisaMs: sisa(s.berakhir),
             penantangId: s.penantangId, penantangNama: s.penantangId ? ctx.nama(s.penantangId) : null,
             terkunci: s.terkunci.includes(id), suaraSaya: s.suara[id] ?? null,
             sudahMenilai: Object.keys(s.suara).length, jumlahJuri: juri().length,

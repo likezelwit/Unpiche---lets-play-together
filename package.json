@@ -2,7 +2,7 @@
   "name": "unpiche",
   "version": "0.3.0",
   "private": true,
-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "test": "node test/fuzz.mjs" },
+  "scripts": { "dev": "next dev -p 3000 -H 0.0.0.0", "build": "next build", "start": "next start -p 3000 -H 0.0.0.0", "test": "node test/fuzz.mjs" },
   "dependencies": {
     "firebase": "^11.10.0",
     "next": "14.2.35",

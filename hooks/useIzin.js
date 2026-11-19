@@ -14,6 +14,36 @@ async function cekNama(nama) {
   } catch { return null; }
 }
 
+/** Minta izin kamera saja. */
+export async function mintaIzinKamera() {
+  let status = 'tidakAda';
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('tidakAda');
+    const v = await navigator.mediaDevices.getUserMedia({ video: true });
+    v.getTracks().forEach((t) => t.stop());
+    status = 'diberikan';
+  } catch (e) {
+    status = e?.name === 'NotFoundError' ? 'tidakAda' : 'ditolak';
+  }
+  tulisPengaturan({ izinKamera: status, izinkanKamera: status === 'diberikan' });
+  return status;
+}
+
+/** Minta izin mikrofon saja. */
+export async function mintaIzinMikrofon() {
+  let status = 'tidakAda';
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('tidakAda');
+    const a = await navigator.mediaDevices.getUserMedia({ audio: true });
+    a.getTracks().forEach((t) => t.stop());
+    status = 'diberikan';
+  } catch (e) {
+    status = e?.name === 'NotFoundError' ? 'tidakAda' : 'ditolak';
+  }
+  tulisPengaturan({ izinMikrofon: status, izinkanMikrofon: status === 'diberikan' });
+  return status;
+}
+
 /** Minta izin kamera + mikrofon sekaligus dengan getUserMedia (memicu prompt native).
     Mengembalikan { kamera, mikrofon } dengan nilai 'diberikan' | 'ditolak' | 'tidakAda'. */
 export async function mintaIzinKameraMikrofon() {
@@ -23,21 +53,17 @@ export async function mintaIzinKameraMikrofon() {
     stream.getTracks().forEach((t) => t.stop());
     hasil.kamera = 'diberikan'; hasil.mikrofon = 'diberikan';
   } catch (e) {
-    if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) {
-      // Coba tahu mana yang ditolak: minta audio saja lalu video saja.
-      try {
-        const a = await navigator.mediaDevices.getUserMedia({ audio: true });
-        a.getTracks().forEach((t) => t.stop()); hasil.mikrofon = 'diberikan';
-      } catch { hasil.mikrofon = 'ditolak'; }
-      try {
-        const v = await navigator.mediaDevices.getUserMedia({ video: true });
-        v.getTracks().forEach((t) => t.stop()); hasil.kamera = 'diberikan';
-      } catch { hasil.kamera = 'ditolak'; }
-    } else if (e && e.name === 'NotFoundError') {
-      hasil.kamera = 'tidakAda'; hasil.mikrofon = 'tidakAda';
+    if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError' || e.name === 'NotFoundError')) {
+      hasil.mikrofon = await mintaIzinMikrofon();
+      hasil.kamera = await mintaIzinKamera();
     } else { hasil.kamera = 'ditolak'; hasil.mikrofon = 'ditolak'; }
   }
-  tulisPengaturan({ izinKamera: hasil.kamera, izinMikrofon: hasil.mikrofon });
+  tulisPengaturan({
+    izinKamera: hasil.kamera,
+    izinMikrofon: hasil.mikrofon,
+    izinkanKamera: hasil.kamera === 'diberikan',
+    izinkanMikrofon: hasil.mikrofon === 'diberikan',
+  });
   return hasil;
 }
 
@@ -47,25 +73,40 @@ export async function mintaIzinSensor() {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
       const r = await DeviceOrientationEvent.requestPermission();
       const s = r === 'granted' ? 'diberikan' : 'ditolak';
-      tulisPengaturan({ izinSensor: s });
+      tulisPengaturan({ izinSensor: s, izinkanSensor: s === 'diberikan' });
       return s;
     }
-    // Android: tidak butuh izin eksplisit.
-    tulisPengaturan({ izinSensor: 'diberikan' });
+    tulisPengaturan({ izinSensor: 'diberikan', izinkanSensor: true });
     return 'diberikan';
-  } catch { tulisPengaturan({ izinSensor: 'ditolak' }); return 'ditolak'; }
+  } catch { tulisPengaturan({ izinSensor: 'ditolak', izinkanSensor: false }); return 'ditolak'; }
 }
 
 /** Minta izin notifikasi. */
 export async function mintaIzinNotifikasi() {
   try {
     if (!('Notification' in window)) { tulisPengaturan({ izinNotifikasi: 'tidakAda' }); return 'tidakAda'; }
-    if (Notification.permission === 'granted') { tulisPengaturan({ izinNotifikasi: 'diberikan' }); return 'diberikan'; }
+    if (Notification.permission === 'granted') { tulisPengaturan({ izinNotifikasi: 'diberikan', izinkanNotifikasi: true }); return 'diberikan'; }
     const r = await Notification.requestPermission();
     const s = r === 'granted' ? 'diberikan' : 'ditolak';
-    tulisPengaturan({ izinNotifikasi: s });
+    tulisPengaturan({ izinNotifikasi: s, izinkanNotifikasi: s === 'diberikan' });
     return s;
-  } catch { tulisPengaturan({ izinNotifikasi: 'ditolak' }); return 'ditolak'; }
+  } catch { tulisPengaturan({ izinNotifikasi: 'ditolak', izinkanNotifikasi: false }); return 'ditolak'; }
+}
+
+/** Toggle izinkan/tidak diizinkan di level aplikasi untuk kategori izin. */
+export async function aturIzinKategori(kategori, izinkan) {
+  if (!izinkan) {
+    if (kategori === 'kamera') tulisPengaturan({ izinkanKamera: false, izinKamera: 'ditolak' });
+    if (kategori === 'mikrofon') tulisPengaturan({ izinkanMikrofon: false, izinMikrofon: 'ditolak' });
+    if (kategori === 'sensor') tulisPengaturan({ izinkanSensor: false, izinSensor: 'ditolak' });
+    if (kategori === 'notifikasi') tulisPengaturan({ izinkanNotifikasi: false, izinNotifikasi: 'ditolak' });
+    return 'ditolak';
+  }
+  if (kategori === 'kamera') return mintaIzinKamera();
+  if (kategori === 'mikrofon') return mintaIzinMikrofon();
+  if (kategori === 'sensor') return mintaIzinSensor();
+  if (kategori === 'notifikasi') return mintaIzinNotifikasi();
+  return 'belum';
 }
 
 /** Cek status izin saat ini (tanpa memicu prompt) lewat Permissions API + cache pengaturan. */
@@ -74,12 +115,11 @@ export async function cekIzinSemua() {
   const hasil = {
     kamera: p.izinKamera, mikrofon: p.izinMikrofon, sensor: p.izinSensor, notifikasi: p.izinNotifikasi,
   };
-  // Coba segarkan via Permissions API.
   const [cam, mic, notif] = await Promise.all([cekNama('camera'), cekNama('microphone'), cekNama('notifications')]);
   const map = (s) => (s === 'granted' ? 'diberikan' : s === 'denied' ? 'ditolak' : 'belum');
-  if (cam) hasil.kamera = map(cam);
-  if (mic) hasil.mikrofon = map(mic);
-  if (notif) hasil.notifikasi = map(notif);
+  if (cam && p.izinkanKamera !== false) hasil.kamera = map(cam);
+  if (mic && p.izinkanMikrofon !== false) hasil.mikrofon = map(mic);
+  if (notif && p.izinkanNotifikasi !== false) hasil.notifikasi = map(notif);
   tulisPengaturan({ izinKamera: hasil.kamera, izinMikrofon: hasil.mikrofon, izinNotifikasi: hasil.notifikasi });
   return hasil;
 }

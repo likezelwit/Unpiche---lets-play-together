@@ -2,14 +2,21 @@
 // components/ui/index.jsx — Komponen dasar bergaya neo-brutalis: border tebal, bayangan keras, tombol besar.
 import { createContext, useEffect, useState } from 'react';
 import { useSisaMs } from '@/hooks/useSisaMs';
+import { usePengaturan } from '@/hooks/useIzin';
+import { WARNA_TEMA } from '@/lib/pengaturan.js';
 import { useMuat } from './Muat';
 import { getarDetikTerakhir } from '@/lib/efek';
 
 export const INK = '#1A1033';
 
 export function Layar({ warna = '#FFF8E7', children, className = '' }) {
+  const p = usePengaturan();
+  const tema = WARNA_TEMA[p.tema] || WARNA_TEMA.ungu;
+  const pakaiTema = !warna || warna === '#FFF8E7';
+  const bg = pakaiTema ? tema.latar : warna;
+  const fg = pakaiTema ? tema.teks : INK;
   return (
-    <div style={{ background: warna }} className="min-h-[calc(100dvh-var(--bar,0px))] w-full text-[#1A1033]">
+    <div style={{ background: bg, color: fg }} className="min-h-[calc(100dvh-var(--bar,0px))] w-full">
       <main className={`mx-auto flex min-h-[calc(100dvh-var(--bar,0px))] w-full max-w-md flex-col gap-4 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] ${className}`}>
         {children}
       </main>
@@ -38,7 +45,7 @@ export function Tombol({ warna = '#5B2EFF', terang = true, kecil = false, cepat 
 }
 
 export function Kartu({ className = '', children, style }) {
-  return <div style={style} className={`rounded-2xl border-4 border-[#1A1033] bg-white p-4 shadow-[5px_5px_0_#1A1033] ${className}`}>{children}</div>;
+  return <div style={style} className={`rounded-2xl border-4 border-[#1A1033] bg-white p-4 text-[#1A1033] shadow-[5px_5px_0_#1A1033] ${className}`}>{children}</div>;
 }
 
 /* Bar waktu: bar horizontal + angka detik. Getar singkat tiap detik pada 3 detik terakhir. */

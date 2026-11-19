@@ -1,13 +1,13 @@
 'use client';
 // Sebut N versi 1 HP: sebut N hal dari kategori sebelum waktu habis; teman-teman menilai bersama.
 // N (sebutan) bisa diatur host sampai 50. ronde & timer fleksibel.
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Layar, Tombol, Pesan } from '@/components/ui';
-import { BarSisa, OperHP, useTimer, acak, buatAntrean } from '../kit';
+import { BarSisa, OperHP, useTimer, acak, buatAntrean, tukarGiliranAntrean } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
 
 export default function SebutTigaOff({ pemain, opsi, meta, tambah, selesai }) {
-  const antrean = useMemo(() => buatAntrean(pemain, opsi.ronde, acak), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [antrean, setAntrean] = useState(() => buatAntrean(pemain, opsi.ronde, acak));
   const daftar = useRef(ambilKonten('sebut_3', 100));
   const [gi, setGi] = useState(0);
   const [fase, setFase] = useState('oper'); // oper | main | nilai | hasil
@@ -20,7 +20,20 @@ export default function SebutTigaOff({ pemain, opsi, meta, tambah, selesai }) {
 
   function berikut() { if (gi + 1 >= antrean.length) return selesai(); setGi(gi + 1); setFase('oper'); }
 
-  if (fase === 'oper') return <OperHP pemain={pemainIni} warna={meta.warna} kecilNomor={`Giliran ${gi + 1} dari ${antrean.length}`} judul="Giliran menyebut:" isi={`Kamu punya ${opsi.durasi} detik untuk menyebut ${sebutan} hal.`} tombol="Aku siap — tampilkan kategori" onSiap={() => { setKategori(daftar.current.pop() ?? `Sebut ${sebutan} benda di sekitarmu`); setFase('main'); t.mulai(durasi, () => setFase('nilai')); }} />;
+  if (fase === 'oper') {
+    return (
+      <OperHP
+        pemain={pemainIni}
+        warna={meta.warna}
+        kecilNomor={`Giliran ${gi + 1} dari ${antrean.length}`}
+        judul="Giliran menyebut:"
+        isi={`Kamu punya ${opsi.durasi} detik untuk menyebut ${sebutan} hal.`}
+        tombol="Aku siap — tampilkan kategori"
+        onGantiPemain={(arah) => setAntrean((a) => tukarGiliranAntrean(a, gi, pemain, arah))}
+        onSiap={() => { setKategori(daftar.current.pop() ?? `Sebut ${sebutan} benda di sekitarmu`); setFase('main'); t.mulai(durasi, () => setFase('nilai')); }}
+      />
+    );
+  }
   if (fase === 'hasil') {
     return (
       <Layar warna={meta.warna}>

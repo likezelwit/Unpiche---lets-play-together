@@ -2,6 +2,7 @@
 // components/ui/interaksi.jsx — Kontrol sentuh khas UnpicHe: tahan layar, kartu geser, stepper, saklar mode.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { INK } from '@/components/ui';
+import { bacakanTeks } from '@/lib/efek';
 
 /* ───────────── Tahan layar N ms ─────────────
    Seluruh area jadi tombol: tahan sampai bar penuh, baru `onSelesai` dipanggil. Lepas sebelum penuh = batal. */
@@ -39,7 +40,7 @@ export function TahanLayar({ ms = 1000, onSelesai, disabled = false, label = 'Ta
       {children}
       {!disabled && (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <div className="relative mx-auto max-w-md overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-white text-center shadow-[5px_5px_0_#1A1033]">
+          <div className="relative mx-auto max-w-md overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-white text-center text-[#1A1033] shadow-[5px_5px_0_#1A1033]">
             <div className="absolute inset-y-0 left-0 bg-[#2EE6A6]" style={{ width: `${p * 100}%` }} />
             <p className="relative px-4 py-3 text-lg font-black">👆 {label}</p>
           </div>
@@ -56,11 +57,10 @@ export function KartuGeser({ tinggi = 320, judul = 'KARTU RAHASIA', petunjuk = '
   const [seret, setSeret] = useState(false);
   const awal = useRef(0);
   const turun = (e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} awal.current = e.clientY + dy; setSeret(true); };
-  const gerak = (e) => { if (seret) setDy(Math.max(0, Math.min(tinggi * 0.94, awal.current - e.clientY))); };
+  const gerak = (e) => { if (seret) setDy(Math.max(0, Math.min(tinggi * 0.78, awal.current - e.clientY))); };
   const lepas = () => { setSeret(false); setDy(0); };
   return (
-    <div style={{ height: tinggi }} className="relative w-full overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] shadow-[5px_5px_0_#1A1033]">
-      {/* belakang kartu: separuh bawah, terlihat saat kartu naik */}
+    <div style={{ height: tinggi }} className="relative w-full overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] text-[#1A1033] shadow-[5px_5px_0_#1A1033]">
       <div className="absolute inset-x-0 bottom-0 grid h-[55%] place-items-center px-4 text-center">{children}</div>
       <div onPointerDown={turun} onPointerMove={gerak} onPointerUp={lepas} onPointerCancel={lepas}
         style={{ background: warna, transform: `translateY(${-dy}px)`, transition: seret ? 'none' : 'transform .28s cubic-bezier(.2,1.2,.4,1)', touchAction: 'none' }}
@@ -74,28 +74,42 @@ export function KartuGeser({ tinggi = 320, judul = 'KARTU RAHASIA', petunjuk = '
   );
 }
 
-/* Isi di belakang kartu layar penuh: kata (atau pesan Mr. White) dalam ukuran besar. */
-export function IsiKataBesar({ kata, mrWhite, nama }) {
+/* Isi di belakang kartu layar penuh: kata, peran (mode atur_peran), atau pesan Mr. White. */
+export function IsiKataBesar({ kata, mrWhite, nama, modePeran = 'klasik', peran }) {
+  if (modePeran === 'atur_peran') {
+    const impostor = peran === 'penyusup' || peran === 'impostor';
+    return (
+      <>
+        <div className="text-8xl">{impostor ? '🕵️' : '👤'}</div>
+        <p className="text-xl font-black opacity-60">{nama ? `PERAN ${nama.toUpperCase()}` : 'PERANMU'}</p>
+        <p className="break-words text-6xl font-black leading-tight">{impostor ? 'IMPOSTOR' : 'WARGA'}</p>
+        <p className="text-lg font-bold opacity-70">Lepas jarimu → kartu menutup lagi</p>
+      </>
+    );
+  }
   return mrWhite
     ? <><div className="text-8xl">🤫</div><p className="text-5xl font-black leading-tight">Kamu Mr. White</p><p className="text-xl font-bold">Tidak punya kata. Pura-pura tahu & tebak kata warga!</p></>
-    : <><p className="text-xl font-black opacity-60">{nama ? `KATA ${nama.toUpperCase()}` : 'KATAMU'}</p><p className="break-words text-7xl font-black leading-tight">{kata}</p><p className="text-lg font-bold opacity-70">Lepas jarimu → kartu menutup lagi</p></>;
+    : <><p className="text-xl font-black opacity-60">{nama ? `KATA ${nama.toUpperCase()}` : 'KATAMU'}</p><p className="break-words text-6xl font-black leading-tight sm:text-7xl">{kata}</p><p className="text-lg font-bold opacity-70">Lepas jarimu → kartu menutup lagi</p></>;
 }
 
 /* Cek kata kapan saja: LAYAR PENUH. Tarik kartu ke atas untuk melihat kata, tombol besar untuk menutup. */
-export function LembarKata({ kata, mrWhite = false, nama, onTutup }) {
+export function LembarKata({ kata, mrWhite = false, nama, modePeran = 'klasik', peran, teksBacakan, onTutup }) {
   return (
-    <KartuLayarPenuh atas={<IsiKataBesar kata={kata} mrWhite={mrWhite} nama={nama} />}
+    <KartuLayarPenuh
+      selaluTampilBawah
+      teksBacakan={teksBacakan}
+      atas={<IsiKataBesar kata={kata} mrWhite={mrWhite} nama={nama} modePeran={modePeran} peran={peran} />}
       bawah={<button onClick={onTutup} className="min-h-[64px] rounded-2xl border-4 border-[#1A1033] bg-[#1A1033] px-6 py-4 text-2xl font-black text-white shadow-[5px_5px_0_#FF5CA8] active:translate-y-[3px]">✕ Tutup</button>} />
   );
 }
 
-/* Cek kata kapan saja: tombol kecil membuka lembar setengah layar berisi kartu geser. */
-export function CekKata({ kata, mrWhite = false, nama, label = '🔒 Cek kataku' }) {
+/* Cek kata kapan saja: tombol kecil membuka lembar layar penuh berisi kartu geser. */
+export function CekKata({ kata, mrWhite = false, nama, modePeran = 'klasik', peran, teksBacakan, label = '🔒 Cek kataku' }) {
   const [buka, setBuka] = useState(false);
   return (
     <>
       <button onClick={() => setBuka(true)} className="min-h-[56px] w-full rounded-2xl border-4 border-[#1A1033] bg-[#1A1033] px-4 py-3 text-xl font-black text-white active:scale-[0.98]">{label}</button>
-      {buka && <LembarKata kata={kata} mrWhite={mrWhite} nama={nama} onTutup={() => setBuka(false)} />}
+      {buka && <LembarKata kata={kata} mrWhite={mrWhite} nama={nama} modePeran={modePeran} peran={peran} teksBacakan={teksBacakan} onTutup={() => setBuka(false)} />}
     </>
   );
 }
@@ -110,14 +124,53 @@ export function IsiKata({ kata, mrWhite, tinggi = 320 }) {
   );
 }
 
-/* ───────────── Stepper angka (− 2 +) ───────────── */
+/* ───────────── Stepper angka (− xx +) ─────────────
+   Klik angka `xx` untuk langsung mengetik angka tanpa tekan + berkali-kali. */
 export function Stepper({ nilai, min = 0, maks = 9, onUbah, disabled, label }) {
-  const btn = 'h-12 w-12 rounded-xl border-4 border-[#1A1033] bg-white text-2xl font-black leading-none disabled:opacity-40 active:translate-y-[2px]';
+  const [edit, setEdit] = useState(false);
+  const [teks, setTeks] = useState(String(nilai));
+  useEffect(() => { if (!edit) setTeks(String(nilai)); }, [nilai, edit]);
+
+  const konfirmasi = () => {
+    setEdit(false);
+    const parsed = parseInt(teks, 10);
+    if (Number.isNaN(parsed)) { setTeks(String(nilai)); return; }
+    const clamped = Math.max(min, Math.min(maks, parsed));
+    onUbah(clamped);
+    setTeks(String(clamped));
+  };
+
+  const btn = 'h-12 w-12 rounded-xl border-4 border-[#1A1033] bg-white text-2xl font-black leading-none text-[#1A1033] disabled:opacity-40 active:translate-y-[2px]';
   return (
     <div className="flex items-center gap-2" role="group" aria-label={label}>
-      <button className={btn} disabled={disabled || nilai <= min} onClick={() => onUbah(nilai - 1)} aria-label="Kurangi">−</button>
-      <span className="w-8 text-center text-2xl font-black tabular-nums">{nilai}</span>
-      <button className={btn} disabled={disabled || nilai >= maks} onClick={() => onUbah(nilai + 1)} aria-label="Tambah">+</button>
+      <button type="button" className={btn} disabled={disabled || nilai <= min} onClick={() => onUbah(Math.max(min, nilai - 1))} aria-label="Kurangi">−</button>
+      {edit && !disabled ? (
+        <input
+          type="number"
+          inputMode="numeric"
+          min={min}
+          max={maks}
+          value={teks}
+          autoFocus
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => setTeks(e.target.value)}
+          onBlur={konfirmasi}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); konfirmasi(); } if (e.key === 'Escape') { setEdit(false); setTeks(String(nilai)); } }}
+          aria-label={`Isi angka ${label || ''}`}
+          className="h-12 w-16 rounded-xl border-4 border-[#5B2EFF] bg-white text-center text-2xl font-black tabular-nums text-[#1A1033] outline-none"
+        />
+      ) : (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => { if (!disabled) { setTeks(String(nilai)); setEdit(true); } }}
+          title={disabled ? undefined : 'Ketuk untuk langsung isi angka'}
+          className="min-w-[3.25rem] h-12 rounded-xl border-2 border-dashed border-[#1A1033]/50 bg-white/80 px-2 text-center text-2xl font-black tabular-nums text-[#1A1033] hover:border-[#5B2EFF] disabled:border-transparent disabled:bg-transparent"
+        >
+          {nilai}
+        </button>
+      )}
+      <button type="button" className={btn} disabled={disabled || nilai >= maks} onClick={() => onUbah(Math.min(maks, nilai + 1))} aria-label="Tambah">+</button>
     </div>
   );
 }
@@ -128,9 +181,9 @@ export function Stepper({ nilai, min = 0, maks = 9, onUbah, disabled, label }) {
 const TAHAN_ONLINE_MS = 2000;
 export function GeserMode({ mode, onUbah }) {
   const jalur = useRef(null);
-  const [pos, setPos] = useState(mode === 'offline' ? 1 : 0); // 0 = kiri (online), 1 = kanan (offline)
+  const [pos, setPos] = useState(mode === 'offline' ? 1 : 0);
   const [seret, setSeret] = useState(false);
-  const [tahan, setTahan] = useState(0); // 0..1
+  const [tahan, setTahan] = useState(0);
   const timer = useRef(null), mulaiTahan = useRef(0), raf = useRef(0), posRef = useRef(pos);
   useEffect(() => { setPos(mode === 'offline' ? 1 : 0); posRef.current = mode === 'offline' ? 1 : 0; }, [mode]);
 
@@ -166,7 +219,7 @@ export function GeserMode({ mode, onUbah }) {
   const kiri = `calc(${pos} * (100% - 56px))`;
   return (
     <div className="w-full select-none">
-      <div ref={jalur} className="relative h-16 overflow-hidden rounded-full border-4 border-[#1A1033] bg-white shadow-[4px_4px_0_#1A1033]">
+      <div ref={jalur} className="relative h-16 overflow-hidden rounded-full border-4 border-[#1A1033] bg-white text-[#1A1033] shadow-[4px_4px_0_#1A1033]">
         <div className="absolute inset-y-0 left-0 bg-[#2EE6A6]" style={{ width: `${tahan * 100}%` }} />
         <span className={`absolute left-5 top-1/2 -translate-y-1/2 text-base font-black transition-opacity ${mode === 'offline' ? 'opacity-100' : 'opacity-0'}`}>🌐 Online</span>
         <span className={`absolute right-5 top-1/2 -translate-y-1/2 text-base font-black transition-opacity ${mode === 'online' ? 'opacity-100' : 'opacity-0'}`}>1 HP 📱</span>
@@ -186,52 +239,88 @@ export function GeserMode({ mode, onUbah }) {
 }
 
 /* ───────────── Kartu rahasia LAYAR PENUH ─────────────
-   Seluruh layar tertutup kartu. Tarik ke atas untuk melihat kata di belakangnya; lepas = kartu turun menutup lagi.
-   `atas` = isi di belakang kartu (kata), `bawah` = tombol tetap di dasar layar (mis. "Sudah hafal").
-   Tombol `bawah` hanya muncul SETELAH kartu ditarik paling atas (snap), dan menghilang saat kartu diturunkan.
-   Tombol menempel pada bagian bawah kartu (bukan di luar kartu) — ikut naik saat kartu ditarik. */
-export function KartuLayarPenuh({ atas, bawah, judul = 'KARTU RAHASIA', petunjuk = 'Tarik kartu ke atas untuk melihat katamu', warna = '#5B2EFF' }) {
-  const [dy, setDy] = useState(0), [seret, setSeret] = useState(false), [tinggi, setTinggi] = useState(700);
-  const [nempel, setNempel] = useState(false); // true saat kartu sudah ditarik penuh (snap ke atas)
+   Seluruh layar tertutup kartu. Tarik ke atas untuk melihat kata di belakangnya;
+   lepas = kartu SELALU turun menutup kembali (tidak pernah nyangkut di atas).
+   Batas maksimal tarikan = 72% tinggi layar agar pegangan kartu selalu terlihat. */
+export function KartuLayarPenuh({ atas, bawah, judul = 'KARTU RAHASIA', petunjuk = 'Tarik kartu ke atas untuk melihat katamu', warna = '#5B2EFF', teksBacakan, selaluTampilBawah = false }) {
+  const [dy, setDy] = useState(0);
+  const [seret, setSeret] = useState(false);
+  const [tinggi, setTinggi] = useState(700);
+  const [sudahIntip, setSudahIntip] = useState(false);
   const awal = useRef(0);
-  useEffect(() => { const h = () => setTinggi(window.innerHeight); h(); window.addEventListener('resize', h); return () => window.removeEventListener('resize', h); }, []);
-  const SNAP = tinggi * 0.5; // ambang "kartu penuh terbuka"
-  const turun = (e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} awal.current = e.clientY + dy; setSeret(true); };
+
+  useEffect(() => {
+    const h = () => setTinggi(window.innerHeight);
+    h();
+    window.addEventListener('resize', h);
+    return () => window.removeEventListener('resize', h);
+  }, []);
+
+  const MAKS_TARIK = Math.round(tinggi * 0.72);
+  const AMBANG_INTIP = Math.round(tinggi * 0.28);
+
+  const turun = (e) => {
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+    awal.current = e.clientY + dy;
+    setSeret(true);
+  };
   const gerak = (e) => {
     if (!seret) return;
-    const baru = Math.max(0, Math.min(tinggi, awal.current - e.clientY));
+    const baru = Math.max(0, Math.min(MAKS_TARIK, awal.current - e.clientY));
     setDy(baru);
-    // Saat melewati ambang snap, anggap kartu "terbuka penuh" → tombol bawah muncul.
-    setNempel(baru >= SNAP);
+    if (baru >= AMBANG_INTIP) setSudahIntip(true);
   };
   const lepas = () => {
     setSeret(false);
-    // Snap: bila ditarik ≥ ambang, kunci penuh ke atas (nempel). Bila tidak, turunkan kembali ke 0.
-    if (dy >= SNAP) { setDy(tinggi); setNempel(true); }
-    else { setDy(0); setNempel(false); }
+    // Selalu kembali turun menutup kartu saat dilepas!
+    setDy(0);
   };
-  const buka = Math.min(1, dy / SNAP);
+
+  const buka = Math.min(1, dy / Math.max(1, AMBANG_INTIP));
+  const tampilBawah = Boolean(bawah) && (selaluTampilBawah || sudahIntip);
+
   return (
-    <div className="fixed inset-0 z-40 overflow-hidden bg-[#FFF8E7]">
-      <div className="absolute inset-0 flex flex-col items-center justify-start gap-3 px-6 pt-[46dvh] text-center">{atas}</div>
+    <div className="fixed inset-0 z-40 overflow-hidden bg-[#FFF8E7] text-[#1A1033]">
+      {/* Isi di belakang kartu */}
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 pb-28 pt-[26dvh] text-center">
+        {atas}
+      </div>
+
+      {/* Kartu penutup yang bisa ditarik ke atas, lalu selalu turun kembali saat dilepas */}
       <div onPointerDown={turun} onPointerMove={gerak} onPointerUp={lepas} onPointerCancel={lepas}
         style={{ background: warna, transform: `translateY(${-dy}px)`, transition: seret ? 'none' : 'transform .32s cubic-bezier(.2,1.15,.4,1)', touchAction: 'none' }}
-        className="absolute inset-0 flex cursor-grab flex-col items-center justify-center gap-3 rounded-b-[2.5rem] border-b-8 border-[#1A1033] px-6 text-center text-white shadow-[0_10px_0_rgba(26,16,51,.25)]">
+        className="absolute inset-0 z-10 flex cursor-grab flex-col items-center justify-center gap-3 rounded-b-[2.5rem] border-b-8 border-[#1A1033] px-6 text-center text-white shadow-[0_10px_0_rgba(26,16,51,.25)]">
         <span className="text-8xl" style={{ opacity: 1 - buka * 0.6 }}>🂠</span>
         <p className="text-4xl font-black">{judul}</p>
         <p className="max-w-xs text-xl font-bold opacity-90">{petunjuk}</p>
         <span className="anim-goyang mt-3 text-6xl" aria-hidden>⬆️</span>
         <div className="mt-2 h-2 w-24 rounded-full bg-white/60" aria-hidden />
-        {/* Tombol bawah menempel di dasar kartu; hanya muncul saat kartu nempel penuh di atas */}
-        {bawah && nempel && (
-          <div className="absolute inset-x-0 bottom-0 z-10 mx-auto flex max-w-md flex-col gap-2 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{bawah}</div>
-        )}
       </div>
-      {/* Petunjuk kecil saat kartu belum dibuka: katakan untuk tarik ke atas */}
-      {!nempel && !seret && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-6 z-10 mx-auto max-w-md px-5 text-center">
-          <p className="anim-denyut rounded-full border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-2 text-base font-black text-[#1A1033]">↑ Tarik kartu ke atas dulu untuk lihat kata</p>
+
+      {/* Tombol Bacakan (TTS) di kanan bawah — membantu pemain yang tidak bisa membaca */}
+      {teksBacakan && (
+        <button
+          type="button"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => bacakanTeks(teksBacakan)}
+          aria-label="Bacakan kata"
+          className="fixed bottom-[max(6.25rem,calc(env(safe-area-inset-bottom)+5.25rem))] right-4 z-30 flex min-h-[52px] items-center gap-2 rounded-2xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-2 text-base font-black text-[#1A1033] shadow-[4px_4px_0_#1A1033] active:translate-y-[2px]"
+        >
+          🔊 Bacakan
+        </button>
+      )}
+
+      {/* Bagian bawah layar: tombol lanjut muncul setelah mengintip, atau petunjuk */}
+      {tampilBawah ? (
+        <div className="fixed inset-x-0 bottom-0 z-20 mx-auto flex max-w-md flex-col gap-2 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          {bawah}
         </div>
+      ) : (
+        !seret && (
+          <div className="pointer-events-none fixed inset-x-0 bottom-6 z-20 mx-auto max-w-md px-5 text-center">
+            <p className="anim-denyut rounded-full border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-2 text-base font-black text-[#1A1033]">↑ Tarik kartu ke atas dulu untuk lihat</p>
+          </div>
+        )
       )}
     </div>
   );

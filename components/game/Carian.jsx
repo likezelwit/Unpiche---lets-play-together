@@ -1,9 +1,9 @@
 'use client';
 // Layar "Cari Barangnya!" (target berupa teks, juri memvoting).
-// Revisi: target muncul lewat animasi "gacha" dulu (3 detik), baru kemudian timer cari dimulai.
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, BarWaktu, Pesan, Kartu, TombolJuri } from '@/components/ui';
 import Gacha from '@/components/warna/Gacha';
+import GachaTeks from '@/components/warna/GachaTeks';
 
 export default function Carian({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
@@ -21,29 +21,28 @@ export default function Carian({ s, meta }) {
 
   if (s.fase === 'periksa') {
     return (
-      <Layar warna={bg} className="" >
+      <Layar warna={bg} className="">
         <div style={{ color: fg }} className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <p className="text-xl font-black">Mencari: {teksTarget}</p>
           {sayaPenantang
             ? <Pesan emoji="🙌" judul="Tunjukkan ke teman-temanmu!" isi="Tunggu juri memutuskan." />
             : <Pesan emoji="🧐" judul={`${s.penantangNama} bilang sudah ketemu`} isi="Lihat buktinya, lalu nilai!" />}
         </div>
-        {!sayaPenantang && <TombolJuri suaraSaya={s.suaraSaya} onNilai={(sah) => aksi('nilai', { sah })} />}
+        {!sayaPenantang && !s.penonton && <TombolJuri suaraSaya={s.suaraSaya} onNilai={(sah) => aksi('nilai', { sah })} />}
         <p className="text-center font-bold" style={{ color: fg }}>{s.sudahMenilai} dari {s.jumlahJuri} juri sudah menilai</p>
       </Layar>
     );
   }
 
-  // Fase GACHA: target "dikocok" dulu (3 detik) lewat animasi gacha. Timer cari belum mulai.
   if (s.fase === 'gacha') {
-    // Buat palet sederhana dari target warna (bila ada) supaya animasi gacha punya variasi warna.
-    const palet = warna
-      ? [{ nama: warna.nama, hex: warna.hex }, { nama: 'Lain', hex: '#FFFFFF' }]
-      : [{ nama: teksTarget || 'Target', hex: bg }, { nama: 'Lain', hex: '#FFFFFF' }];
     return (
       <Layar warna={meta.warna}>
         <p className="font-bold">Ronde {s.rondeKe} dari {s.total}</p>
-        <Gacha palet={palet} target={palet[0]} onSelesai={() => {}} />
+        {warna ? (
+          <Gacha palet={[{ nama: warna.nama, hex: warna.hex }, { nama: 'Putih', hex: '#FFFFFF' }, { nama: 'Ungu', hex: '#5B2EFF' }]} target={warna} onSelesai={() => {}} />
+        ) : (
+          <GachaTeks key={s.rondeKe} kandidat={s.kandidat || [teksTarget || 'Target']} target={teksTarget || 'Target'} warna={meta.warna} onSelesai={() => {}} />
+        )}
         <p className="text-center text-lg font-bold">🎰 Mengundi target… siap-siap mencari!</p>
       </Layar>
     );
@@ -60,9 +59,14 @@ export default function Carian({ s, meta }) {
           <div key={teksTarget} className="anim-pop text-5xl font-black leading-tight">{teksTarget}</div>
         </div>
       </div>
-      {s.terkunci
-        ? <Kartu className="text-center font-black">Klaimmu ditolak juri. Tunggu ronde berikutnya!</Kartu>
-        : <Tombol warna="#1A1033" className="!py-6 !text-3xl" onClick={() => { navigator.vibrate?.(50); aksi('ketemu'); }}>KETEMU! 🙋</Tombol>}
+      {s.penonton ? (
+        <Kartu className="text-center font-black">👁️ Mode menonton: lihat siapa yang paling cepat menemukan!</Kartu>
+      ) : s.terkunci ? (
+        <Kartu className="text-center font-black">Klaimmu ditolak juri. Tunggu ronde berikutnya!</Kartu>
+      ) : (
+        <Tombol warna="#1A1033" className="!py-6 !text-3xl" onClick={() => { navigator.vibrate?.(50); aksi('ketemu'); }}>KETEMU! 🙋</Tombol>
+      )}
     </Layar>
   );
 }
+

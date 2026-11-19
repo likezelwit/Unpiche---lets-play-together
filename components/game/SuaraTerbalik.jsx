@@ -80,6 +80,11 @@ export default function SuaraTerbalik({ s, meta }) {
             <Pesan emoji="🧑‍⚖️" judul="Tunggu peniru…" isi="Pemain lain akan menirukan suara terbalikmu. Kamu menilai nanti." anim={false} />
             {s.vnSiap && <CardVN onPutar={() => rekam.putar()} label="Putar suara terbalikmu" warna="#7986CB" />}
           </>
+        ) : s.penonton ? (
+          <>
+            <Pesan emoji="👁️" judul="Mode Menonton" isi={`Menonton giliran ${s.pembicaraNama}.`} anim={false} />
+            {s.vnSiap && <CardVN onPutar={() => rekam.putar()} label="Putar suara terbalik" warna="#7986CB" />}
+          </>
         ) : (
           <>
             <Pesan emoji="🔊" judul="Dengarkan & tirukan!" isi={`Suara terbalik dari ${s.pembicaraNama}. Putar berulang, lalu tekan tiru & rekam suaramu.`} anim={false} />
@@ -100,7 +105,7 @@ export default function SuaraTerbalik({ s, meta }) {
         {s.sayaPeniru ? (
           <>
             <Pesan emoji="🎙️" judul="Tirukan suara terbaliknya!" isi="Rekam suaramu meniru persis seperti suara terbalik tadi." anim={false} />
-            {rekamTiruan.status === 'galat' && <p className="rounded-xl bg-[#FF5CA8] p-3 font-bold">Mikrofon tidak bisa dipakai. Lewati giliran ini.</p>}
+            {rekamTiruan.status === 'galat' && <p className="rounded-xl bg-[#FF5CA8] p-3 font-bold">Mikrofon gagal merekam. Coba rekam ulang atau tunggu waktu habis.</p>}
             {rekamTiruan.status === 'merekam'
               ? <Tombol warna="#FF3B3B" className="!py-8" onClick={rekamTiruan.berhenti}>⏹ Selesai merekam</Tombol>
               : <Tombol warna="#1A1033" className="!py-8" disabled={rekamTiruan.status === 'siap'} onClick={rekamTiruan.mulaiRekam}>🎙️ Rekam tiruan (maks. 6 dtk)</Tombol>}
@@ -150,7 +155,7 @@ export default function SuaraTerbalik({ s, meta }) {
       {sayaPembicara ? (
         <>
           <Kartu className="text-center"><p className="text-sm font-black">Ucapkan kalimat ini</p><p className="text-3xl font-black">{s.frasa}</p></Kartu>
-          {rekam.status === 'galat' && <p className="rounded-xl bg-[#FF5CA8] p-3 font-bold">Mikrofon tidak bisa dipakai (butuh izin & HTTPS). Lewati giliran ini.</p>}
+          {rekam.status === 'galat' && <p className="rounded-xl bg-[#FF5CA8] p-3 font-bold">Mikrofon gagal merekam. Coba rekam ulang atau lewati giliran.</p>}
           {rekam.status === 'merekam'
             ? <Tombol warna="#FF3B3B" className="!py-8" onClick={rekam.berhenti}>⏹ Selesai merekam</Tombol>
             : <Tombol warna="#1A1033" className="!py-8" disabled={rekam.status === 'siap'} onClick={rekam.mulaiRekam}>🎙️ Rekam (maks. 6 detik)</Tombol>}

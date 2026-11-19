@@ -4,11 +4,12 @@ import { useMemo, useRef, useState } from 'react';
 import { Layar, Tombol } from '@/components/ui';
 import PenyetelWarna, { RACIK_AWAL } from '@/components/warna/PenyetelWarna';
 import PapanRonde from '@/components/warna/PapanRonde';
-import { BarSisa, OperHP, useTimer, acak } from '../kit';
+import { BarSisa, OperHP, useTimer, acak, tukarGiliranAntrean } from '../kit';
 import { hslKeHex, kemiripan, warnaAcak, SKALA_RACIK } from '@/engine/warna.js';
 
 export default function RacikWarnaOff({ pemain, opsi, meta, tambah, selesai }) {
-  const urutan = useMemo(() => acak(pemain), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [urutanIds, setUrutanIds] = useState(() => acak(pemain).map((p) => p.id));
+  const urutan = useMemo(() => urutanIds.map((id) => pemain.find((p) => p.id === id)).filter(Boolean), [urutanIds, pemain]);
   const [ronde, setRonde] = useState(1);
   const [target, setTarget] = useState(() => warnaAcak());
   const [i, setI] = useState(0);
@@ -43,7 +44,17 @@ export default function RacikWarnaOff({ pemain, opsi, meta, tambah, selesai }) {
     );
   }
   if (fase === 'oper') {
-    return <OperHP pemain={cur} warna={meta.warna} kecilNomor={`Ronde ${ronde} dari ${opsi.ronde} · giliran ${i + 1} dari ${urutan.length}`} isi={`Kamu punya ${opsi.durasi} detik untuk meracik warna yang mirip target.`} tombol="Aku siap — mulai racik" onSiap={() => { setHsl(RACIK_AWAL); setFase('racik'); t.mulai(durasi, kunci); }} />;
+    return (
+      <OperHP
+        pemain={cur}
+        warna={meta.warna}
+        kecilNomor={`Ronde ${ronde} dari ${opsi.ronde} · giliran ${i + 1} dari ${urutan.length}`}
+        isi={`Kamu punya ${opsi.durasi} detik untuk meracik warna yang mirip target.`}
+        tombol="Aku siap — mulai racik"
+        onGantiPemain={(arah) => setUrutanIds((u) => tukarGiliranAntrean(u, i, pemain, arah))}
+        onSiap={() => { setHsl(RACIK_AWAL); setFase('racik'); t.mulai(durasi, kunci); }}
+      />
+    );
   }
   return (
     <Layar warna={meta.warna}>

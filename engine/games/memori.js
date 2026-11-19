@@ -21,11 +21,15 @@ export default {
     const maks = () => Math.max(20, Number(ctx.pengaturan.ronde) || 20);
     // Bonus langkah: makin lama makin cepat memanjang (ronde >=3 → +2 langkah). Bikin makin susah.
     const langkahRonde = (r) => (r >= 3 ? 2 : 1);
+    // Warna bertambah progresif: ronde 1–2 = 4 warna, ronde 3 = 5, ..., sampai 9 warna.
+    const jumlahWarna = (r) => Math.min(9, 4 + Math.max(0, r - 2));
 
     function mulaiRonde() {
       ronde++;
+      const nWarna = jumlahWarna(ronde);
+      s.langkahMs = Math.max(340, 700 - (ronde - 1) * 45);
       // Tambah langkah sesuai fungsi langkahRonde (makin lama makin cepat memanjang).
-      for (let i = 0; i < langkahRonde(ronde); i++) seq.push(antara(0, 3));
+      for (let i = 0; i < langkahRonde(ronde); i++) seq.push(antara(0, nWarna - 1));
       jawab = {}; s.eliminasi = [];
       // Durasi tonton & ulang diperpanjang proporsional dengan panjang urutan (menghindari game fast-win).
       atur('tonton', seq.length * s.langkahMs + 1800, () => atur('ulang', 6000 + seq.length * 1800, akhiriRonde));
@@ -55,7 +59,8 @@ export default {
       },
       lihat(id) {
         return {
-          fase: s.fase, ronde, panjang: seq.length, urutan: s.fase === 'tonton' ? seq : null, langkahMs: s.langkahMs,
+          fase: s.fase, ronde, panjang: seq.length, jumlahWarna: jumlahWarna(ronde),
+          urutan: s.fase === 'tonton' ? seq : null, langkahMs: s.langkahMs,
           sayaHidup: hidup.includes(id), sudahKirim: Object.keys(jawab), hidupJumlah: hidup.length,
           eliminasi: s.eliminasi.map((e) => ({ id: e, nama: ctx.nama(e) })),
           pemenang: s.pemenangIds.map((e) => ({ id: e, nama: ctx.nama(e) })), sisaMs: sisa(s.berakhir),

@@ -55,6 +55,10 @@ export default {
           palet: paletWarna.map((c) => ({ nama: c.nama, hex: c.hex })),
           warnaPalet: paletWarna[0]?.hex ?? meta.warna, // warna pertama palet → dipakai komponen sebagai latar (ikut palet)
           sayaSudah: Boolean(s.kirim[id]), sudahKirim: Object.keys(s.kirim).length, jumlah: ctx.aktif().length,
+          progresPemain: ctx.aktif().map((p) => ({
+            id: p.id, nama: p.nama, avatar: p.avatar, sudah: Boolean(s.kirim[p.id]),
+            ...(s.kirim[id] && s.kirim[p.id] ? { hex: s.kirim[p.id] } : {}),
+          })),
           hasil: s.fase === 'hasil' ? s.hasil : [],
           rondeKe: Math.min(rondeKe, ctx.pengaturan.ronde), total: ctx.pengaturan.ronde,
         };

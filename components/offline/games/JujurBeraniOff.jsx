@@ -1,12 +1,12 @@
 'use client';
 // Jujur atau Berani versi 1 HP.
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
-import { OperHP, acak, buatAntrean } from '../kit';
+import { OperHP, acak, buatAntrean, tukarGiliranAntrean } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
 
 export default function JujurBeraniOff({ pemain, opsi, meta, tambah, selesai }) {
-  const antrean = useMemo(() => buatAntrean(pemain, opsi.ronde, acak), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [antrean, setAntrean] = useState(() => buatAntrean(pemain, opsi.ronde, acak));
   const jujur = useRef(ambilKonten('jujur', 100)), berani = useRef(ambilKonten('berani', 100));
   const [gi, setGi] = useState(0);
   const [fase, setFase] = useState('oper'); // oper | pilih | jalan
@@ -23,7 +23,19 @@ export default function JujurBeraniOff({ pemain, opsi, meta, tambah, selesai }) 
     berikut();
   };
 
-  if (fase === 'oper') return <OperHP pemain={pemainIni} warna={meta.warna} kecilNomor={`Giliran ${gi + 1} dari ${antrean.length}`} judul="Giliran:" tombol="Aku siap!" onSiap={() => setFase('pilih')} />;
+  if (fase === 'oper') {
+    return (
+      <OperHP
+        pemain={pemainIni}
+        warna={meta.warna}
+        kecilNomor={`Giliran ${gi + 1} dari ${antrean.length}`}
+        judul="Giliran:"
+        tombol="Aku siap!"
+        onGantiPemain={(arah) => setAntrean((a) => tukarGiliranAntrean(a, gi, pemain, arah))}
+        onSiap={() => setFase('pilih')}
+      />
+    );
+  }
   if (fase === 'pilih') {
     return (
       <Layar warna={meta.warna}>
