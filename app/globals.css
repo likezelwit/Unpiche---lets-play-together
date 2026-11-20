@@ -5,6 +5,8 @@
 html, body { background: #1a1033; font-family: 'Bricolage Grotesque', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
 body { overscroll-behavior: none; touch-action: manipulation; user-select: none; }
 input { user-select: text; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
 @keyframes pop { 0% { transform: scale(0.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 @keyframes goyang { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }

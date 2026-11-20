@@ -126,7 +126,7 @@ export function IsiKata({ kata, mrWhite, tinggi = 320 }) {
 
 /* ───────────── Stepper angka (− xx +) ─────────────
    Klik angka `xx` untuk langsung mengetik angka tanpa tekan + berkali-kali. */
-export function Stepper({ nilai, min = 0, maks = 9, onUbah, disabled, label }) {
+export function Stepper({ nilai, min = 0, maks = 9, langkah = 1, onUbah, disabled, label }) {
   const [edit, setEdit] = useState(false);
   const [teks, setTeks] = useState(String(nilai));
   useEffect(() => { if (!edit) setTeks(String(nilai)); }, [nilai, edit]);
@@ -140,10 +140,11 @@ export function Stepper({ nilai, min = 0, maks = 9, onUbah, disabled, label }) {
     setTeks(String(clamped));
   };
 
-  const btn = 'h-12 w-12 rounded-xl border-4 border-[#1A1033] bg-white text-2xl font-black leading-none text-[#1A1033] disabled:opacity-40 active:translate-y-[2px]';
+  const besar = maks >= 1000;
+  const btn = 'h-12 w-12 shrink-0 rounded-xl border-4 border-[#1A1033] bg-white text-2xl font-black leading-none text-[#1A1033] disabled:opacity-40 active:translate-y-[2px]';
   return (
     <div className="flex items-center gap-2" role="group" aria-label={label}>
-      <button type="button" className={btn} disabled={disabled || nilai <= min} onClick={() => onUbah(Math.max(min, nilai - 1))} aria-label="Kurangi">−</button>
+      <button type="button" className={btn} disabled={disabled || nilai <= min} onClick={() => onUbah(Math.max(min, nilai - langkah))} aria-label="Kurangi">−</button>
       {edit && !disabled ? (
         <input
           type="number"
@@ -157,7 +158,7 @@ export function Stepper({ nilai, min = 0, maks = 9, onUbah, disabled, label }) {
           onBlur={konfirmasi}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); konfirmasi(); } if (e.key === 'Escape') { setEdit(false); setTeks(String(nilai)); } }}
           aria-label={`Isi angka ${label || ''}`}
-          className="h-12 w-16 rounded-xl border-4 border-[#5B2EFF] bg-white text-center text-2xl font-black tabular-nums text-[#1A1033] outline-none"
+          className={`h-12 ${besar ? 'w-32 text-xl' : 'w-16 text-2xl'} rounded-xl border-4 border-[#5B2EFF] bg-white text-center font-black tabular-nums text-[#1A1033] outline-none`}
         />
       ) : (
         <button
@@ -165,12 +166,12 @@ export function Stepper({ nilai, min = 0, maks = 9, onUbah, disabled, label }) {
           disabled={disabled}
           onClick={() => { if (!disabled) { setTeks(String(nilai)); setEdit(true); } }}
           title={disabled ? undefined : 'Ketuk untuk langsung isi angka'}
-          className="min-w-[3.25rem] h-12 rounded-xl border-2 border-dashed border-[#1A1033]/50 bg-white/80 px-2 text-center text-2xl font-black tabular-nums text-[#1A1033] hover:border-[#5B2EFF] disabled:border-transparent disabled:bg-transparent"
+          className={`${besar ? 'min-w-[6rem] text-xl' : 'min-w-[3.25rem] text-2xl'} h-12 rounded-xl border-2 border-dashed border-[#1A1033]/50 bg-white/80 px-2.5 text-center font-black tabular-nums text-[#1A1033] hover:border-[#5B2EFF] disabled:border-transparent disabled:bg-transparent`}
         >
-          {nilai}
+          {besar ? Number(nilai).toLocaleString('id-ID') : nilai}
         </button>
       )}
-      <button type="button" className={btn} disabled={disabled || nilai >= maks} onClick={() => onUbah(Math.min(maks, nilai + 1))} aria-label="Tambah">+</button>
+      <button type="button" className={btn} disabled={disabled || nilai >= maks} onClick={() => onUbah(Math.min(maks, nilai + langkah))} aria-label="Tambah">+</button>
     </div>
   );
 }
@@ -216,23 +217,23 @@ export function GeserMode({ mode, onUbah }) {
     setPos(mode === 'offline' ? 1 : 0);
   };
 
-  const kiri = `calc(${pos} * (100% - 56px))`;
+  const kiri = `calc(4px + ${pos} * (100% - 64px))`;
   return (
     <div className="w-full select-none">
       <div ref={jalur} className="relative h-16 overflow-hidden rounded-full border-4 border-[#1A1033] bg-white text-[#1A1033] shadow-[4px_4px_0_#1A1033]">
         <div className="absolute inset-y-0 left-0 bg-[#2EE6A6]" style={{ width: `${tahan * 100}%` }} />
-        <span className={`absolute left-5 top-1/2 -translate-y-1/2 text-base font-black transition-opacity ${mode === 'offline' ? 'opacity-100' : 'opacity-0'}`}>🌐 Online</span>
-        <span className={`absolute right-5 top-1/2 -translate-y-1/2 text-base font-black transition-opacity ${mode === 'online' ? 'opacity-100' : 'opacity-0'}`}>1 HP 📱</span>
+        <span className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-black transition-opacity sm:text-base ${mode === 'offline' ? 'opacity-100' : 'opacity-0'}`}>🌐 Online</span>
+        <span className={`pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm font-black transition-opacity sm:text-base ${mode === 'online' ? 'opacity-100' : 'opacity-0'}`}>1 HP 📱</span>
         <div onPointerDown={turun} onPointerMove={gerak} onPointerUp={lepas} onPointerCancel={lepas} role="switch" aria-checked={mode === 'online'} aria-label="Mode permainan"
           style={{ left: kiri, transition: seret ? 'none' : 'left .25s cubic-bezier(.2,1.2,.4,1)', touchAction: 'none', background: mode === 'offline' ? '#FFE14D' : '#5B2EFF', color: mode === 'offline' ? INK : '#fff' }}
           className="absolute top-1 grid h-12 w-14 cursor-grab place-items-center rounded-full border-4 border-[#1A1033] text-2xl shadow-[2px_2px_0_#1A1033]">
           {mode === 'offline' ? '📱' : '🌐'}
         </div>
       </div>
-      <p className="mt-2 text-center text-sm font-bold">
+      <p className="mt-1.5 px-1 text-center text-xs font-bold leading-snug opacity-80 sm:text-sm">
         {mode === 'offline'
-          ? (tahan > 0 ? `Tahan terus… ${Math.max(0, Math.ceil((1 - tahan) * 2))} detik lagi` : '← Geser ke kiri & tahan 2 detik untuk main online')
-          : 'Geser ke kanan untuk kembali ke 1 HP rame-rame →'}
+          ? (tahan > 0 ? `Tahan terus… ${Math.max(0, Math.ceil((1 - tahan) * 2))} detik lagi` : '← Geser kiri & tahan 2 detik untuk online')
+          : 'Geser ke kanan untuk kembali ke 1 HP →'}
       </p>
     </div>
   );

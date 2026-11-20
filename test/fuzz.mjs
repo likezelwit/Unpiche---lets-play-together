@@ -6,7 +6,7 @@ import { setFaktorWaktu } from '../engine/util.js';
 
 setFaktorWaktu(0.02);
 const AKSI = ['mulai', 'benar', 'lewat', 'tabu', 'oper', 'petunjuk', 'vote', 'tebak', 'nilai', 'ketemu', 'sudah', 'tahu',
-  'rekaman_siap', 'jawab', 'pilih', 'selesai', 'lewati', 'kirim', 'foto', 'racik'];
+  'rekaman_siap', 'jawab', 'pilih', 'selesai', 'lewati', 'kirim', 'foto', 'racik', 'coret', 'sync_gambar', 'tawar', 'berikan'];
 const WARNA = ['merah', 'biru', 'hijau', 'kuning', 'ungu', 'oranye'];
 const acak = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -40,8 +40,10 @@ function uji(idGame, jumlah) {
         if (!st) continue;
         const rentang = st.min ? [st.min, st.max] : [1, 100];
         mesin.aksi(id, acak(AKSI), {
-          id: acak((st.papanSkor || []).map((p) => p.id)), kata: acak(['kopi', 'x', 'Pisang']),
+          id: acak((st.papanSkor || []).map((p) => p.id)), kata: acak(['kopi', 'x', 'Pisang', 'Kucing']), teks: acak(['Kucing', 'Pizza', 'coba tebak']),
           angka: rentang[0] + Math.floor(Math.random() * (rentang[1] - rentang[0] + 1)),
+          harga: (st.hargaSekarang || 10) + 1.5, bintang: Math.floor(Math.random() * 6),
+          stroke: { sid: `s_${id}`, warna: '#1A1033', ukuran: 6, tipe: 'spidol', titik: [[10, 10], [40, 40]] }, strokes: [],
           sah: Math.random() < 0.6, benar: Math.random() < 0.5, warna: acak(WARNA), hex: acak(['#E53935', '#1E88E5', '#43A047']), kunci: Math.random() < 0.5, tipe: acak(['jujur', 'berani']),
           nomor: st.nomor, urutan: Array.from({ length: st.panjang || 3 }, () => Math.floor(Math.random() * 4)),
         });
@@ -53,7 +55,7 @@ function uji(idGame, jumlah) {
 
 const daftar = GAME.semua();
 console.log(`Menguji ${daftar.length} game...\n`);
-const hasil = await Promise.allSettled(daftar.map((g) => uji(g.id, Math.max(4, g.minPemain))));
+const hasil = await Promise.allSettled(daftar.map((g) => uji(g.id, Math.min(g.maksPemain ?? 20, Math.max(4, g.minPemain)))));
 let gagal = 0;
 hasil.forEach((h, i) => {
   if (h.status === 'fulfilled') console.log(`✅ ${daftar[i].id.padEnd(15)} skor ${h.value.papan}  [layar: ${h.value.jenis}]`);

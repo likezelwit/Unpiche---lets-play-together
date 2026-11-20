@@ -11,8 +11,15 @@ export const LABEL_OPSI = {
   palet: 'Palet warna',
   penyusup: 'Penyusup',
   mrWhite: 'Mr. White',
+  budget: 'Budget awal',
 };
-const LABEL_NILAI = { klasik: 'Klasik', atur_peran: 'Atur Peranku' };
+const LABEL_NILAI = {
+  klasik: 'Klasik',
+  atur_peran: 'Atur Peranku',
+  bangunan: 'Bangunan',
+  fasilitas: 'Fasilitas',
+  toko: 'Toko',
+};
 const huruf = (v) => (typeof v === 'string' ? v.charAt(0).toUpperCase() + v.slice(1) : v);
 /** Tampilan nilai opsi pada tombol pilihan (palet memakai label khusus). */
 export const tampilOpsi = (kunci, v) => (kunci === 'palet' ? LABEL_PALET[v] ?? v : LABEL_NILAI[v] ?? huruf(v));

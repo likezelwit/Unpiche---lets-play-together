@@ -359,6 +359,7 @@ function RuangTunggu() {
   const saya = room.pemain.find((p) => p.id === idPemain);
   const aktif = room.pemain.filter((p) => p.terhubung && !p.penonton);
   const cukup = meta && aktif.length >= meta.minPemain;
+  const kelebihan = meta && meta.maksPemain && aktif.length > meta.maksPemain;
   const semuaSiap = aktif.every((p) => p.siap || p.id === room.idHost);
   const masalah = meta?.validasi?.(room.pengaturan, aktif.length) ?? null;
   const poinLobby = room.poinLobby || {};
@@ -482,29 +483,45 @@ function RuangTunggu() {
       <div className="flex flex-col gap-2">
         {masalah && sayaHost && cukup && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-3 font-bold">⚠️ {masalah}</p>}
         {galat && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-4 py-3 font-bold">{galat}</p>}
-        {sayaHost ? (
-          <Tombol muat className="w-full" onClick={aksiMulai} disabled={!cukup || !semuaSiap || mengajukan || Boolean(masalah)}>
-            {!cukup ? `Butuh minimal ${meta?.minPemain} pemain` : masalah ? 'Atur jumlah peran dulu' : !semuaSiap ? 'Menunggu yang lain siap' : '🚀 Mulai main!'}
-          </Tombol>
-        ) : (
-          <Tombol warna={saya?.siap ? '#FFFFFF' : '#2EE6A6'} terang={false} className="w-full" onClick={() => siap(!saya?.siap)}>
-            {saya?.siap ? 'Batal siap' : 'Aku siap! ✅'}
-          </Tombol>
-        )}
+        <div className="flex items-stretch gap-2.5">
+          {sayaHost ? (
+            <Tombol muat className="min-w-0 flex-1" onClick={aksiMulai} disabled={!cukup || kelebihan || !semuaSiap || mengajukan || Boolean(masalah)}>
+              {!cukup ? `Butuh minimal ${meta?.minPemain} pemain` : kelebihan ? `Maksimal ${meta?.maksPemain} pemain` : masalah ? 'Periksa aturan pemain dulu' : !semuaSiap ? 'Menunggu yang lain siap' : '🚀 Mulai main!'}
+            </Tombol>
+          ) : (
+            <Tombol warna={saya?.siap ? '#FFFFFF' : '#2EE6A6'} terang={false} className="min-w-0 flex-1" onClick={() => siap(!saya?.siap)}>
+              {saya?.siap ? 'Batal siap' : 'Aku siap! ✅'}
+            </Tombol>
+          )}
+          <button
+            type="button"
+            onClick={() => beritahu({ gambar: meta?.gambar, judul: `Cara main ${meta?.nama || 'Game'}`, isi: meta?.deskripsi || 'Ikuti instruksi di layar saat game dimulai.' })}
+            aria-label={`Cara bermain ${meta?.nama || 'game'}`}
+            title="Cara bermain"
+            className="grid min-h-[64px] w-16 shrink-0 place-items-center rounded-2xl border-4 border-[#1A1033] bg-[#FFE14D] text-3xl font-black text-[#1A1033] shadow-[5px_5px_0_#1A1033] transition active:translate-x-[3px] active:translate-y-[3px] active:shadow-[2px_2px_0_#1A1033]"
+          >?</button>
+        </div>
       </div>
 
       {/* ───── 3. PILIH GAME (Di bawah tombol siap) ───── */}
       <section aria-label="Pilih game">
         <h2 className="mb-2 text-lg font-black">🎮 Pilih game {!sayaHost && <span className="text-sm font-medium">(host yang memilih)</span>}</h2>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2.5">
           {daftarOnline.map((g) => {
             const terpilih = g.id === room.mode;
             return (
               <button key={g.id} onClick={() => sayaHost && pilihMode(g.id)} disabled={!sayaHost} aria-pressed={terpilih}
                 style={{ background: g.warna }}
-                className={`flex items-center gap-2 rounded-xl border-4 border-[#1A1033] px-2 py-2 text-left transition ${terpilih ? 'shadow-[4px_4px_0_#1A1033]' : 'opacity-50'} ${sayaHost ? 'active:translate-y-[2px]' : 'cursor-default'}`}>
-                <span className="text-2xl">{g.emoji}</span>
-                <span className="text-sm font-black leading-tight">{g.nama}</span>
+                className={`group flex flex-col overflow-hidden rounded-2xl border-4 border-[#1A1033] text-left transition ${terpilih ? 'shadow-[5px_5px_0_#1A1033] ring-4 ring-[#1A1033]/25' : 'opacity-60'} ${sayaHost ? 'active:translate-y-[2px]' : 'cursor-default'}`}>
+                <div className="aspect-[4/3] w-full overflow-hidden border-b-4 border-[#1A1033] bg-white">
+                  <img src={g.gambar} alt={g.nama} className="h-full w-full object-cover" loading="lazy" />
+                </div>
+                <div className="flex flex-col gap-0.5 px-2.5 py-2">
+                  <span className="text-sm font-black leading-tight text-[#1A1033]">{g.nama}</span>
+                  <span className="text-[11px] font-bold text-[#1A1033]/75">
+                    {g.maksPemain === g.minPemain ? `Tepat ${g.minPemain} pemain` : `Min. ${g.minPemain} pemain`}
+                  </span>
+                </div>
               </button>
             );
           })}
@@ -514,10 +531,19 @@ function RuangTunggu() {
 
       {meta && (
         <Kartu style={{ background: meta.warna }} className="flex flex-col gap-3">
-          <div>
-            <p className="text-xl font-black">{meta.emoji} {meta.nama}</p>
-            <p className="font-medium">{meta.deskripsi}</p>
-            <p className="mt-1 text-sm font-bold">Minimal {meta.minPemain} pemain</p>
+          <div className="flex items-start gap-3">
+            {meta.gambar && (
+              <div className="aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-xl border-4 border-[#1A1033] bg-white shadow-[3px_3px_0_#1A1033]">
+                <img src={meta.gambar} alt={meta.nama} className="h-full w-full object-cover" />
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="text-xl font-black leading-tight">{meta.nama}</p>
+              <p className="mt-0.5 text-sm font-medium">{meta.deskripsi}</p>
+              <p className="mt-1 text-xs font-black">
+                {meta.maksPemain === meta.minPemain ? `Khusus ${meta.minPemain} pemain` : `Minimal ${meta.minPemain} pemain`}
+              </p>
+            </div>
           </div>
           {Object.entries(meta.opsi).map(([kunci, opsi]) => {
             if (room.mode === 'penyusup' && kunci === 'mrWhite' && room.pengaturan.modePeran === 'atur_peran') return null;
@@ -537,7 +563,7 @@ function RuangTunggu() {
                 {Array.isArray(opsi)
                   ? opsi.map((o) => <Chip key={o} aktif={room.pengaturan[kunci] === o} disabled={!sayaHost} onClick={() => ubahPengaturan(kunci, o)}>{tampilOpsi(kunci, o)}</Chip>)
                   : typeof opsi === 'object'
-                    ? <Stepper label={label} nilai={Number(room.pengaturan[kunci]) || 0} min={opsi.min} maks={maks} disabled={!sayaHost} onUbah={(v) => ubahPengaturan(kunci, v)} />
+                    ? <Stepper label={label} nilai={Number(room.pengaturan[kunci]) || 0} min={opsi.min} maks={maks} langkah={opsi.langkah ?? 1} disabled={!sayaHost} onUbah={(v) => ubahPengaturan(kunci, v)} />
                     : [true, false].map((o) => <Chip key={String(o)} aktif={room.pengaturan[kunci] === o} disabled={!sayaHost} onClick={() => ubahPengaturan(kunci, o)}>{o ? 'Aktif' : 'Mati'}</Chip>)}
               </div>
             );

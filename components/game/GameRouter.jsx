@@ -18,17 +18,21 @@ import CocokkanWarna from './CocokkanWarna';
 import RacikWarna from './RacikWarna';
 import JujurBerani from './JujurBerani';
 import Memori from './Memori';
+import TebakGambar from './TebakGambar';
+import GambarCepat from './GambarCepat';
+import Budget100 from './Budget100';
 import Campur from './Campur';
 
 const KOMPONEN = {
   dahi_kata: DahiKata, tabu: Tabu, penyusup: Penyusup, bom_chaos: BomChaos, bom_estafet: BomEstafet,
   cari_barang: Carian, sebut_3: SebutTiga, suara_terbalik: SuaraTerbalik,
-  tebak_angka: TebakAngka, cocokkan_warna: CocokkanWarna, racik_warna: RacikWarna, jujur_berani: JujurBerani, memori: Memori, campur: Campur,
+  tebak_angka: TebakAngka, cocokkan_warna: CocokkanWarna, racik_warna: RacikWarna, jujur_berani: JujurBerani, memori: Memori,
+  tebak_gambar: TebakGambar, gambar_cepat: GambarCepat, budget_100: Budget100, campur: Campur,
 };
 
 export default function GameRouter() {
   const { gameState: s, idPemain, daftarGame, chat, kirimChat, keluar } = usePermainan();
-  const { tanya } = usePopUp();
+  const { tanya, beritahu } = usePopUp();
   const [bukaChat, setBukaChat] = useState(false);
   const [bukaTonton, setBukaTonton] = useState(false);
   const [terakhirBaca, setTerakhirBaca] = useState(0);
@@ -117,6 +121,16 @@ export default function GameRouter() {
             👁️ Tonton
           </button>
         )}
+
+        <button
+          type="button"
+          onClick={() => beritahu({ gambar: meta?.gambar, judul: `Cara main ${meta?.nama || 'Game'}`, isi: meta?.deskripsi || 'Ikuti instruksi permainan di layar.' })}
+          aria-label={`Cara bermain ${meta?.nama || 'game'}`}
+          title="Cara bermain"
+          className="min-h-[36px] min-w-[36px] shrink-0 rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] px-2 text-xs font-black text-[#1A1033] shadow-[2px_2px_0_#1A1033] active:translate-y-[1px]"
+        >
+          ?
+        </button>
 
         <button
           type="button"

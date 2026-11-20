@@ -125,9 +125,13 @@ export function PopUpProvider({ children }) {
       {data && (
         <div className="fixed inset-0 z-[120] grid place-items-center bg-[#1A1033]/75 p-5 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-label={data.judul}>
           <div className="anim-pop w-full max-w-sm rounded-3xl border-4 border-[#1A1033] bg-[#FFF8E7] p-6 text-center shadow-[6px_6px_0_#1A1033]">
-            {data.emoji && <div className="mb-2 text-6xl">{data.emoji}</div>}
+            {data.gambar ? (
+              <div className="mx-auto mb-3 aspect-[4/3] w-36 overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-white shadow-[3px_3px_0_#1A1033]">
+                <img src={data.gambar} alt={data.judul} className="h-full w-full object-cover" />
+              </div>
+            ) : data.emoji ? <div className="mb-2 text-6xl">{data.emoji}</div> : null}
             <h2 className="text-2xl font-black leading-tight">{data.judul}</h2>
-            {data.isi && <p className="mt-2 text-base font-medium">{data.isi}</p>}
+            {data.isi && <p className="mt-2 whitespace-pre-line text-base font-medium">{data.isi}</p>}
             <div className="mt-5 flex flex-col gap-3">
               {(data.tombol ?? [{ label: 'Oke', warna: '#5B2EFF' }]).map((t, i) => (
                 <button key={i} onClick={() => tutup(t.nilai ?? (i === 0))} style={{ background: t.warna ?? '#5B2EFF', color: t.warna === '#FFFFFF' ? '#1A1033' : '#fff' }}
@@ -143,10 +147,10 @@ export function PopUpProvider({ children }) {
   );
 }
 export const usePopUp = () => ({
-  tanya: ({ judul, isi, emoji, tombol }) => new Promise((selesai) => {
-    _setPopUp?.({ judul, isi, emoji, tombol: tombol ?? [{ label: 'Tidak', warna: '#FFFFFF' }, { label: 'Ya', warna: '#FF5CA8' }], selesai: (v) => selesai(Boolean(v)) });
+  tanya: ({ judul, isi, emoji, gambar, tombol }) => new Promise((selesai) => {
+    _setPopUp?.({ judul, isi, emoji, gambar, tombol: tombol ?? [{ label: 'Tidak', warna: '#FFFFFF' }, { label: 'Ya', warna: '#FF5CA8' }], selesai: (v) => selesai(Boolean(v)) });
   }),
-  beritahu: ({ judul, isi, emoji, tombol }) => new Promise((selesai) => {
-    _setPopUp?.({ judul, isi, emoji, tombol: tombol ?? [{ label: 'Oke', warna: '#5B2EFF' }], selesai: () => selesai() });
+  beritahu: ({ judul, isi, emoji, gambar, tombol }) => new Promise((selesai) => {
+    _setPopUp?.({ judul, isi, emoji, gambar, tombol: tombol ?? [{ label: 'Oke', warna: '#5B2EFF' }], selesai: () => selesai() });
   }),
 });

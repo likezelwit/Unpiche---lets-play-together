@@ -209,6 +209,7 @@ export class MesinHost {
     const meta = GAME.ambil(r.mode);
     const aktif = r.pemain.filter((p) => p.terhubung && !p.penonton);
     if (aktif.length < meta.minPemain) return { ok: false, pesan: `${meta.nama} butuh minimal ${meta.minPemain} pemain.` };
+    if (meta.maksPemain && aktif.length > meta.maksPemain) return { ok: false, pesan: `${meta.nama} maksimal ${meta.maksPemain} pemain.` };
     if (!aktif.every((p) => p.siap || p.id === r.idHost)) return { ok: false, pesan: 'Masih ada yang belum siap.' };
     const masalah = meta.validasi?.(r.pengaturan, aktif.length);
     if (masalah) return { ok: false, pesan: masalah };

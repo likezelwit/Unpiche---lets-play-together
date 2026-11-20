@@ -34,7 +34,7 @@ export default function Aplikasi() {
 }
 
 function Isi({ mode, setMode }) {
-  const { room, hitungMundur, idPemain, galat } = usePermainan();
+  const { room, hitungMundur, idPemain, galat, daftarGame } = usePermainan();
 
   if (mode === null) return <Layar><div className="m-auto text-center text-xl font-black">Memuat…</div></Layar>;
 
@@ -42,10 +42,19 @@ function Isi({ mode, setMode }) {
   if (room) {
     if (room.status === 'LOBI') return <Lobby />;
     if (room.status === 'HITUNG_MUNDUR') {
+      const meta = daftarGame?.find((g) => g.id === room.mode);
       return (
-        <div className="grid min-h-dvh place-items-center bg-[#5B2EFF] text-white">
-          <div key={hitungMundur} className="anim-pop text-[9rem] font-black leading-none" aria-live="assertive">
-            {hitungMundur === null ? '…' : hitungMundur > 0 ? hitungMundur : 'GAS!'}
+        <div className="grid min-h-dvh place-items-center text-white" style={{ background: meta?.warna || '#5B2EFF' }}>
+          <div className="flex flex-col items-center gap-4 text-center">
+            {meta?.gambar && (
+              <div className="aspect-[4/3] w-40 overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-white shadow-[5px_5px_0_#1A1033]">
+                <img src={meta.gambar} alt={meta.nama} className="h-full w-full object-cover" />
+              </div>
+            )}
+            {meta?.nama && <p className="px-6 text-2xl font-black [text-shadow:0_3px_0_#1A1033]">{meta.nama}</p>}
+            <div key={hitungMundur} className="anim-pop text-[9rem] font-black leading-none [text-shadow:0_6px_0_#1A1033]" aria-live="assertive">
+              {hitungMundur === null ? '…' : hitungMundur > 0 ? hitungMundur : 'GAS!'}
+            </div>
           </div>
         </div>
       );

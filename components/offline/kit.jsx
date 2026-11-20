@@ -58,24 +58,32 @@ export function tukarGiliranAntrean(antrean, gi, pemain, arah = 1) {
   return salinan;
 }
 
-/** Layar "Oper HP ke …": hanya yang bersangkutan yang boleh menekan tombol. Bisa digeser kiri/kanan untuk ganti pemain. */
+/** Layar "Oper HP ke …": hanya yang bersangkutan yang boleh menekan tombol. Geser layar kiri/kanan untuk ganti pemain. */
 export function OperHP({ pemain, warna, judul = 'Oper HP ke', isi, tombol, onSiap, onGantiPemain, kecilNomor, tengah }) {
   const [dx, setDx] = useState(0);
   const awalX = useRef(null);
+  const dxRef = useRef(0);
+
   const sentuhMulai = (e) => {
     if (!onGantiPemain) return;
+    try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch {}
     awalX.current = e.clientX ?? e.touches?.[0]?.clientX ?? null;
+    dxRef.current = 0;
   };
   const sentuhGerak = (e) => {
     if (!onGantiPemain || awalX.current === null) return;
     const x = e.clientX ?? e.touches?.[0]?.clientX ?? awalX.current;
-    setDx(Math.max(-120, Math.min(120, x - awalX.current)));
+    const delta = Math.max(-120, Math.min(120, x - awalX.current));
+    dxRef.current = delta;
+    setDx(delta);
   };
   const sentuhSelesai = () => {
     if (!onGantiPemain || awalX.current === null) return;
-    if (Math.abs(dx) >= 48) onGantiPemain(dx > 0 ? 1 : -1);
+    const akhir = dxRef.current;
     awalX.current = null;
+    dxRef.current = 0;
     setDx(0);
+    if (Math.abs(akhir) >= 40) onGantiPemain(akhir > 0 ? 1 : -1);
   };
 
   return (
@@ -86,33 +94,17 @@ export function OperHP({ pemain, warna, judul = 'Oper HP ke', isi, tombol, onSia
         onPointerMove={sentuhGerak}
         onPointerUp={sentuhSelesai}
         onPointerCancel={sentuhSelesai}
-        style={{ transform: dx ? `translateX(${dx * 0.35}px)` : undefined, touchAction: 'pan-y' }}
-        className="flex flex-1 select-none flex-col items-center justify-center gap-3 text-center transition-transform duration-150"
+        style={{ transform: dx ? `translateX(${dx * 0.4}px)` : undefined, touchAction: 'pan-y' }}
+        className={`flex flex-1 select-none flex-col items-center justify-center gap-3 text-center transition-transform duration-150 ${onGantiPemain ? 'cursor-grab active:cursor-grabbing' : ''}`}
       >
         <p className="text-xl font-black">{judul}</p>
-        <div className="flex w-full items-center justify-center gap-4">
-          {onGantiPemain && (
-            <button
-              type="button"
-              onClick={() => onGantiPemain(-1)}
-              aria-label="Pemain sebelumnya"
-              className="grid h-12 w-12 shrink-0 place-items-center rounded-full border-4 border-[#1A1033] bg-white text-2xl font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
-            >‹</button>
-          )}
+        <div className="flex w-full items-center justify-center">
           <div className="anim-pop text-8xl">{pemain.avatar}</div>
-          {onGantiPemain && (
-            <button
-              type="button"
-              onClick={() => onGantiPemain(1)}
-              aria-label="Pemain berikutnya"
-              className="grid h-12 w-12 shrink-0 place-items-center rounded-full border-4 border-[#1A1033] bg-white text-2xl font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
-            >›</button>
-          )}
         </div>
         <p className="break-words text-5xl font-black leading-tight">{pemain.nama}</p>
         {onGantiPemain && (
           <p className="rounded-xl border-2 border-[#1A1033] bg-white/85 px-3 py-1 text-xs font-black">
-            ↔ Geser layar ke kanan/kiri untuk ganti pemain
+            ↔ Geser layar ke kanan / kiri untuk ganti pemain
           </p>
         )}
         {isi && <p className="text-lg font-medium">{isi}</p>}

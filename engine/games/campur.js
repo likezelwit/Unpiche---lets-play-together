@@ -36,8 +36,8 @@ export default {
     return {
       mulai() {
         const n = ctx.aktif().length;
-        // Layak: bukan campur, tak butuh kamera, cukup pemain, dan BUKAN dahi_kata (tak cocok multiplayer online).
-        const layak = ctx.registri().filter((g) => g.id !== 'campur' && g.id !== 'dahi_kata' && !g.butuhKamera && g.minPemain <= n);
+        // Layak: bukan campur, bukan game mandiri khusus, tak butuh kamera, cukup & tidak melebihi pemain, dan BUKAN dahi_kata.
+        const layak = ctx.registri().filter((g) => g.id !== 'campur' && g.id !== 'dahi_kata' && !g.bukanCampur && !g.butuhKamera && g.minPemain <= n && (g.maksPemain ?? 99) >= n);
         const jumlah = ctx.pengaturan.ronde;
         const acakan = acak(layak);
         // Tiap mini-game muncul 3 kali berturut-turut (bukan 1 kali) supaya game lebih seru & tak cepat selesai.
@@ -53,7 +53,7 @@ export default {
         if (sub) return { ...sub.lihat(id), jenis: subMeta.id, campur: info };
         return {
           jenis: 'campur', fase: s.fase, campur: info, sisaMs: sisa(s.berakhir),
-          berikutnya: subMeta && s.fase === 'jeda' ? { id: subMeta.id, nama: subMeta.nama, emoji: subMeta.emoji, deskripsi: subMeta.deskripsi, warna: subMeta.warna } : null,
+          berikutnya: subMeta && s.fase === 'jeda' ? { id: subMeta.id, nama: subMeta.nama, emoji: subMeta.emoji, gambar: subMeta.gambar, deskripsi: subMeta.deskripsi, warna: subMeta.warna } : null,
         };
       },
     };

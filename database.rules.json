@@ -23,16 +23,19 @@
           "mode": { ".validate": "newData.isString()" },
           "status": { ".validate": "newData.isString()" },
           "pengaturan": { ".validate": "newData.hasChildren()" },
-          "hasil": { ".validate": "newData.isString() || newData.isNull()" },
-          "hitung": { ".validate": "newData.isNumber() || newData.isNull()" },
+          "hasil": { ".validate": "newData.isString()" },
+          "hitung": { ".validate": "newData.isNumber()" },
           "galat": { ".validate": "newData.hasChildren(['pesan', 't'])" },
           "maksPeserta": { ".validate": "newData.isNumber()" },
           "siapaBisaGabung": { ".validate": "newData.isString()" },
+          "izinViaLinkTeman": { ".validate": "newData.isBoolean()" },
           "izinkanMenonton": { ".validate": "newData.isBoolean()" },
           "perluPersetujuanHost": { ".validate": "newData.isBoolean()" },
           "izinHost": { ".validate": "newData.isBoolean()" },
           "izin": { ".validate": "newData.hasChildren()" },
           "dibuat": { ".validate": "newData.isNumber()" },
+          "poinLobby": { ".validate": "newData.isString()" },
+          "pindahKe": { ".validate": "newData.isString()" },
           "$other": { ".validate": true }
         },
 
@@ -48,6 +51,16 @@
           "$id": {
             ".write": "auth != null && (auth.uid === $id || root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid)"
           }
+        },
+
+        "teman": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid"
+        },
+
+        "chat": {
+          ".read": "auth != null",
+          ".write": "auth != null"
         },
 
         "skor": {

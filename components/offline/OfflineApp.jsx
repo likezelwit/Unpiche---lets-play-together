@@ -62,17 +62,26 @@ export default function OfflineApp({ mode, onUbahMode }) {
     setLayar('hasil');
   };
 
-  if (layar === 'hitung') return <HitungMundur3 key={ulang} warna={game.warna} judul={`${game.emoji} ${game.nama}`} onSelesai={() => setLayar('main')} />;
+  if (layar === 'hitung') return <HitungMundur3 key={ulang} warna={game.warna} judul={game.nama} gambar={game.gambar} onSelesai={() => setLayar('main')} />;
 
   if (layar === 'main') {
     const { Komponen } = game;
     return (
       <div key={`m${ulang}`} className="anim-layar min-h-dvh" style={{ background: game.warna, '--bar': 'calc(4rem + env(safe-area-inset-top))' }}>
-        <div className="mx-auto flex h-[calc(4rem+env(safe-area-inset-top))] w-full max-w-md items-end gap-2 overflow-x-auto px-4 pb-2 text-[#1A1033]" aria-label="Skor">
+        <div className="mx-auto flex h-[calc(4rem+env(safe-area-inset-top))] w-full max-w-md items-end gap-2 px-4 pb-2 text-[#1A1033]" aria-label="Skor">
           {/* Tombol keluar: kembali ke daftar game (TANPA confirm native — langsung kembali, poin ronde tak dihitung). */}
           <button onClick={() => setLayar('beranda')}
             className="min-h-[48px] shrink-0 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-4 text-lg font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]">✕ Keluar</button>
-          {pemain.map((p) => <span key={p.id} className="shrink-0 rounded-full border-2 border-[#1A1033] bg-white px-3 py-1 text-sm font-black">{p.avatar} {p.nama || 'Pemain'} {skor[p.id] ?? 0}</span>)}
+          <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5">
+            {pemain.map((p) => <span key={p.id} className="shrink-0 rounded-full border-2 border-[#1A1033] bg-white px-3 py-1 text-sm font-black">{p.avatar} {p.nama || 'Pemain'} {skor[p.id] ?? 0}</span>)}
+          </div>
+          <button
+            type="button"
+            onClick={() => beritahu({ gambar: game.gambar, judul: `Cara main ${game.nama}`, isi: `${game.deskripsi}\n\n📱 ${game.cara}` })}
+            aria-label={`Cara bermain ${game.nama}`}
+            title="Cara bermain"
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] text-xl font-black text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
+          >?</button>
         </div>
         <Komponen key={ulang} pemain={pemain} opsi={opsi} meta={game} skor={skor} tambah={tambah} selesai={selesai} />
       </div>
@@ -119,12 +128,12 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTo
   };
   return (
     <Layar warna="#FFF8E7">
-      <div className="flex items-center gap-2">
+      <div className="flex items-start gap-2.5">
         <div className="min-w-0 flex-1"><GeserMode mode={mode} onUbah={onUbahMode} /></div>
         <button
           onClick={() => setBukaSetting(true)}
           aria-label="Pengaturan"
-          className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-4 border-[#1A1033] bg-white text-2xl font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
+          className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border-4 border-[#1A1033] bg-white text-2xl font-black shadow-[4px_4px_0_#1A1033] transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#1A1033]"
         >⚙️</button>
       </div>
       <Setting buka={bukaSetting} onTutup={() => setBukaSetting(false)} />
@@ -178,10 +187,14 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTo
           const kurang = pemain.length < g.minPemain;
           return (
             <button key={g.id} onClick={() => !kurang && pilihGame(g)} disabled={kurang} style={{ background: g.warna }}
-              className="flex min-h-[150px] flex-col items-center justify-center gap-1 rounded-2xl border-4 border-[#1A1033] px-2 py-4 text-center shadow-[5px_5px_0_#1A1033] transition active:translate-x-[3px] active:translate-y-[3px] active:shadow-[2px_2px_0_#1A1033] disabled:opacity-45 disabled:shadow-none">
-              <span className="text-5xl">{g.emoji}</span>
-              <span className="text-lg font-black leading-tight">{g.nama}</span>
-              <span className="text-xs font-black">{kurang ? `Butuh ${g.minPemain}+ pemain` : `Min. ${g.minPemain} pemain`}</span>
+              className="group flex flex-col overflow-hidden rounded-2xl border-4 border-[#1A1033] text-left shadow-[5px_5px_0_#1A1033] transition active:translate-x-[3px] active:translate-y-[3px] active:shadow-[2px_2px_0_#1A1033] disabled:opacity-45 disabled:shadow-none">
+              <div className="aspect-[4/3] w-full overflow-hidden border-b-4 border-[#1A1033] bg-white">
+                <img src={g.gambar} alt={g.nama} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
+              </div>
+              <div className="flex flex-1 flex-col justify-between gap-1 p-2.5">
+                <span className="text-base font-black leading-tight text-[#1A1033]">{g.nama}</span>
+                <span className="text-[11px] font-black text-[#1A1033]/80">{kurang ? `Butuh ${g.minPemain}+ pemain` : `Min. ${g.minPemain} pemain`}</span>
+              </div>
             </button>
           );
         })}
@@ -193,6 +206,7 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTo
 
 /* ───────────── Pengaturan sebelum mulai ───────────── */
 function Atur({ game, opsi, setOpsi, pemain, total, kembali, mulai }) {
+  const { beritahu } = usePopUp();
   const n = pemain.length;
   const masalah = game.validasi?.(opsi, n) ?? (n < game.minPemain ? `Butuh minimal ${game.minPemain} pemain.` : null);
   // Stepper durasi: bebas 10–180 dtk (3 menit). Stepper ronde: bebas 1–MAKS_RONDE (10), kecuali penyusup pakai batas musuh.
@@ -200,9 +214,12 @@ function Atur({ game, opsi, setOpsi, pemain, total, kembali, mulai }) {
   return (
     <Layar warna={game.warna}>
       <button onClick={kembali} className="min-h-[52px] self-start rounded-xl border-4 border-[#1A1033] bg-white px-5 py-2 text-lg font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]">← Kembali</button>
-      <div className="text-center"><div className="text-7xl">{game.emoji}</div><Judul>{game.nama}</Judul></div>
-      <p className="text-center text-lg font-medium">{game.deskripsi}</p>
-      <p className="rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-center font-bold">📱 Cara main di 1 HP: {game.cara}</p>
+      <div className="flex flex-col items-center gap-2 text-center">
+        <div className="aspect-[4/3] w-48 overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-white shadow-[5px_5px_0_#1A1033]">
+          <img src={game.gambar} alt={game.nama} className="h-full w-full object-cover" />
+        </div>
+        <Judul>{game.nama}</Judul>
+      </div>
       <Kartu className="flex flex-col gap-3">
         <p className="font-black">👥 {n} pemain: {pemain.map((p, i) => p.nama || `Pemain ${i + 1}`).join(', ')}</p>
         {Object.entries(game.opsi).map(([kunci, o]) => {
@@ -222,9 +239,10 @@ function Atur({ game, opsi, setOpsi, pemain, total, kembali, mulai }) {
             );
           }
           if (Array.isArray(o)) {
+            const dua = o.length === 2;
             return (
-              <div key={kunci} className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-black">{LABEL_OPSI[kunci] ?? kunci}:</span>
+              <div key={kunci} className={dua ? 'grid grid-cols-2 gap-2' : 'flex flex-wrap items-center gap-2'}>
+                <span className={`${dua ? 'col-span-full' : 'basis-full'} text-sm font-black`}>{LABEL_OPSI[kunci] ?? kunci}:</span>
                 {o.map((v) => <Chip key={v} aktif={opsi[kunci] === v} onClick={() => setOpsi({ ...opsi, [kunci]: v })}>{tampilOpsi(kunci, v)}</Chip>)}
               </div>
             );
@@ -262,7 +280,16 @@ function Atur({ game, opsi, setOpsi, pemain, total, kembali, mulai }) {
         )}
       </Kartu>
       {masalah && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-3 font-bold">⚠️ {masalah}</p>}
-      <Tombol className="mt-auto w-full" disabled={Boolean(masalah)} onClick={mulai}>Mulai main!</Tombol>
+      <div className="mt-auto flex items-stretch gap-2.5">
+        <Tombol className="min-w-0 flex-1" disabled={Boolean(masalah)} onClick={mulai}>Mulai main!</Tombol>
+        <button
+          type="button"
+          onClick={() => beritahu({ gambar: game.gambar, judul: `Cara main ${game.nama}`, isi: `${game.deskripsi}\n\n📱 ${game.cara}` })}
+          aria-label={`Cara bermain ${game.nama}`}
+          title="Cara bermain"
+          className="grid min-h-[64px] w-16 shrink-0 place-items-center rounded-2xl border-4 border-[#1A1033] bg-[#FFE14D] text-3xl font-black text-[#1A1033] shadow-[5px_5px_0_#1A1033] transition active:translate-x-[3px] active:translate-y-[3px] active:shadow-[2px_2px_0_#1A1033]"
+        >?</button>
+      </div>
     </Layar>
   );
 }
