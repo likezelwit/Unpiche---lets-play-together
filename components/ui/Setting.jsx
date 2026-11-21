@@ -7,6 +7,8 @@ import { ambilFirebase } from '@/lib/firebase';
 import { tulisPengaturan, WARNA_TEMA } from '@/lib/pengaturan.js';
 import { aturIzinKategori, cekIzinSemua, usePengaturan } from '@/hooks/useIzin';
 import { usePopUp } from './index';
+import { PWAInstallButton, StatusKoneksiChip } from './PWAStatus';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { putarSuara } from '@/lib/efek';
 
 const KUNCI_LAPORAN = 'unpiche_laporan_masukan_v1';
@@ -60,6 +62,7 @@ function BarisVolume({ judul, nilai, onUbah, emoji }) {
 export default function Setting({ buka, onTutup }) {
   const p = usePengaturan();
   const { beritahu } = usePopUp();
+  const { isOnline, swSiap, isMedianApp } = useOnlineStatus();
   const [tab, setTab] = useState('izin'); // izin | suara | tampilan | lapor | tentang
   const [bukaKategoriIzin, setBukaKategoriIzin] = useState(true);
 
@@ -343,7 +346,9 @@ export default function Setting({ buka, onTutup }) {
           <div className="flex flex-col gap-4 rounded-2xl border-4 border-[#1A1033] bg-white p-5 text-center text-[#1A1033] shadow-[5px_5px_0_#1A1033]">
             <div className="text-6xl">🎲</div>
             <h3 className="text-3xl font-black">Unpic<span className="text-[#5B2EFF]">He</span></h3>
-            <p className="text-sm font-bold opacity-80">Aplikasi party game seru buat rame-rame.</p>
+            <p className="text-sm font-bold opacity-80">Aplikasi party game seru buat rame-rame — Mode 1 HP offline & mabar online.</p>
+            <StatusKoneksiChip isOnline={isOnline} swSiap={swSiap} isMedianApp={isMedianApp} />
+            <PWAInstallButton />
             <div className="rounded-2xl border-4 border-[#1A1033] bg-[#5B2EFF] p-4 text-white shadow-[4px_4px_0_#1A1033]">
               <p className="text-xs font-black uppercase opacity-90">Credit</p>
               <p className="mt-1 text-lg font-black">zelwit like x VowViwEntertainment</p>

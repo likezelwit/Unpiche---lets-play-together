@@ -12,6 +12,8 @@ import { batasMusuh } from '@/engine/games/penyusup.js';
 import { MAKS_RONDE, MIN_DURASI_DETIK, MAKS_DURASI_DETIK } from '@/engine/util.js';
 import { DAFTAR_OFFLINE, MAKS_PEMAIN_OFFLINE } from './daftar';
 import MemoriesCard from '@/components/ui/MemoriesCard';
+import { OfflineBanner, PWAInstallButton } from '@/components/ui/PWAStatus';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { simpanMatchMemory } from '@/lib/memories';
 import { putarSuara } from '@/lib/efek';
 
@@ -143,7 +145,8 @@ export default function OfflineApp({ mode, onUbahMode }) {
 
 /* ───────────── Beranda: daftar game + pemain ───────────── */
 function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTotal }) {
-  const { tanya } = usePopUp();
+  const { tanya, beritahu } = usePopUp();
+  const { isOnline, swSiap } = useOnlineStatus();
   const adaTotal = pemain.some((p) => total[p.id] > 0);
   const [ubah, setUbah] = useState(false);
   const [bukaSetting, setBukaSetting] = useState(false);
@@ -154,10 +157,19 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTo
     putarSuara('plus', { volume: 0.65 });
     simpan([...pemain, buatPemain('', pemain.length)]);
   };
+  const tolakOnline = () => {
+    beritahu({
+      judul: 'Mode Online Butuh Internet',
+      isi: 'Aktifkan Wi-Fi atau data seluler untuk mabar online. Selama offline, semua game Mode 1 HP tetap bisa dimainkan!',
+      emoji: '📡',
+    });
+  };
   return (
     <Layar warna="#FFF8E7">
       <div className="flex items-start gap-2.5">
-        <div className="min-w-0 flex-1"><GeserMode mode={mode} onUbah={onUbahMode} /></div>
+        <div className="min-w-0 flex-1">
+          <GeserMode mode={mode} onUbah={onUbahMode} isOnline={isOnline} onTolakOffline={tolakOnline} />
+        </div>
         <button
           onClick={() => { putarSuara('panelTap', { volume: 0.6 }); setBukaSetting(true); }}
           aria-label="Pengaturan"
@@ -166,13 +178,17 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTo
           <Settings className="h-6 w-6" />
         </button>
       </div>
+      <OfflineBanner isOnline={isOnline} swSiap={swSiap} mode="offline" />
       <Setting buka={bukaSetting} onTutup={() => setBukaSetting(false)} />
       <header>
-        <h1 className="flex flex-wrap items-center gap-1.5 text-5xl font-black tracking-tight text-[#1A1033] [text-shadow:3px_3px_0_#FFE14D] sm:text-6xl">
-          Unpic<span className="inline-block -rotate-3 rounded-2xl border-4 border-[#1A1033] bg-[#5B2EFF] px-2.5 py-0.5 text-white shadow-[4px_4px_0_#1A1033] [text-shadow:none]">He</span>
-          <span className="ml-1 inline-flex items-center gap-1 rounded-xl border-[3px] border-[#1A1033] bg-[#FFE14D] px-2.5 py-1 text-xs font-black uppercase tracking-wider text-[#1A1033] shadow-[3px_3px_0_#1A1033] [text-shadow:none]">📱 1 HP</span>
-        </h1>
-        <p className="text-lg font-medium">1 HP rame-rame: oper-operan satu HP, tanpa room & tanpa daftar. Pilih game!</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="flex flex-wrap items-center gap-1.5 text-5xl font-black tracking-tight text-[#1A1033] [text-shadow:3px_3px_0_#FFE14D] sm:text-6xl">
+            Unpic<span className="inline-block -rotate-3 rounded-2xl border-4 border-[#1A1033] bg-[#5B2EFF] px-2.5 py-0.5 text-white shadow-[4px_4px_0_#1A1033] [text-shadow:none]">He</span>
+            <span className="ml-1 inline-flex items-center gap-1 rounded-xl border-[3px] border-[#1A1033] bg-[#FFE14D] px-2.5 py-1 text-xs font-black uppercase tracking-wider text-[#1A1033] shadow-[3px_3px_0_#1A1033] [text-shadow:none]">📱 1 HP</span>
+          </h1>
+          <PWAInstallButton compact />
+        </div>
+        <p className="text-lg font-medium">1 HP rame-rame: oper-operan satu HP, tanpa room & tanpa internet. Pilih game!</p>
       </header>
 
       <Kartu className="flex flex-col gap-3">

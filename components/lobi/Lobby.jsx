@@ -14,6 +14,8 @@ import { batasMusuh } from '@/engine/games/penyusup.js';
 import { MAKS_PEMAIN } from '@/engine/host.js';
 import { MAKS_DURASI_DETIK, MAKS_RONDE } from '@/engine/util.js';
 import MemoriesCard from '@/components/ui/MemoriesCard';
+import { OfflineBanner } from '@/components/ui/PWAStatus';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { putarSuara } from '@/lib/efek';
 
 const AVATAR = ['😎', '🤠', '🥳', '🤪', '😈', '🐱', '🦊', '🐸', '🐼', '👽', '🤖', '🦄'];
@@ -28,6 +30,7 @@ function Beranda({ mode, onUbahMode }) {
     buatRoom, gabung, cariRoomMatch, terhubung, galat, setGalat, idPemain,
     teman, tambahTemanProfil, hapusTemanProfil, menungguPersetujuan, batalkanMenunggu,
   } = usePermainan();
+  const { isOnline, swSiap } = useOnlineStatus();
 
   const [nama, setNama] = useState('');
   const [avatar, setAvatar] = useState('😎');
@@ -72,6 +75,7 @@ function Beranda({ mode, onUbahMode }) {
   };
 
   async function aksiBuat() {
+    if (!isOnline) { setPesan('Tidak ada koneksi internet. Mode Online membutuhkan internet.'); return; }
     if (!valid()) return;
     setMemuat(true);
     const b = await buatRoom(nama.trim(), avatar, {
@@ -86,6 +90,7 @@ function Beranda({ mode, onUbahMode }) {
   }
 
   async function aksiGabung(viaLink = false) {
+    if (!isOnline) { setPesan('Tidak ada koneksi internet. Mode Online membutuhkan internet.'); return; }
     if (!valid()) return;
     if (kode.length < 4) return setPesan('Kode room terdiri dari 4–6 karakter.');
     setMemuat(true);
@@ -96,6 +101,7 @@ function Beranda({ mode, onUbahMode }) {
   }
 
   async function aksiCariMatch() {
+    if (!isOnline) { setPesan('Tidak ada koneksi internet. Mode Online membutuhkan internet.'); return; }
     if (!valid()) return;
     setMemuat(true);
     const b = await cariRoomMatch(nama.trim(), avatar);
@@ -169,7 +175,8 @@ function Beranda({ mode, onUbahMode }) {
         </div>
       </div>
 
-      {onUbahMode && <GeserMode mode={mode} onUbah={onUbahMode} />}
+      {onUbahMode && <GeserMode mode={mode} onUbah={onUbahMode} isOnline={isOnline} />}
+      <OfflineBanner isOnline={isOnline} swSiap={swSiap} mode="online" onPindahOffline={() => onUbahMode?.('offline')} />
       <Setting buka={bukaSetting} onTutup={() => setBukaSetting(false)} />
 
       <header>
@@ -192,15 +199,15 @@ function Beranda({ mode, onUbahMode }) {
 
       {/* Dua tombol utama: Gabung ruangan & Buat ruangan */}
       <div className="mt-2 grid grid-cols-1 gap-3">
-        <Tombol tanpaSuara warna="#FFE14D" terang={false} onClick={() => { putarSuara('hotOpen', { volume: 0.7 }); setPesan(''); setSubGabung(null); setModal('gabung'); }}>
+        <Tombol tanpaSuara warna="#FFE14D" terang={false} disabled={!isOnline} onClick={() => { putarSuara('hotOpen', { volume: 0.7 }); setPesan(''); setSubGabung(null); setModal('gabung'); }}>
           🚪 Gabung ruangan
         </Tombol>
-        <Tombol tanpaSuara warna="#5B2EFF" onClick={() => { putarSuara('hotOpen', { volume: 0.7 }); setPesan(''); setModal('buat'); }}>
+        <Tombol tanpaSuara warna="#5B2EFF" disabled={!isOnline} onClick={() => { putarSuara('hotOpen', { volume: 0.7 }); setPesan(''); setModal('buat'); }}>
           ➕ Buat ruangan
         </Tombol>
       </div>
 
-      {!terhubung && <p className="font-bold">🔌 Menghubungkan ke Firebase…</p>}
+      {isOnline && !terhubung && <p className="font-bold">🔌 Menghubungkan ke Firebase…</p>}
       {(pesan || galat) && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-4 py-3 font-bold">{pesan || galat}</p>}
       <MemoriesCard />
 
@@ -355,6 +362,7 @@ function RuangTunggu() {
     daftarMenunggu, terimaPeserta, tolakPeserta,
   } = usePermainan();
   const voice = useVoice();
+  const { isOnline } = useOnlineStatus();
   const bicaraMap = voice?.bicaraMap || {};
   const { beritahu } = usePopUp();
   const [salin, setSalin] = useState(false);
@@ -484,6 +492,7 @@ function RuangTunggu() {
 
   return (
     <Layar warna="#FFF8E7">
+      {!isOnline && <OfflineBanner isOnline={isOnline} mode="online" onPindahOffline={keluar} />}
       {/* Bubble mengambang 10 detik saat ada pesan masuk */}
       {!tampilkanChat && <ChatBubble chat={chat} terakhirDilihat={terakhirBaca} />}
 

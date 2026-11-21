@@ -99,14 +99,68 @@ export function PermainanProvider({ children }) {
     try { x = ambilFirebase(); } catch (e) { setGalat(`Firebase gagal dimulai: ${e.message}`); return; }
     fb.current = x;
     const { auth, db } = x;
-    const batas = setTimeout(() => setGalat('Belum bisa terhubung ke Firebase. Cek koneksi internet.'), 10000);
+    let batas = null;
+    const mulaiBatas = () => {
+      clearTimeout(batas);
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setGalat('Tidak ada koneksi internet. Mode Online / Mabar wajib memakai internet.');
+        return;
+      }
+      batas = setTimeout(() => setGalat('Belum bisa terhubung ke Firebase. Cek koneksi internet.'), 10000);
+    };
+    const cobaMasukAnonim = () => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      if (!auth.currentUser) {
+        signInAnonymously(auth).catch((e) => {
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            setGalat('Tidak ada koneksi internet. Mode Online / Mabar wajib memakai internet.');
+          } else {
+            setGalat(`Gagal masuk ke Firebase: ${pesanGalat(e)} (pastikan Authentication → Anonymous sudah aktif)`);
+          }
+        });
+      }
+    };
+
+    mulaiBatas();
     const stopAuth = onAuthStateChanged(auth, (u) => {
-      if (u) setIdPemain(u.uid);
-      else signInAnonymously(auth).catch((e) => setGalat(`Gagal masuk ke Firebase: ${pesanGalat(e)} (pastikan Authentication → Anonymous sudah aktif)`));
+      if (u) {
+        setIdPemain(u.uid);
+        setGalat((prev) => (prev.includes('koneksi internet') ? '' : prev));
+      } else {
+        cobaMasukAnonim();
+      }
     });
-    const stopKonek = onValue(ref(db, '.info/connected'), (s) => { const ok = s.val() === true; setTerhubung(ok); if (ok) clearTimeout(batas); });
+    const stopKonek = onValue(ref(db, '.info/connected'), (s) => {
+      const ok = s.val() === true;
+      setTerhubung(ok);
+      if (ok) {
+        clearTimeout(batas);
+        setGalat((prev) => (prev.includes('koneksi') ? '' : prev));
+      }
+    });
     const stopOffset = onValue(ref(db, '.info/serverTimeOffset'), (s) => { offset.current = s.val() || 0; });
-    return () => { clearTimeout(batas); stopAuth(); stopKonek(); stopOffset(); };
+
+    const onOnline = () => {
+      setGalat('');
+      mulaiBatas();
+      cobaMasukAnonim();
+    };
+    const onOffline = () => {
+      clearTimeout(batas);
+      setTerhubung(false);
+      setGalat('Tidak ada koneksi internet. Mode Online / Mabar wajib memakai internet.');
+    };
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+
+    return () => {
+      clearTimeout(batas);
+      stopAuth();
+      stopKonek();
+      stopOffset();
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
   }, []);
 
   // ───────────── Daftar Teman Lokal (Pojok kanan atas) ─────────────
@@ -401,6 +455,9 @@ export function PermainanProvider({ children }) {
 
   // ───────────── Masuk / buat room ─────────────
   const gabung = useCallback(async (kodeMasuk, nama, avatar = '😎', viaLink = false) => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return { ok: false, pesan: 'Tidak ada koneksi internet. Mode Online membutuhkan internet.' };
+    }
     const { db } = fb.current || {};
     if (!db || !idPemain) return { ok: false, pesan: 'Belum terhubung ke Firebase. Tunggu sebentar.' };
     const k = normalisasiKode(kodeMasuk);
@@ -489,6 +546,9 @@ export function PermainanProvider({ children }) {
   }, [kode, idPemain, room]);
 
   const buatRoom = useCallback(async (nama, avatar = '😎', opsiRoom = {}) => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return { ok: false, pesan: 'Tidak ada koneksi internet. Mode Online membutuhkan internet.' };
+    }
     const { db } = fb.current || {};
     if (!db || !idPemain) return { ok: false, pesan: 'Belum terhubung ke Firebase. Tunggu sebentar.' };
     nama = bersihTeks(nama, 16);
@@ -579,6 +639,9 @@ export function PermainanProvider({ children }) {
 
   /** Cari room kosong terbuka (Matchmaking: siapaBisaGabung === 'semua', belum penuh, tidak link-only). */
   const cariRoomMatch = useCallback(async (nama, avatar = '😎') => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return { ok: false, pesan: 'Tidak ada koneksi internet. Mode Online membutuhkan internet.' };
+    }
     const { db } = fb.current || {};
     if (!db || !idPemain) return { ok: false, pesan: 'Belum terhubung ke Firebase.' };
     try {
@@ -609,6 +672,9 @@ export function PermainanProvider({ children }) {
 
   /** Cari room berdasarkan kode. */
   const cariRoom = useCallback(async (kodeMasuk) => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return { ok: false, pesan: 'Tidak ada koneksi internet. Mode Online membutuhkan internet.' };
+    }
     const { db } = fb.current || {};
     if (!db || !idPemain) return { ok: false, pesan: 'Belum terhubung ke Firebase.' };
     const k = normalisasiKode(kodeMasuk);

@@ -186,7 +186,7 @@ export function Stepper({ nilai, min = 0, maks = 9, langkah = 1, onUbah, disable
    • Offline → Online : geser kenop ke kiri lalu TAHAN 2 detik (agar tidak kepencet).
    • Online → Offline : cukup geser ke kanan. */
 const TAHAN_ONLINE_MS = 2000;
-export function GeserMode({ mode, onUbah }) {
+export function GeserMode({ mode, onUbah, isOnline = true, onTolakOffline }) {
   const jalur = useRef(null);
   const [pos, setPos] = useState(mode === 'offline' ? 1 : 0);
   const [seret, setSeret] = useState(false);
@@ -209,6 +209,15 @@ export function GeserMode({ mode, onUbah }) {
     const p = hitungPos(e.clientX); posRef.current = p; setPos(p);
     if (mode === 'offline') {
       if (p <= 0.04 && !mulaiTahan.current) {
+        if (!isOnline) {
+          navigator.vibrate?.(40);
+          putarSuara('fart', { volume: 0.55 });
+          batalTahan();
+          setSeret(false);
+          setPos(1);
+          onTolakOffline?.();
+          return;
+        }
         mulaiTahan.current = performance.now(); raf.current = requestAnimationFrame(hitung);
         timer.current = setTimeout(() => { navigator.vibrate?.(60); putarSuara('switchOn', { volume: 0.85 }); batalTahan(); setSeret(false); onUbah('online'); }, TAHAN_ONLINE_MS);
       } else if (p > 0.04 && mulaiTahan.current) batalTahan();
@@ -228,7 +237,9 @@ export function GeserMode({ mode, onUbah }) {
     <div className="w-full select-none">
       <div ref={jalur} className="relative h-16 overflow-hidden rounded-full border-4 border-[#1A1033] bg-white text-[#1A1033] shadow-[4px_4px_0_#1A1033]">
         <div className="absolute inset-y-0 left-0 bg-[#2EE6A6]" style={{ width: `${tahan * 100}%` }} />
-        <span className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-black transition-opacity sm:text-base ${mode === 'offline' ? 'opacity-100' : 'opacity-0'}`}>🌐 Online</span>
+        <span className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-black transition-opacity sm:text-base ${mode === 'offline' ? (isOnline ? 'opacity-100' : 'opacity-45') : 'opacity-0'}`}>
+          {isOnline ? '🌐 Online' : '📡 Online (Butuh Internet)'}
+        </span>
         <span className={`pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm font-black transition-opacity sm:text-base ${mode === 'online' ? 'opacity-100' : 'opacity-0'}`}>1 HP 📱</span>
         <div onPointerDown={turun} onPointerMove={gerak} onPointerUp={lepas} onPointerCancel={lepas} role="switch" aria-checked={mode === 'online'} aria-label="Mode permainan"
           style={{ left: kiri, transition: seret ? 'none' : 'left .25s cubic-bezier(.2,1.2,.4,1)', touchAction: 'none', background: mode === 'offline' ? '#FFE14D' : '#5B2EFF', color: mode === 'offline' ? INK : '#fff' }}
@@ -238,7 +249,9 @@ export function GeserMode({ mode, onUbah }) {
       </div>
       <p className="mt-1.5 px-1 text-center text-xs font-bold leading-snug opacity-80 sm:text-sm">
         {mode === 'offline'
-          ? (tahan > 0 ? `Tahan terus… ${Math.max(0, Math.ceil((1 - tahan) * 2))} detik lagi` : '← Geser kiri & tahan 2 detik untuk online')
+          ? (!isOnline
+            ? 'Offline: Online / Mabar butuh internet — tetap bisa main 1 HP!'
+            : (tahan > 0 ? `Tahan terus… ${Math.max(0, Math.ceil((1 - tahan) * 2))} detik lagi` : '← Geser kiri & tahan 2 detik untuk online'))
           : 'Geser ke kanan untuk kembali ke 1 HP →'}
       </p>
     </div>

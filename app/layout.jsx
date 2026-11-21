@@ -2,12 +2,20 @@ import './globals.css';
 
 export const metadata = {
   title: 'UnpicHe — Party Game Seru',
-  description: 'Gabungan Dahi Kata, Siapa Dalangnya?, Bom Estafet, Tebak Gambar, dan 15 game pesta lainnya.',
-  manifest: '/manifest.json',
+  description: 'Gabungan Dahi Kata, Siapa Dalangnya?, Tebak Gambar, Budget 100, dan 15+ game pesta seru offline maupun mabar online.',
+  manifest: '/manifest.webmanifest',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'UnpicHe',
+  },
   icons: {
-    icon: '/assets/aistudio/faviconunpiche_c265c996.png',
-    shortcut: '/assets/aistudio/faviconunpiche_c265c996.png',
-    apple: '/assets/aistudio/faviconunpiche_c265c996.png',
+    icon: [
+      { url: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    shortcut: '/pwa-192x192.png',
+    apple: '/apple-touch-icon.png',
   },
 };
 export const viewport = { width: 'device-width', initialScale: 1, maximumScale: 1, themeColor: '#5B2EFF', viewportFit: 'cover' };

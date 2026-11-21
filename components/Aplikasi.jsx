@@ -7,20 +7,24 @@ import Lobby from '@/components/lobi/Lobby';
 import GameRouter from '@/components/game/GameRouter';
 import HasilAkhir from '@/components/game/HasilAkhir';
 import OfflineApp from '@/components/offline/OfflineApp';
-import { Layar, PopUpProvider } from '@/components/ui';
+import { Layar, Kartu, Tombol, PopUpProvider, usePopUp } from '@/components/ui';
 import PopupIzinAwal from '@/components/ui/PopupIzinAwal';
 import { GeserMode } from '@/components/ui/interaksi';
 import { MuatProvider } from '@/components/ui/Muat';
+import { OfflineBanner } from '@/components/ui/PWAStatus';
+import { cekOnline, useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { putarSuara } from '@/lib/efek';
 
 export default function Aplikasi() {
   const { room } = usePermainan();
   const [mode, setMode] = useState(null); // null = sedang menentukan; 'offline' | 'online'
 
-  // Awal: 1 HP. Kecuali ada tautan undangan (?kode=) atau sesi room sebelumnya → langsung online.
+  // Awal: 1 HP. Hanya auto-masuk online bila internet aktif AND ada ?kode= atau sesi sebelumnya.
   useEffect(() => {
     let online = false;
-    try { online = new URLSearchParams(window.location.search).has('kode') || Boolean(localStorage.getItem('unpiche_sesi')); } catch {}
+    if (cekOnline()) {
+      try { online = new URLSearchParams(window.location.search).has('kode') || Boolean(localStorage.getItem('unpiche_sesi')); } catch {}
+    }
     setMode(online ? 'online' : 'offline');
   }, []);
 
@@ -35,8 +39,22 @@ export default function Aplikasi() {
 }
 
 function Isi({ mode, setMode }) {
-  const { room, hitungMundur, idPemain, galat, daftarGame } = usePermainan();
+  const { room, hitungMundur, idPemain, galat, daftarGame, keluar } = usePermainan();
+  const { isOnline, swSiap } = useOnlineStatus();
+  const { beritahu } = usePopUp();
   const statusRoom = room?.status || '';
+
+  const ubahModeAman = async (target) => {
+    if (target === 'online' && !cekOnline()) {
+      await beritahu({
+        judul: 'Butuh Koneksi Internet',
+        isi: 'Mode Online / Mabar wajib terhubung ke internet (Wi-Fi atau data seluler). Saat offline, kamu tetap bisa main semua game Mode 1 HP!',
+        emoji: '📡',
+      });
+      return;
+    }
+    setMode(target);
+  };
 
   useEffect(() => {
     if (statusRoom !== 'HITUNG_MUNDUR' || hitungMundur === null) return;
@@ -50,7 +68,7 @@ function Isi({ mode, setMode }) {
 
   // Sedang berada di dalam room online → tampilan online, apa pun saklarnya
   if (room) {
-    if (room.status === 'LOBI') return <Lobby />;
+    if (room.status === 'LOBI') return <Lobby mode="online" onUbahMode={(m) => { if (m === 'offline') keluar(); ubahModeAman(m); }} />;
     if (room.status === 'HITUNG_MUNDUR') {
       const meta = daftarGame?.find((g) => g.id === room.mode);
       return (
@@ -73,20 +91,34 @@ function Isi({ mode, setMode }) {
     return <HasilAkhir />;
   }
 
-  if (mode === 'offline') return <OfflineApp mode={mode} onUbahMode={setMode} />;
+  if (mode === 'offline') return <OfflineApp mode={mode} onUbahMode={ubahModeAman} />;
 
-  // Online tapi belum masuk room: tunggu Firebase siap, saklar tetap bisa dipakai untuk kembali ke 1 HP
-  if (!idPemain) {
+  // Online tapi belum siap / sedang offline: cegah user terjebak
+  if (!idPemain || !isOnline) {
     return (
       <Layar>
-        <div className="m-auto flex w-full flex-col gap-6 text-center">
-          <div className="text-xl font-black">{galat || 'Menghubungkan ke server…'}</div>
-          <GeserMode mode={mode} onUbah={setMode} />
+        <div className="m-auto flex w-full flex-col gap-5 text-center">
+          <OfflineBanner isOnline={isOnline} swSiap={swSiap} mode="online" onPindahOffline={() => setMode('offline')} />
+          <Kartu className="flex flex-col items-center gap-3 text-center">
+            <div className="text-5xl">{!isOnline ? '📡' : '🔌'}</div>
+            <h2 className="text-2xl font-black">
+              {!isOnline ? 'Mode Online Butuh Internet' : 'Menghubungkan ke server…'}
+            </h2>
+            <p className="text-sm font-bold opacity-80">
+              {!isOnline
+                ? 'Nyalakan Wi-Fi atau data seluler untuk membuat / gabung room mabar, atau main langsung Mode 1 HP secara offline.'
+                : (galat || 'Sedang menyambungkan ke Firebase…')}
+            </p>
+            <Tombol warna="#FFE14D" terang={false} onClick={() => setMode('offline')}>
+              📱 Main Offline (Mode 1 HP)
+            </Tombol>
+          </Kartu>
+          <GeserMode mode={mode} onUbah={ubahModeAman} isOnline={isOnline} />
         </div>
       </Layar>
     );
   }
-  return <Lobby mode={mode} onUbahMode={setMode} />;
+  return <Lobby mode={mode} onUbahMode={ubahModeAman} />;
 }
 
 
