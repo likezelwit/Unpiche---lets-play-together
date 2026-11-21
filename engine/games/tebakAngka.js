@@ -11,17 +11,28 @@ export default {
     const s = { fase: 'main', min: 1, max: 100, giliranId: null, riwayat: [], berakhir: 0, pemenangId: null };
     const { atur, batal } = buatPengatur(ctx, s);
 
+    let putusTimer = null;
+    const batalPutusTimer = () => { if (putusTimer) { ctx.batalTimer(putusTimer); putusTimer = null; } };
+
     function mulaiRonde() {
+      batalPutusTimer();
       rondeKe++;
       if (rondeKe > ctx.pengaturan.ronde) {
         batal(); s.fase = 'selesai'; ctx.sinkron();
         return ctx.timer(2500, () => ctx.selesai());
       }
       rahasia = antara(1, 100); s.min = 1; s.max = 100; s.riwayat = []; s.pemenangId = null;
-      urutan = acak(ctx.aktif().map((p) => p.id)); gi = 0;
+      const aktifIds = ctx.aktif().map((p) => p.id);
+      urutan = acak(aktifIds.length ? aktifIds : ctx.pemain().map((p) => p.id)); gi = 0;
       giliran();
     }
     function giliran() {
+      batalPutusTimer();
+      let langkah = 0;
+      while (langkah < urutan.length && ctx.aktif().length > 0 && !ctx.terhubung(urutan[gi % urutan.length])) {
+        gi++;
+        langkah++;
+      }
       s.giliranId = urutan[gi % urutan.length];
       atur('main', 20000, () => { s.riwayat.push({ id: s.giliranId, angka: null, petunjuk: 'lewat' }); gi++; giliran(); });
     }
@@ -33,6 +44,7 @@ export default {
         const n = Number(data.angka);
         if (!Number.isInteger(n) || n < s.min || n > s.max) return;
         if (n === rahasia) {
+          batalPutusTimer();
           s.pemenangId = id; ctx.tambahSkor(id, 3);
           s.riwayat.push({ id, angka: n, petunjuk: 'benar' });
           return atur('hasil', 4000, mulaiRonde);
@@ -49,6 +61,23 @@ export default {
           pemenangNama: s.pemenangId ? ctx.nama(s.pemenangId) : null,
           rondeKe: Math.min(rondeKe, ctx.pengaturan.ronde), total: ctx.pengaturan.ronde,
         };
+      },
+      onPemainBerubah() {
+        if (s.fase !== 'main' || !s.giliranId) return;
+        if (!ctx.terhubung(s.giliranId)) {
+          if (!putusTimer) {
+            putusTimer = ctx.timer(6000, () => {
+              putusTimer = null;
+              if (s.fase === 'main' && s.giliranId && !ctx.terhubung(s.giliranId)) {
+                s.riwayat.push({ id: s.giliranId, angka: null, petunjuk: 'lewat' });
+                gi++;
+                giliran();
+              }
+            });
+          }
+        } else {
+          batalPutusTimer();
+        }
       },
     };
   },

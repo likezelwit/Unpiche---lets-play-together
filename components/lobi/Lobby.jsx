@@ -1,16 +1,20 @@
 'use client';
 // components/lobi/Lobby.jsx — Beranda (Tambah teman pojok kanan atas, Gabung ruangan, Buat ruangan) & Ruang Tunggu
 import { useEffect, useMemo, useState } from 'react';
+import { LogOut, MessageCircle, Mic, Settings, UserPlus, WifiOff } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
+import { useVoice } from '@/context/VoiceContext';
 import { Layar, Tombol, Kartu, Chip, usePopUp } from '@/components/ui';
 import { Stepper, GeserMode } from '@/components/ui/interaksi';
 import Setting from '@/components/ui/Setting';
 import { ChatBubble, PanelChat, TitikMerah } from '@/components/ui/ChatBubble';
+import VoiceBar from '@/components/ui/VoiceBar';
 import { LABEL_OPSI, tampilOpsi } from '@/components/ui/label';
 import { batasMusuh } from '@/engine/games/penyusup.js';
 import { MAKS_PEMAIN } from '@/engine/host.js';
 import { MAKS_DURASI_DETIK, MAKS_RONDE } from '@/engine/util.js';
 import MemoriesCard from '@/components/ui/MemoriesCard';
+import { putarSuara } from '@/lib/efek';
 
 const AVATAR = ['😎', '🤠', '🥳', '🤪', '😈', '🐱', '🦊', '🐸', '🐼', '👽', '🤖', '🦄'];
 
@@ -101,7 +105,8 @@ function Beranda({ mode, onUbahMode }) {
 
   function simpanTeman() {
     const res = tambahTemanProfil(uidTemanBaru, namaTemanBaru);
-    if (!res.ok) { setInfoTeman(res.pesan); return; }
+    if (!res.ok) { putarSuara('fart', { volume: 0.5 }); setInfoTeman(res.pesan); return; }
+    putarSuara('plus', { volume: 0.7 });
     setUidTemanBaru('');
     setNamaTemanBaru('');
     setInfoTeman('Teman ditambahkan!');
@@ -128,10 +133,12 @@ function Beranda({ mode, onUbahMode }) {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setBukaSetting(true)}
+            onClick={() => { putarSuara('panelTap', { volume: 0.6 }); setBukaSetting(true); }}
             aria-label="Pengaturan"
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-4 border-[#1A1033] bg-white text-xl font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
-          >⚙️</button>
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border-4 border-[#1A1033] bg-white text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
+          >
+            <Settings className="h-5 w-5" />
+          </button>
         </div>
 
         {/* Daftar teman di samping tombol tambah teman (pojok kanan atas) */}
@@ -141,7 +148,7 @@ function Beranda({ mode, onUbahMode }) {
               {teman.map((t) => (
                 <button
                   key={t.uid}
-                  onClick={() => setModal('teman')}
+                  onClick={() => { putarSuara('hotOpen', { volume: 0.7 }); setModal('teman'); }}
                   title={`${t.nama} (${t.uid})`}
                   className="shrink-0 rounded-full border-2 border-[#1A1033] bg-[#2EE6A6] px-2.5 py-1 text-xs font-black text-[#1A1033] shadow-[2px_2px_0_#1A1033]"
                 >
@@ -151,12 +158,12 @@ function Beranda({ mode, onUbahMode }) {
             </div>
           )}
           <button
-            onClick={() => setModal('teman')}
+            onClick={() => { putarSuara('hotOpen', { volume: 0.7 }); setModal('teman'); }}
             aria-label="Tambah teman"
             title="Tambah teman (UID)"
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-full border-4 border-[#1A1033] bg-[#FFE14D] text-xl font-black text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-4 border-[#1A1033] bg-[#FFE14D] text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
           >
-            👥+
+            <UserPlus className="h-5 w-5" />
           </button>
         </div>
       </div>
@@ -177,17 +184,17 @@ function Beranda({ mode, onUbahMode }) {
 
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Avatar">
         {AVATAR.map((a) => (
-          <button key={a} role="radio" aria-checked={avatar === a} onClick={() => setAvatar(a)}
+          <button key={a} role="radio" aria-checked={avatar === a} onClick={() => { putarSuara('panelTap', { volume: 0.5 }); setAvatar(a); }}
             className={`h-11 w-11 rounded-xl border-4 border-[#1A1033] text-2xl ${avatar === a ? 'bg-[#FFE14D] shadow-[3px_3px_0_#1A1033]' : 'bg-white'}`}>{a}</button>
         ))}
       </div>
 
       {/* Dua tombol utama: Gabung ruangan & Buat ruangan */}
       <div className="mt-2 grid grid-cols-1 gap-3">
-        <Tombol warna="#FFE14D" terang={false} onClick={() => { setPesan(''); setSubGabung(null); setModal('gabung'); }}>
+        <Tombol tanpaSuara warna="#FFE14D" terang={false} onClick={() => { putarSuara('hotOpen', { volume: 0.7 }); setPesan(''); setSubGabung(null); setModal('gabung'); }}>
           🚪 Gabung ruangan
         </Tombol>
-        <Tombol warna="#5B2EFF" onClick={() => { setPesan(''); setModal('buat'); }}>
+        <Tombol tanpaSuara warna="#5B2EFF" onClick={() => { putarSuara('hotOpen', { volume: 0.7 }); setPesan(''); setModal('buat'); }}>
           ➕ Buat ruangan
         </Tombol>
       </div>
@@ -198,11 +205,11 @@ function Beranda({ mode, onUbahMode }) {
 
       {/* ───── Modal Tambah Teman & UID Saya ───── */}
       {modal === 'teman' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => setModal(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => { putarSuara('hotClose', { volume: 0.65 }); setModal(null); }}>
           <div className="anim-pop flex w-full max-w-md flex-col gap-3 rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] p-5 text-[#1A1033] shadow-[8px_8px_0_#1A1033]" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h2 className="text-2xl font-black">👥 Tambah teman</h2>
-              <button onClick={() => setModal(null)} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
+              <button onClick={() => { putarSuara('hotClose', { volume: 0.65 }); setModal(null); }} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
             </div>
 
             {idPemain && (
@@ -210,7 +217,7 @@ function Beranda({ mode, onUbahMode }) {
                 <p className="text-xs font-black opacity-70">🆔 UID-mu (bagikan ke teman):</p>
                 <div className="mt-1 flex items-center gap-2">
                   <code className="min-w-0 flex-1 truncate rounded-lg bg-[#1A1033] px-2 py-1.5 text-xs font-bold text-white">{idPemain}</code>
-                  <button onClick={() => { try { navigator.clipboard?.writeText(idPemain); setInfoTeman('UID kamu disalin!'); } catch {} }}
+                  <button onClick={() => { try { navigator.clipboard?.writeText(idPemain); putarSuara('ding', { volume: 0.7 }); setInfoTeman('UID kamu disalin!'); } catch {} }}
                     className="rounded-lg border-2 border-[#1A1033] bg-[#FFE14D] px-3 py-1 text-xs font-black">Salin</button>
                 </div>
               </div>
@@ -237,7 +244,7 @@ function Beranda({ mode, onUbahMode }) {
                         <p className="truncate text-sm font-black">👤 {t.nama}</p>
                         <p className="truncate font-mono text-[11px] opacity-60">{t.uid}</p>
                       </div>
-                      <button onClick={() => hapusTemanProfil(t.uid)} aria-label="Hapus teman" className="rounded-lg border-2 border-[#1A1033] bg-[#FF5CA8] px-2 py-0.5 text-xs font-black">✕</button>
+                      <button onClick={() => { putarSuara('remove', { volume: 0.7 }); hapusTemanProfil(t.uid); }} aria-label="Hapus teman" className="rounded-lg border-2 border-[#1A1033] bg-[#FF5CA8] px-2 py-0.5 text-xs font-black">✕</button>
                     </li>
                   ))}
                 </ul>
@@ -249,11 +256,11 @@ function Beranda({ mode, onUbahMode }) {
 
       {/* ───── Modal Gabung Ruangan ───── */}
       {modal === 'gabung' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => setModal(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => { putarSuara('hotClose', { volume: 0.65 }); setModal(null); }}>
           <div className="anim-pop flex w-full max-w-md flex-col gap-3 rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] p-5 text-[#1A1033] shadow-[8px_8px_0_#1A1033]" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h2 className="text-2xl font-black">🚪 Gabung ruangan</h2>
-              <button onClick={() => setModal(null)} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
+              <button onClick={() => { putarSuara('hotClose', { volume: 0.65 }); setModal(null); }} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
             </div>
 
             {subGabung !== 'kode' ? (
@@ -268,7 +275,7 @@ function Beranda({ mode, onUbahMode }) {
               </div>
             ) : (
               <div className="flex flex-col gap-3">
-                <button onClick={() => setSubGabung(null)} className="self-start text-sm font-black underline">← Pilih cara lain</button>
+                <button onClick={() => { putarSuara('panelTap', { volume: 0.55 }); setSubGabung(null); }} className="self-start text-sm font-black underline">← Pilih cara lain</button>
                 <input value={kode} onChange={(e) => setKode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} maxLength={6} placeholder="KODE" aria-label="Kode room" autoFocus
                   className="w-full rounded-2xl border-4 border-[#1A1033] bg-white px-4 py-3 text-center text-2xl font-black tracking-[0.3em] text-[#1A1033] outline-none focus-visible:ring-4 focus-visible:ring-[#5B2EFF]" />
                 <Tombol muat warna="#FFE14D" terang={false} disabled={memuat || !terhubung} onClick={() => aksiGabung(Boolean(new URLSearchParams(window.location.search).get('kode')))}>
@@ -284,11 +291,11 @@ function Beranda({ mode, onUbahMode }) {
 
       {/* ───── Modal Buat Ruangan ───── */}
       {modal === 'buat' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => setModal(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => { putarSuara('hotClose', { volume: 0.65 }); setModal(null); }}>
           <div className="anim-pop flex max-h-[90dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] p-5 text-[#1A1033] shadow-[8px_8px_0_#1A1033]" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h2 className="text-2xl font-black">➕ Buat ruangan</h2>
-              <button onClick={() => setModal(null)} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
+              <button onClick={() => { putarSuara('hotClose', { volume: 0.65 }); setModal(null); }} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
             </div>
 
             <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#1A1033] bg-white p-3">
@@ -307,7 +314,7 @@ function Beranda({ mode, onUbahMode }) {
                   <button
                     key={opt.id}
                     type="button"
-                    onClick={() => setSiapaBisaGabung(opt.id)}
+                    onClick={() => { putarSuara('panelTap1', { volume: 0.55 }); setSiapaBisaGabung(opt.id); }}
                     className={`rounded-xl border-4 border-[#1A1033] px-3 py-2 text-left text-sm font-black transition ${siapaBisaGabung === opt.id ? 'bg-[#FFE14D] shadow-[3px_3px_0_#1A1033]' : 'bg-[#FFF8E7]'}`}
                   >
                     {opt.label}
@@ -346,6 +353,8 @@ function RuangTunggu() {
     kirimChat, chat, voteGame, togglePengamat, kickPemain, transferHost, addTeman, ubahKonfigurasiRoom, gantiKodeRoom,
     daftarMenunggu, terimaPeserta, tolakPeserta,
   } = usePermainan();
+  const voice = useVoice();
+  const bicaraMap = voice?.bicaraMap || {};
   const { beritahu } = usePopUp();
   const [salin, setSalin] = useState(false);
   const [mengajukan, setMengajukan] = useState(false);
@@ -429,6 +438,13 @@ function RuangTunggu() {
     return () => clearInterval(iv);
   }, [semuaSepakatVote, rekapVote.topId, room.status, sayaHost]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (autoMulaiDetik === 3) putarSuara('tick', { volume: 0.7 });
+    else if (autoMulaiDetik === 2) putarSuara('tick2', { volume: 0.7 });
+    else if (autoMulaiDetik === 1) putarSuara('tick3', { volume: 0.75 });
+    else if (autoMulaiDetik === 0) putarSuara('introJingle', { volume: 0.8 });
+  }, [autoMulaiDetik]);
+
   const terakhirChat = chat[chat.length - 1];
   const adaChatBaru = Boolean(terakhirChat && !tampilkanChat && terakhirChat.t > terakhirBaca && terakhirChat.id !== idPemain);
 
@@ -439,6 +455,7 @@ function RuangTunggu() {
   useEffect(() => { if (galat) { const t = setTimeout(() => setGalat(''), 4000); return () => clearTimeout(t); } }, [galat, setGalat]);
 
   async function bagikan() {
+    putarSuara('ding', { volume: 0.7 });
     const host = room.pemain.find((p) => p.id === room.idHost);
     const namaHost = host?.nama || 'Host';
     const namaGame = meta?.nama || 'UnpicHe';
@@ -469,27 +486,33 @@ function RuangTunggu() {
       {/* Bubble mengambang 10 detik saat ada pesan masuk */}
       {!tampilkanChat && <ChatBubble chat={chat} terakhirDilihat={terakhirBaca} />}
 
-      {/* Header: Keluar (kiri), Chat (tengah, gampang disadari + titik merah), Kelola ruangan (paling kanan atas) */}
+      {/* Header standar: Keluar (kiri), Chat (tengah), Kelola (kanan) — muat rapi di layar HP kecil */}
       <header className="flex items-center justify-between gap-2">
-        <button onClick={keluar} className="min-h-[48px] rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-4 py-2 text-base font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]">
-          ✕ Keluar
+        <button
+          onClick={keluar}
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border-[3px] border-[#1A1033] bg-[#FF5CA8] px-3 text-xs font-black text-white shadow-[2px_2px_0_#1A1033] active:translate-y-[1px] sm:text-sm"
+        >
+          <LogOut className="h-4 w-4" />
+          <span>Keluar</span>
         </button>
 
         <button
           onClick={() => { setTampilkanChat(true); if (terakhirChat) setTerakhirBaca(terakhirChat.t); }}
           aria-label="Chat room"
-          className="relative flex min-h-[48px] items-center gap-1.5 rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-2 text-base font-black text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
+          className="relative inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border-[3px] border-[#1A1033] bg-[#FFE14D] px-3.5 text-xs font-black text-[#1A1033] shadow-[2px_2px_0_#1A1033] active:translate-y-[1px] sm:text-sm"
         >
-          💬 Chat
+          <MessageCircle className="h-4 w-4" />
+          <span>Chat</span>
           <TitikMerah adaBaru={adaChatBaru} />
         </button>
 
         <button
-          onClick={() => setPanelKelola(true)}
+          onClick={() => { putarSuara('hotOpen', { volume: 0.7 }); setPanelKelola(true); }}
           aria-label="Kelola ruangan"
-          className="min-h-[48px] rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-sm font-black text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border-[3px] border-[#1A1033] bg-white px-3 text-xs font-black text-[#1A1033] shadow-[2px_2px_0_#1A1033] active:translate-y-[1px] sm:text-sm"
         >
-          ⚙️ Kelola ruangan
+          <Settings className="h-4 w-4" />
+          <span>Kelola</span>
         </button>
       </header>
 
@@ -503,12 +526,15 @@ function RuangTunggu() {
         />
       )}
 
-      {/* ───── 1. PEMAIN (Paling atas) ───── */}
+      {/* Voice Chat Online (WebRTC P2P + Fallback Chat) */}
+      <VoiceBar onBukaChat={() => { setTampilkanChat(true); if (terakhirChat) setTerakhirBaca(terakhirChat.t); }} />
+
+      {/* ───── 1. PEMAIN ───── */}
       <section aria-label="Daftar pemain" className="flex flex-col gap-2">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-black">👥 Pemain ({aktif.length}/{room.maksPeserta})</h2>
-          <span className="rounded-full border-2 border-[#1A1033] bg-white px-2.5 py-0.5 text-xs font-black">
-            {room.siapaBisaGabung === 'teman' ? '👥 Teman saja' : room.siapaBisaGabung === 'undangan' ? '🔗 Undangan' : '🌐 Semua orang'}
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg font-black tabular-nums">👥 Pemain ({aktif.length}/{room.maksPeserta})</h2>
+          <span className="text-xs font-black opacity-75">
+            {room.siapaBisaGabung === 'teman' ? '👥 Teman saja' : room.siapaBisaGabung === 'undangan' ? '🔗 Undangan' : '🌐 Terbuka'}
           </span>
         </div>
 
@@ -520,27 +546,53 @@ function RuangTunggu() {
               <div key={m.id} className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#1A1033] bg-white px-3 py-2">
                 <span className="font-black">{m.avatar} {m.nama}</span>
                 <div className="flex gap-1.5">
-                  <button onClick={() => terimaPeserta(m.id, m)} className="rounded-lg border-2 border-[#1A1033] bg-[#2EE6A6] px-2.5 py-1 text-xs font-black">✓ Terima</button>
-                  <button onClick={() => tolakPeserta(m.id)} className="rounded-lg border-2 border-[#1A1033] bg-[#FF5CA8] px-2.5 py-1 text-xs font-black">✕ Tolak</button>
+                  <button onClick={() => { putarSuara('ding', { volume: 0.75 }); terimaPeserta(m.id, m)} } className="rounded-lg border-2 border-[#1A1033] bg-[#2EE6A6] px-2.5 py-1 text-xs font-black">✓ Terima</button>
+                  <button onClick={() => { putarSuara('takeEject', { volume: 0.75 }); tolakPeserta(m.id); }} className="rounded-lg border-2 border-[#1A1033] bg-[#FF5CA8] px-2.5 py-1 text-xs font-black">✕ Tolak</button>
                 </div>
               </div>
             ))}
           </Kartu>
         )}
 
-        <ul className="flex flex-col gap-2">
-          {room.pemain.map((p) => (
-            <li key={p.id} className={`flex items-center justify-between rounded-xl border-4 border-[#1A1033] bg-white px-4 py-2 ${p.terhubung ? '' : 'opacity-40'}`}>
-              <div className="flex items-center gap-2">
-                <span className="font-bold">{p.avatar} {p.nama}{p.id === room.idHost && ' 👑'}{p.id === idPemain && ' (kamu)'}</span>
-                {p.penonton && <span className="rounded-full bg-[#B39DFF] px-2 text-xs font-black">👁️ Penonton</span>}
-                {poinLobby[p.id] > 0 && <span className="rounded-full bg-[#FFE14D] px-2 text-xs font-black">🏆 {poinLobby[p.id]}</span>}
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-black">{p.id === room.idHost ? 'Host' : p.siap ? 'Siap ✅' : 'Belum'}</span>
-              </div>
-            </li>
-          ))}
+        <ul className="flex flex-col gap-1.5">
+          {room.pemain.map((p) => {
+            const sedangBicara = Boolean(p.terhubung && bicaraMap[p.id]);
+            return (
+              <li
+                key={p.id}
+                className={`flex items-center justify-between gap-2 rounded-xl border-[3px] border-[#1A1033] px-3.5 py-2 transition ${
+                  !p.terhubung
+                    ? 'bg-white/70 opacity-55'
+                    : sedangBicara
+                      ? 'bg-[#F0FDF4] ring-2 ring-[#16A34A]'
+                      : 'bg-white'
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span className="truncate text-sm font-black sm:text-base">
+                    {p.avatar} {p.nama}{p.id === room.idHost && ' 👑'}{p.id === idPemain && ' (kamu)'}
+                  </span>
+                  {sedangBicara && (
+                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#16A34A] px-1.5 py-0.5 text-[10px] font-black text-white">
+                      <Mic className="h-3 w-3" />
+                    </span>
+                  )}
+                  {p.penonton && <span className="shrink-0 rounded-full bg-[#B39DFF] px-2 py-0.5 text-[11px] font-black">👁️ Pengamat</span>}
+                  {poinLobby[p.id] > 0 && <span className="shrink-0 rounded-full bg-[#FFE14D] px-2 py-0.5 text-[11px] font-black tabular-nums">🏆 {poinLobby[p.id]}</span>}
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {!p.terhubung ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-black text-[#DC2626]">
+                      <WifiOff className="h-3.5 w-3.5" />
+                      Terputus
+                    </span>
+                  ) : (
+                    <span className="text-xs font-black sm:text-sm">{p.id === room.idHost ? 'Host' : p.siap ? 'Siap ✅' : 'Belum'}</span>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </section>
 
@@ -563,13 +615,13 @@ function RuangTunggu() {
               👁️ Mode Pengamat aktif — menonton saat game mulai
             </div>
           ) : (
-            <Tombol warna={saya?.siap ? '#FFFFFF' : '#2EE6A6'} terang={false} className="min-w-0 flex-1" onClick={() => siap(!saya?.siap)}>
+            <Tombol tanpaSuara warna={saya?.siap ? '#FFFFFF' : '#2EE6A6'} terang={false} className="min-w-0 flex-1" onClick={() => { putarSuara(saya?.siap ? 'poof' : 'switchOn', { volume: 0.7 }); siap(!saya?.siap); }}>
               {saya?.siap ? 'Batal siap' : 'Aku siap! ✅'}
             </Tombol>
           )}
           <button
             type="button"
-            onClick={() => beritahu({ gambar: meta?.gambar, judul: `Cara main ${meta?.nama || 'Game'}`, isi: meta?.deskripsi || 'Ikuti instruksi di layar saat game dimulai.' })}
+            onClick={() => { putarSuara('panelTap', { volume: 0.6 }); beritahu({ gambar: meta?.gambar, judul: `Cara main ${meta?.nama || 'Game'}`, isi: meta?.deskripsi || 'Ikuti instruksi di layar saat game dimulai.' }); }}
             aria-label={`Cara bermain ${meta?.nama || 'game'}`}
             title="Cara bermain"
             className="grid min-h-[64px] w-16 shrink-0 place-items-center rounded-2xl border-4 border-[#1A1033] bg-[#FFE14D] text-3xl font-black text-[#1A1033] shadow-[5px_5px_0_#1A1033] transition active:translate-x-[3px] active:translate-y-[3px] active:shadow-[2px_2px_0_#1A1033]"
@@ -580,7 +632,7 @@ function RuangTunggu() {
         {!sayaHost && (
           <button
             type="button"
-            onClick={() => togglePengamat(!saya?.penonton)}
+            onClick={() => { putarSuara(saya?.penonton ? 'switchOff' : 'switchOn', { volume: 0.65 }); togglePengamat(!saya?.penonton); }}
             className={`self-start rounded-xl border-2 border-[#1A1033] px-3 py-1.5 text-xs font-black shadow-[2px_2px_0_#1A1033] active:translate-y-[1px] ${saya?.penonton ? 'bg-[#FFE14D] text-[#1A1033]' : 'bg-white text-[#1A1033]'}`}
           >
             {saya?.penonton ? '🎮 Ikut bermain lagi' : '👁️ Masuk Mode Pengamat'}
@@ -590,14 +642,14 @@ function RuangTunggu() {
 
       {/* ───── 3. PILIH & VOTE GAME ───── */}
       <section aria-label="Pilih dan vote game">
-        <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="mb-1.5 flex items-center justify-between gap-2">
           <h2 className="text-lg font-black">🎮 Pilih / Vote Game</h2>
-          <span className="rounded-full border-2 border-[#1A1033] bg-[#FFE14D] px-2.5 py-0.5 text-xs font-black">
-            🗳️ {rekapVote.sudahVote}/{aktif.length} vote
+          <span className="text-xs font-black tabular-nums opacity-75">
+            {rekapVote.sudahVote}/{aktif.length} vote
           </span>
         </div>
-        <p className="mb-2 text-xs font-bold opacity-75">
-          Vote terbanyak otomatis dipilih & langsung dimulai saat semua pemain aktif sudah voting!
+        <p className="mb-2.5 text-xs font-bold opacity-75">
+          Vote terbanyak otomatis dipilih &amp; langsung dimulai saat semua pemain aktif sudah voting.
         </p>
         <div className="grid grid-cols-2 gap-2.5">
           {daftarOnline.map((g) => {
@@ -608,31 +660,36 @@ function RuangTunggu() {
               <div
                 key={g.id}
                 style={{ background: g.warna }}
-                onClick={() => sayaHost && pilihMode(g.id)}
-                className={`group flex flex-col overflow-hidden rounded-2xl border-4 border-[#1A1033] text-left transition ${terpilih ? 'shadow-[5px_5px_0_#1A1033] ring-4 ring-[#1A1033]/25' : 'opacity-75'} ${sayaHost ? 'cursor-pointer' : ''}`}
+                onClick={() => { if (sayaHost) { putarSuara('selectBlobby', { volume: 0.7 }); pilihMode(g.id); } }}
+                className={`group flex flex-col overflow-hidden rounded-2xl border-[3px] border-[#1A1033] text-left transition ${
+                  terpilih
+                    ? 'shadow-[4px_4px_0_#1A1033] ring-4 ring-[#1A1033]/25'
+                    : 'opacity-85 hover:opacity-100'
+                } ${sayaHost ? 'cursor-pointer' : ''}`}
               >
-                <div className="relative aspect-[4/3] w-full overflow-hidden border-b-4 border-[#1A1033] bg-white">
+                <div className="relative aspect-[4/3] w-full overflow-hidden border-b-[3px] border-[#1A1033] bg-white">
                   <img src={g.gambar} alt={g.nama} className="h-full w-full object-cover" loading="lazy" />
-                  {jumlahVote > 0 && (
-                    <span className="absolute right-1.5 top-1.5 rounded-lg border-2 border-[#1A1033] bg-[#FFE14D] px-2 py-0.5 text-xs font-black text-[#1A1033] shadow-[2px_2px_0_#1A1033]">
-                      🗳️ {jumlahVote}
+                  {terpilih && (
+                    <span className="absolute left-1.5 top-1.5 rounded-lg border-2 border-[#1A1033] bg-[#2EE6A6] px-1.5 py-0.5 text-[10px] font-black text-[#1A1033]">
+                      Dipilih
                     </span>
                   )}
                 </div>
                 <div className="flex flex-1 flex-col justify-between gap-1.5 px-2.5 py-2">
                   <div>
                     <span className="block text-sm font-black leading-tight text-[#1A1033]">{g.nama}</span>
-                    <span className="text-[11px] font-bold text-[#1A1033]/75">
-                      {g.maksPemain === g.minPemain ? `Tepat ${g.minPemain} pemain` : `Min. ${g.minPemain} pemain`}
+                    <span className="mt-0.5 block text-[11px] font-bold tabular-nums text-[#1A1033]/75">
+                      {g.maksPemain === g.minPemain ? `${g.minPemain} pemain` : `Min. ${g.minPemain} pemain`}
+                      {jumlahVote > 0 ? ` · ${jumlahVote} vote` : ''}
                     </span>
                   </div>
                   {!saya?.penonton && (
                     <button
                       type="button"
-                      onClick={(e) => { e.stopPropagation(); voteGame(sayaVoteIni ? null : g.id); }}
-                      className={`w-full rounded-lg border-2 border-[#1A1033] px-2 py-1 text-xs font-black transition active:translate-y-[1px] ${sayaVoteIni ? 'bg-[#1A1033] text-white' : 'bg-white text-[#1A1033]'}`}
+                      onClick={(e) => { e.stopPropagation(); putarSuara('selectBlobby', { volume: 0.7 }); voteGame(sayaVoteIni ? null : g.id); }}
+                      className={`min-h-[32px] w-full rounded-lg border-2 border-[#1A1033] px-2 py-1 text-xs font-black transition active:translate-y-[1px] ${sayaVoteIni ? 'bg-[#1A1033] text-white' : 'bg-white text-[#1A1033]'}`}
                     >
-                      {sayaVoteIni ? '✔ Divote' : '🗳️ Vote'}
+                      {sayaVoteIni ? '✔ Divote' : 'Vote'}
                     </button>
                   )}
                 </div>
@@ -640,7 +697,7 @@ function RuangTunggu() {
             );
           })}
         </div>
-        <p className="mt-1.5 text-center text-xs font-bold opacity-70">🤳 Kata di dahi, Tabu & Bom Estafet tersedia di mode 1 HP rame-rame.</p>
+        <p className="mt-2 text-center text-xs font-bold opacity-70">🤳 Kata di dahi, Tabu &amp; Bom Estafet tersedia di mode 1 HP rame-rame.</p>
       </section>
 
       {meta && (
@@ -704,11 +761,11 @@ function RuangTunggu() {
 
       {/* ───── Modal Kelola Ruangan (dari pojok kanan atas) ───── */}
       {panelKelola && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => setPanelKelola(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => { putarSuara('hotClose', { volume: 0.65 }); setPanelKelola(false); }}>
           <div className="anim-pop flex max-h-[90dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] p-5 text-[#1A1033] shadow-[8px_8px_0_#1A1033]" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h2 className="text-2xl font-black">⚙️ Kelola ruangan</h2>
-              <button onClick={() => setPanelKelola(false)} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
+              <button onClick={() => { putarSuara('hotClose', { volume: 0.65 }); setPanelKelola(false); }} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
             </div>
 
             {/* Akses & Pengaturan Room */}
@@ -729,7 +786,7 @@ function RuangTunggu() {
                     <button
                       key={o.id}
                       disabled={!sayaHost}
-                      onClick={() => ubahKonfigurasiRoom({ siapaBisaGabung: o.id })}
+                      onClick={() => { putarSuara('panelTap1', { volume: 0.55 }); ubahKonfigurasiRoom({ siapaBisaGabung: o.id }); }}
                       className={`rounded-xl border-2 border-[#1A1033] py-2 text-xs font-black ${room.siapaBisaGabung === o.id ? 'bg-[#FFE14D]' : 'bg-[#FFF8E7] opacity-70'}`}
                     >
                       {o.label}
@@ -763,10 +820,10 @@ function RuangTunggu() {
                   <span className="truncate text-sm font-bold">{p.avatar} {p.nama}{p.id === room.idHost && ' 👑'}</span>
                   {sayaHost && p.id !== idPemain && (
                     <div className="flex shrink-0 gap-1.5">
-                      <button onClick={() => transferHost(p.id)} className="rounded-lg border-2 border-[#1A1033] bg-[#5B2EFF] px-2 py-1 text-xs font-black text-white" title="Pindahkan host">
+                      <button onClick={() => { putarSuara('selectBlobby', { volume: 0.7 }); transferHost(p.id); }} className="rounded-lg border-2 border-[#1A1033] bg-[#5B2EFF] px-2 py-1 text-xs font-black text-white" title="Pindahkan host">
                         👑 Jadi Host
                       </button>
-                      <button onClick={() => kickPemain(p.id)} className="rounded-lg border-2 border-[#1A1033] bg-[#FF5CA8] px-2 py-1 text-xs font-black text-[#1A1033]" title="Kick pemain">
+                      <button onClick={() => { putarSuara('takeEject', { volume: 0.75 }); kickPemain(p.id); }} className="rounded-lg border-2 border-[#1A1033] bg-[#FF5CA8] px-2 py-1 text-xs font-black text-[#1A1033]" title="Kick pemain">
                         ✕ Kick
                       </button>
                     </div>
@@ -782,7 +839,7 @@ function RuangTunggu() {
                 <div className="flex gap-2">
                   <input value={uidTeman} onChange={(e) => setUidTeman(e.target.value)} placeholder="UID teman"
                     className="w-full rounded-xl border-2 border-[#1A1033] bg-[#FFF8E7] px-3 py-2 text-sm font-bold text-[#1A1033] outline-none" />
-                  <Tombol kecil warna="#2EE6A6" terang={false} className="shrink-0" onClick={() => { if (uidTeman.trim()) { addTeman(uidTeman); setUidTeman(''); } }}>Add</Tombol>
+                  <Tombol kecil tanpaSuara warna="#2EE6A6" terang={false} className="shrink-0" onClick={() => { if (uidTeman.trim()) { putarSuara('plus', { volume: 0.7 }); addTeman(uidTeman); setUidTeman(''); } }}>Add</Tombol>
                 </div>
               </div>
             )}

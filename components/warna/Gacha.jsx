@@ -1,21 +1,31 @@
 'use client';
 // "Gacha" warna: layar berganti warna dari palet makin lama makin lambat, lalu berhenti di warna target.
 import { useEffect, useState } from 'react';
-import { nada, getar } from '@/lib/efek';
+import { putarSuara, getar } from '@/lib/efek';
 import { warnaTeks } from '@/engine/warna.js';
 
 export default function Gacha({ palet, target, onSelesai }) {
   const [i, setI] = useState(0);
   const [akhir, setAkhir] = useState(false);
   useEffect(() => {
+    const loopSpin = putarSuara('spinningSlots', { volume: 0.65, loop: true });
     let langkah = 0, tt;
     const jalan = () => {
-      if (langkah >= 24) { setAkhir(true); nada(784, 260, 'triangle', 0.25); setTimeout(() => nada(1047, 380, 'triangle', 0.25), 140); getar([60, 40, 100]); tt = setTimeout(() => onSelesai?.(), 700); return; }
-      setI(Math.floor(Math.random() * palet.length)); nada(300 + langkah * 18, 60, 'square', 0.06);
-      tt = setTimeout(jalan, 70 + langkah * langkah * 0.35); langkah++;
+      if (langkah === 21) { putarSuara('inhale', { volume: 0.55 }); }
+      if (langkah >= 24) {
+        loopSpin.stop();
+        setAkhir(true);
+        putarSuara('ding', { volume: 0.85 });
+        getar([60, 40, 100]);
+        tt = setTimeout(() => onSelesai?.(), 700);
+        return;
+      }
+      setI(Math.floor(Math.random() * palet.length));
+      tt = setTimeout(jalan, 70 + langkah * langkah * 0.35);
+      langkah++;
     };
     jalan();
-    return () => clearTimeout(tt);
+    return () => { loopSpin.stop(); clearTimeout(tt); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const c = akhir ? target : palet[i] ?? target;
   return (

@@ -1,10 +1,14 @@
 'use client';
 // Layar "sistem mengecek": hasil tidak diberikan dulu, semua pemain menunggu pemindaian selesai.
 import { useEffect } from 'react';
-import { nada } from '@/lib/efek';
+import { putarSuara } from '@/lib/efek';
 const TEKS = ['Mengumpulkan foto…', 'Membaca warna benda…', 'Membandingkan dengan target…', 'Menghitung persen…'];
 export default function Mengecek({ hex }) {
-  useEffect(() => { const t = setInterval(() => nada(520 + Math.random() * 300, 50, 'square', 0.05), 260); return () => clearInterval(t); }, []);
+  useEffect(() => {
+    putarSuara('inhale', { volume: 0.75 });
+    const t = setInterval(() => putarSuara('spitOut3', { volume: 0.4 }), 650);
+    return () => clearInterval(t);
+  }, []);
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
       <div className="relative h-44 w-44 overflow-hidden rounded-3xl border-4 border-[#1A1033]" style={{ background: hex || '#fff' }}>

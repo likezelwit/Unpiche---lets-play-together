@@ -3,8 +3,10 @@
 // Card Bagian di atas, lalu layout terbagi dua: Kamu | Lawan (bagian yang berhasil dibeli + sisa budget).
 // Di bawah: Tombol Tawar dengan padnumber langsung di game (mendukung desimal seperti 13.5) + tombol Berikan di bawahnya.
 import { useEffect, useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Kartu, Tombol, Pesan } from '@/components/ui';
+import { putarSuara } from '@/lib/efek';
 
 const LABEL_PERAN = {
   struktur: '🧱 Struktur',
@@ -29,6 +31,12 @@ export default function Budget100({ s, meta }) {
     setInfoGalat('');
   }, [s.bagian?.kode, s.hargaSekarang]);
 
+  useEffect(() => {
+    if (s.fase === 'selesai' && s.evaluasiAkhir) {
+      putarSuara('dingFinal', { volume: 0.85 });
+    }
+  }, [s.fase, s.evaluasiAkhir]);
+
   if (s.fase === 'selesai' && s.evaluasiAkhir) {
     const eSaya = s.evaluasiAkhir[s.saya.id];
     const eLawan = s.evaluasiAkhir[s.lawan.id];
@@ -46,11 +54,11 @@ export default function Budget100({ s, meta }) {
           ].map((k, idx) => (
             <Kartu key={idx} className={`flex flex-col gap-1.5 !p-3 ${k.menang ? '!bg-[#FFE14D]' : ''}`}>
               <p className="truncate text-sm font-black">{k.menang ? '👑 ' : ''}{k.label}</p>
-              <p className="text-2xl font-black text-[#5B2EFF]">Skor {k.ev?.totalSkor ?? 0}</p>
-              <p className="text-xs font-bold">🧩 Pilar: {k.ev?.jmlPilar ?? 0}/4</p>
-              <p className="text-xs font-bold">⭐ Bagian penting: {k.ev?.jmlPenting ?? 0}</p>
-              <p className="text-xs font-bold">📦 Total bagian: {k.ev?.jmlBagian ?? 0}</p>
-              <p className="text-xs font-bold">💰 Sisa budget: {fmt(k.ev?.sisaBudget)}</p>
+              <p className="text-2xl font-black tabular-nums text-[#5B2EFF]">Skor {k.ev?.totalSkor ?? 0}</p>
+              <p className="text-xs font-bold tabular-nums">🧩 Pilar: {k.ev?.jmlPilar ?? 0}/4</p>
+              <p className="text-xs font-bold tabular-nums">⭐ Bagian penting: {k.ev?.jmlPenting ?? 0}</p>
+              <p className="text-xs font-bold tabular-nums">📦 Total bagian: {k.ev?.jmlBagian ?? 0}</p>
+              <p className="text-xs font-bold tabular-nums">💰 Sisa budget: {fmt(k.ev?.sisaBudget)}</p>
               <p className="mt-1 rounded-xl border-2 border-[#1A1033] bg-white p-2 text-[11px] font-bold leading-snug">
                 {k.ev?.catatan}
               </p>
@@ -67,6 +75,7 @@ export default function Budget100({ s, meta }) {
 
   const tekanKey = (k) => {
     setInfoGalat('');
+    putarSuara(k === '⌫' || k === '.' ? 'button2' : 'button1', { volume: 0.55 });
     if (k === '⌫') return setKetik((v) => v.slice(0, -1));
     if (k === 'C') return setKetik('');
     if (k === '.') {
@@ -104,6 +113,7 @@ export default function Budget100({ s, meta }) {
       return;
     }
     setInfoGalat('');
+    putarSuara('diceSpin', { volume: 0.7 });
     aksi('tawar', { harga: angkaTawar });
   };
 
@@ -115,13 +125,20 @@ export default function Budget100({ s, meta }) {
       {/* Header Proyek */}
       <div className="flex items-center justify-between gap-2 rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] px-3 py-2 shadow-[3px_3px_0_#1A1033]">
         <div className="min-w-0">
-          <span className="text-[10px] font-black uppercase opacity-65">Proyek ({s.bagianKe}/{s.totalBagian})</span>
+          <span className="text-[10px] font-black uppercase tabular-nums opacity-65">Proyek ({s.bagianKe}/{s.totalBagian})</span>
           <p className="truncate text-base font-black">{s.proyekIkon} {s.proyekNama}</p>
         </div>
-        <span className="shrink-0 rounded-full border-2 border-[#1A1033] bg-[#FFE14D] px-2.5 py-0.5 text-xs font-black">
+        <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-[#1A1033] bg-[#FFE14D] px-2.5 py-0.5 text-xs font-black tabular-nums">
           Budget Awal {fmt(s.budgetAwal)}
         </span>
       </div>
+
+      {s.lawanTerputus && (
+        <div role="status" className="flex items-center gap-2 rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] px-3 py-2 text-xs font-black text-[#1A1033]">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-[#D97706]" />
+          <span>Lawan terputus — proyek otomatis dievaluasi dalam 15 dtk jika tidak kembali.</span>
+        </div>
+      )}
 
       {/* 1. CARD BAGIAN */}
       {bagian && (
@@ -218,6 +235,7 @@ export default function Budget100({ s, meta }) {
           {/* Tombol Tawar */}
           <Tombol
             kecil
+            tanpaSuara
             warna="#FFE14D"
             terang={false}
             disabled={s.sayaPenawarTerakhir || s.saya.uang < (s.hargaBerubah ? s.hargaSekarang + 0.01 : bagian.hargaAwal)}
@@ -231,10 +249,11 @@ export default function Budget100({ s, meta }) {
           {/* Tombol Berikan (di bawah Tawar — terbuka setelah harga berubah oleh tawaran lawan!) */}
           <Tombol
             kecil
+            tanpaSuara
             warna="#2EE6A6"
             terang={false}
             disabled={!bisaBerikan}
-            onClick={() => aksi('berikan')}
+            onClick={() => { putarSuara('takeClose', { volume: 0.8 }); aksi('berikan'); }}
           >
             {bisaBerikan
               ? `🤝 Berikan ke ${s.penawarTerakhirNama} (${fmt(s.hargaSekarang)})`
@@ -245,7 +264,7 @@ export default function Budget100({ s, meta }) {
           {!s.hargaBerubah && (
             <button
               type="button"
-              onClick={() => aksi('lewati')}
+              onClick={() => { putarSuara('poof', { volume: 0.65 }); aksi('lewati'); }}
               disabled={sudahLewati}
               className="text-center text-xs font-black underline opacity-75 disabled:opacity-40"
             >

@@ -63,6 +63,26 @@
           ".write": "auth != null"
         },
 
+        "reaksi": {
+          ".read": "auth != null",
+          ".write": "auth != null"
+        },
+
+        "voice": {
+          ".read": "auth != null",
+          "$id": {
+            ".write": "auth != null && auth.uid === $id"
+          }
+        },
+
+        "rtc": {
+          ".read": "auth != null",
+          "$targetId": {
+            ".read": "auth != null && auth.uid === $targetId",
+            ".write": "auth != null"
+          }
+        },
+
         "skor": {
           ".read": "auth != null",
           ".write": "auth != null && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid"

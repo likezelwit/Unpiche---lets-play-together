@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
 import { BarSisa, OperHP, useTimer, acak, buatAntrean, tukarGiliranAntrean } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
+import { putarSuara } from '@/lib/efek';
 
 export default function TabuOff({ pemain, opsi, meta, tambah, selesai }) {
   const [antrean, setAntrean] = useState(() => buatAntrean(pemain, opsi.ronde, acak));
@@ -19,11 +20,20 @@ export default function TabuOff({ pemain, opsi, meta, tambah, selesai }) {
 
   const berikutnya = () => setK(kartu.current.pop() ?? { kata: 'Kartu habis', terlarang: [] });
   const catat = (jenis) => {
+    putarSuara(jenis === 'benar' ? 'ding' : jenis === 'tabu' ? 'fart' : 'poof', { volume: 0.75 });
     setH((x) => ({ ...x, [jenis]: x[jenis] + 1 }));
     if (jenis === 'benar') tambah(giver.id, 1); else if (jenis === 'tabu') tambah(giver.id, -1);
     berikutnya();
   };
-  function mulaiMain() { berikutnya(); setFase('main'); t.mulai(durasi, () => setFase('jeda')); }
+  function mulaiMain() {
+    berikutnya();
+    setFase('main');
+    putarSuara('startTimer', { volume: 0.75 });
+    t.mulai(durasi, () => {
+      putarSuara('whistle', { volume: 0.75 });
+      setFase('jeda');
+    });
+  }
   function berikut() {
     if (gi + 1 >= antrean.length) return selesai();
     setGi(gi + 1); setH({ benar: 0, tabu: 0, lewat: 0 }); setFase('oper');
@@ -65,9 +75,9 @@ export default function TabuOff({ pemain, opsi, meta, tambah, selesai }) {
       </Kartu>
       <p className="text-center font-black">✅ {h.benar} · 🚫 {h.tabu} · ⏭️ {h.lewat}</p>
       <div className="grid grid-cols-3 gap-2">
-        <Tombol cepat warna="#FFFFFF" terang={false} className="!px-2 !py-4 !text-lg" onClick={() => catat('lewat')}>⏭ Lewati</Tombol>
-        <Tombol cepat warna="#FF3B3B" className="!px-2 !py-4 !text-lg" onClick={() => { navigator.vibrate?.(50); catat('tabu'); }}>🚫 Tabu!</Tombol>
-        <Tombol cepat warna="#2EE6A6" terang={false} className="!px-2 !py-4 !text-lg" onClick={() => catat('benar')}>✅ Benar</Tombol>
+        <Tombol cepat tanpaSuara warna="#FFFFFF" terang={false} className="!px-2 !py-4 !text-lg" onClick={() => catat('lewat')}>⏭ Lewati</Tombol>
+        <Tombol cepat tanpaSuara warna="#FF3B3B" className="!px-2 !py-4 !text-lg" onClick={() => { navigator.vibrate?.(50); catat('tabu'); }}>🚫 Tabu!</Tombol>
+        <Tombol cepat tanpaSuara warna="#2EE6A6" terang={false} className="!px-2 !py-4 !text-lg" onClick={() => catat('benar')}>✅ Benar</Tombol>
       </div>
       <p className="text-center text-sm font-bold">Teman yang mendengar kata terlarang boleh teriak “TABU!” — pemberi menekan tombol 🚫 (−1 poin).</p>
     </Layar>

@@ -1,12 +1,19 @@
 'use client';
 // Hitung mundur 3 · 2 · 1 · GAS! layar penuh dengan suara & getar. Dipakai di awal setiap permainan 1 HP.
 import { useEffect, useState } from 'react';
-import { nada, getar } from '@/lib/efek';
+import { putarSuara, getar } from '@/lib/efek';
 
 export default function HitungMundur3({ warna = '#5B2EFF', judul, gambar, onSelesai, detik = 3 }) {
   const [n, setN] = useState(detik);
   useEffect(() => {
-    if (n > 0) { nada(440 + (detik - n) * 110, 160, 'square', 0.15); getar(25); } else { nada(988, 380, 'triangle', 0.25); getar([60, 40, 90]); }
+    if (n > 0) {
+      const k = n >= 3 ? 'tick' : n === 2 ? 'tick2' : 'tick3';
+      putarSuara(k, { volume: 0.75 });
+      getar(25);
+    } else {
+      putarSuara('introJingle', { volume: 0.85 });
+      getar([60, 40, 90]);
+    }
     const t = setTimeout(() => (n > 0 ? setN(n - 1) : onSelesai?.()), n > 0 ? 900 : 650);
     return () => clearTimeout(t);
   }, [n]); // eslint-disable-line react-hooks/exhaustive-deps

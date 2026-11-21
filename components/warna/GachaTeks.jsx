@@ -2,27 +2,31 @@
 // components/warna/GachaTeks.jsx — Gacha untuk target berbentuk teks (mis. Cari Barangnya!):
 // layar berganti-ganti teks makin lama makin lambat, lalu berhenti di target sungguhan. Baru setelah itu timer jalan.
 import { useEffect, useState } from 'react';
-import { nada, getar } from '@/lib/efek';
+import { putarSuara, getar } from '@/lib/efek';
 
 export default function GachaTeks({ kandidat, target, onSelesai }) {
   const [teks, setTeks] = useState('🎰 Mengocok target…');
   const [akhir, setAkhir] = useState(false);
   useEffect(() => {
+    const loopSpin = putarSuara('spinningSlots', { volume: 0.65, loop: true });
     let langkah = 0, tt;
     const jalan = () => {
+      if (langkah === 13) { putarSuara('inhale', { volume: 0.55 }); }
       if (langkah >= 16) {
-        setAkhir(true); setTeks(target);
-        nada(784, 260, 'triangle', 0.25); getar([60, 40, 100]);
+        loopSpin.stop();
+        setAkhir(true);
+        setTeks(target);
+        putarSuara('ding', { volume: 0.85 });
+        getar([60, 40, 100]);
         tt = setTimeout(() => onSelesai?.(), 900);
         return;
       }
       setTeks(kandidat[Math.floor(Math.random() * kandidat.length)] ?? '…');
-      nada(300 + langkah * 20, 55, 'square', 0.06);
       tt = setTimeout(jalan, 80 + langkah * langkah * 0.55);
       langkah++;
     };
     jalan();
-    return () => clearTimeout(tt);
+    return () => { loopSpin.stop(); clearTimeout(tt); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">

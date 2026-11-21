@@ -2,7 +2,7 @@
 // components/ui/interaksi.jsx — Kontrol sentuh khas UnpicHe: tahan layar, kartu geser, stepper, saklar mode.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { INK } from '@/components/ui';
-import { bacakanTeks } from '@/lib/efek';
+import { bacakanTeks, putarSuara } from '@/lib/efek';
 
 /* ───────────── Tahan layar N ms ─────────────
    Seluruh area jadi tombol: tahan sampai bar penuh, baru `onSelesai` dipanggil. Lepas sebelum penuh = batal. */
@@ -56,9 +56,15 @@ export function KartuGeser({ tinggi = 320, judul = 'KARTU RAHASIA', petunjuk = '
   const [dy, setDy] = useState(0);
   const [seret, setSeret] = useState(false);
   const awal = useRef(0);
-  const turun = (e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} awal.current = e.clientY + dy; setSeret(true); };
-  const gerak = (e) => { if (seret) setDy(Math.max(0, Math.min(tinggi * 0.78, awal.current - e.clientY))); };
-  const lepas = () => { setSeret(false); setDy(0); };
+  const intipRef = useRef(false);
+  const turun = (e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} awal.current = e.clientY + dy; intipRef.current = false; setSeret(true); };
+  const gerak = (e) => {
+    if (!seret) return;
+    const baru = Math.max(0, Math.min(tinggi * 0.78, awal.current - e.clientY));
+    setDy(baru);
+    if (baru >= tinggi * 0.3 && !intipRef.current) { intipRef.current = true; putarSuara('flickUp', { volume: 0.7 }); }
+  };
+  const lepas = () => { if (seret && dy > 15) putarSuara('paper', { volume: 0.55 }); setSeret(false); setDy(0); };
   return (
     <div style={{ height: tinggi }} className="relative w-full overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] text-[#1A1033] shadow-[5px_5px_0_#1A1033]">
       <div className="absolute inset-x-0 bottom-0 grid h-[55%] place-items-center px-4 text-center">{children}</div>
@@ -108,8 +114,8 @@ export function CekKata({ kata, mrWhite = false, nama, modePeran = 'klasik', per
   const [buka, setBuka] = useState(false);
   return (
     <>
-      <button onClick={() => setBuka(true)} className="min-h-[56px] w-full rounded-2xl border-4 border-[#1A1033] bg-[#1A1033] px-4 py-3 text-xl font-black text-white active:scale-[0.98]">{label}</button>
-      {buka && <LembarKata kata={kata} mrWhite={mrWhite} nama={nama} modePeran={modePeran} peran={peran} teksBacakan={teksBacakan} onTutup={() => setBuka(false)} />}
+      <button onClick={() => { putarSuara('paper', { volume: 0.65 }); setBuka(true); }} className="min-h-[56px] w-full rounded-2xl border-4 border-[#1A1033] bg-[#1A1033] px-4 py-3 text-xl font-black text-white active:scale-[0.98]">{label}</button>
+      {buka && <LembarKata kata={kata} mrWhite={mrWhite} nama={nama} modePeran={modePeran} peran={peran} teksBacakan={teksBacakan} onTutup={() => { putarSuara('hotClose', { volume: 0.6 }); setBuka(false); }} />}
     </>
   );
 }
@@ -144,7 +150,7 @@ export function Stepper({ nilai, min = 0, maks = 9, langkah = 1, onUbah, disable
   const btn = 'h-12 w-12 shrink-0 rounded-xl border-4 border-[#1A1033] bg-white text-2xl font-black leading-none text-[#1A1033] disabled:opacity-40 active:translate-y-[2px]';
   return (
     <div className="flex items-center gap-2" role="group" aria-label={label}>
-      <button type="button" className={btn} disabled={disabled || nilai <= min} onClick={() => onUbah(Math.max(min, nilai - langkah))} aria-label="Kurangi">−</button>
+      <button type="button" className={btn} disabled={disabled || nilai <= min} onClick={() => { putarSuara('minus', { volume: 0.7 }); onUbah(Math.max(min, nilai - langkah)); }} aria-label="Kurangi">−</button>
       {edit && !disabled ? (
         <input
           type="number"
@@ -164,14 +170,14 @@ export function Stepper({ nilai, min = 0, maks = 9, langkah = 1, onUbah, disable
         <button
           type="button"
           disabled={disabled}
-          onClick={() => { if (!disabled) { setTeks(String(nilai)); setEdit(true); } }}
+          onClick={() => { if (!disabled) { putarSuara('panelTap1', { volume: 0.5 }); setTeks(String(nilai)); setEdit(true); } }}
           title={disabled ? undefined : 'Ketuk untuk langsung isi angka'}
           className={`${besar ? 'min-w-[6rem] text-xl' : 'min-w-[3.25rem] text-2xl'} h-12 rounded-xl border-2 border-dashed border-[#1A1033]/50 bg-white/80 px-2.5 text-center font-black tabular-nums text-[#1A1033] hover:border-[#5B2EFF] disabled:border-transparent disabled:bg-transparent`}
         >
           {besar ? Number(nilai).toLocaleString('id-ID') : nilai}
         </button>
       )}
-      <button type="button" className={btn} disabled={disabled || nilai >= maks} onClick={() => onUbah(Math.min(maks, nilai + langkah))} aria-label="Tambah">+</button>
+      <button type="button" className={btn} disabled={disabled || nilai >= maks} onClick={() => { putarSuara('plus', { volume: 0.7 }); onUbah(Math.min(maks, nilai + langkah)); }} aria-label="Tambah">+</button>
     </div>
   );
 }
@@ -204,7 +210,7 @@ export function GeserMode({ mode, onUbah }) {
     if (mode === 'offline') {
       if (p <= 0.04 && !mulaiTahan.current) {
         mulaiTahan.current = performance.now(); raf.current = requestAnimationFrame(hitung);
-        timer.current = setTimeout(() => { navigator.vibrate?.(60); batalTahan(); setSeret(false); onUbah('online'); }, TAHAN_ONLINE_MS);
+        timer.current = setTimeout(() => { navigator.vibrate?.(60); putarSuara('switchOn', { volume: 0.85 }); batalTahan(); setSeret(false); onUbah('online'); }, TAHAN_ONLINE_MS);
       } else if (p > 0.04 && mulaiTahan.current) batalTahan();
     }
   };
@@ -212,7 +218,7 @@ export function GeserMode({ mode, onUbah }) {
     if (!seret) return;
     setSeret(false);
     const p = posRef.current;
-    if (mode === 'online' && p >= 0.9) { navigator.vibrate?.(40); onUbah('offline'); return; }
+    if (mode === 'online' && p >= 0.9) { navigator.vibrate?.(40); putarSuara('switchOff', { volume: 0.85 }); onUbah('offline'); return; }
     batalTahan();
     setPos(mode === 'offline' ? 1 : 0);
   };
@@ -249,6 +255,7 @@ export function KartuLayarPenuh({ atas, bawah, judul = 'KARTU RAHASIA', petunjuk
   const [tinggi, setTinggi] = useState(700);
   const [sudahIntip, setSudahIntip] = useState(false);
   const awal = useRef(0);
+  const intipSaatSeret = useRef(false);
 
   useEffect(() => {
     const h = () => setTinggi(window.innerHeight);
@@ -263,15 +270,23 @@ export function KartuLayarPenuh({ atas, bawah, judul = 'KARTU RAHASIA', petunjuk
   const turun = (e) => {
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
     awal.current = e.clientY + dy;
+    intipSaatSeret.current = false;
     setSeret(true);
   };
   const gerak = (e) => {
     if (!seret) return;
     const baru = Math.max(0, Math.min(MAKS_TARIK, awal.current - e.clientY));
     setDy(baru);
-    if (baru >= AMBANG_INTIP) setSudahIntip(true);
+    if (baru >= AMBANG_INTIP) {
+      setSudahIntip(true);
+      if (!intipSaatSeret.current) {
+        intipSaatSeret.current = true;
+        putarSuara('flickUp', { volume: 0.75 });
+      }
+    }
   };
   const lepas = () => {
+    if (seret && dy > 20) putarSuara('paper', { volume: 0.6 });
     setSeret(false);
     // Selalu kembali turun menutup kartu saat dilepas!
     setDy(0);

@@ -6,13 +6,13 @@ import { useEffect, useState } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, BarWaktu, Pesan, Kartu } from '@/components/ui';
 import { usePerekamTerbalik } from '@/hooks/usePerekamTerbalik';
-import { nada } from '@/lib/efek';
+import { putarSuara } from '@/lib/efek';
 
 // Komponen card VN (mirip voice note WhatsApp): lingkaran besar yang bisa diklik untuk putar.
 function CardVN({ onPutar, label = 'Putar suara', warna = '#5B2EFF', animasi = false }) {
   return (
     <div className="flex flex-col items-center gap-3 text-center">
-      <button onClick={onPutar} aria-label={label}
+      <button onClick={() => { putarSuara('panelTap2', { volume: 0.55 }); onPutar?.(); }} aria-label={label}
         className={`grid h-28 w-28 place-items-center rounded-full border-4 border-[#1A1033] shadow-[5px_5px_0_#1A1033] active:translate-y-[2px] ${animasi ? 'anim-denyut' : ''}`}
         style={{ background: warna }}>
         <span className="text-5xl">🔊</span>
@@ -38,14 +38,16 @@ export default function SuaraTerbalik({ s, meta }) {
     if (s.sayaPeniru && s.fase === 'tiru' && rekamTiruan.status === 'siap') aksi('tiruan_siap');
   }, [rekamTiruan.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Bunyi "berputar" saat animasi membalik.
+  // Bunyi kaset berputar balik saat animasi membalik.
   useEffect(() => {
     if (s.fase === 'membalik' || s.fase === 'membalik_tiruan') {
-      nada(440, 80, 'sawtooth', 0.06);
-      const t = setInterval(() => nada(440 + Math.random() * 200, 50, 'sawtooth', 0.04), 120);
-      return () => clearInterval(t);
+      const h = putarSuara('flippingRewind', { volume: 0.85, loop: true });
+      return () => h.stop();
     }
-  }, [s.fase]);
+    if (s.fase === 'hasil') {
+      putarSuara(s.pemenangId ? 'ding' : 'poof', { volume: 0.8 });
+    }
+  }, [s.fase, s.pemenangId]);
 
   if (s.fase === 'selesai') return <Layar warna={meta.warna}><Pesan emoji="🎉" judul="Semua giliran selesai!" /></Layar>;
   if (s.fase === 'hasil') {
@@ -107,8 +109,8 @@ export default function SuaraTerbalik({ s, meta }) {
             <Pesan emoji="🎙️" judul="Tirukan suara terbaliknya!" isi="Rekam suaramu meniru persis seperti suara terbalik tadi." anim={false} />
             {rekamTiruan.status === 'galat' && <p className="rounded-xl bg-[#FF5CA8] p-3 font-bold">Mikrofon gagal merekam. Coba rekam ulang atau tunggu waktu habis.</p>}
             {rekamTiruan.status === 'merekam'
-              ? <Tombol warna="#FF3B3B" className="!py-8" onClick={rekamTiruan.berhenti}>⏹ Selesai merekam</Tombol>
-              : <Tombol warna="#1A1033" className="!py-8" disabled={rekamTiruan.status === 'siap'} onClick={rekamTiruan.mulaiRekam}>🎙️ Rekam tiruan (maks. 6 dtk)</Tombol>}
+              ? <Tombol tanpaSuara warna="#FF3B3B" className="!py-8" onClick={() => { putarSuara('cassetteClose', { volume: 0.75 }); rekamTiruan.berhenti(); }}>⏹ Selesai merekam</Tombol>
+              : <Tombol tanpaSuara warna="#1A1033" className="!py-8" disabled={rekamTiruan.status === 'siap'} onClick={() => { putarSuara('cassetteOpen', { volume: 0.75 }); rekamTiruan.mulaiRekam(); }}>🎙️ Rekam tiruan (maks. 6 dtk)</Tombol>}
           </>
         ) : (
           <Pesan emoji="👂" judul={`${s.peniruNama} sedang meniru…`} isi="Tunggu sampai selesai, nanti pembicara menilai." />
@@ -131,8 +133,8 @@ export default function SuaraTerbalik({ s, meta }) {
                 Untuk online, tiruan tidak dikirim ke pembicara (audio besar). Maka pembicara hanya menilai berdasar
                 pengakuan peniru / suara lisan. Beri tombol benar/salah. */}
             <div className="grid grid-cols-2 gap-3">
-              <Tombol warna="#FF5CA8" terang={false} onClick={() => aksi('nilai', { benar: false })}>❌ Salah</Tombol>
-              <Tombol warna="#2EE6A6" terang={false} onClick={() => aksi('nilai', { benar: true })}>✅ Benar</Tombol>
+              <Tombol tanpaSuara warna="#FF5CA8" terang={false} onClick={() => { putarSuara('fart', { volume: 0.75 }); aksi('nilai', { benar: false }); }}>❌ Salah</Tombol>
+              <Tombol tanpaSuara warna="#2EE6A6" terang={false} onClick={() => { putarSuara('ding', { volume: 0.85 }); aksi('nilai', { benar: true }); }}>✅ Benar</Tombol>
             </div>
           </>
         ) : s.sayaPeniru ? (
@@ -157,8 +159,8 @@ export default function SuaraTerbalik({ s, meta }) {
           <Kartu className="text-center"><p className="text-sm font-black">Ucapkan kalimat ini</p><p className="text-3xl font-black">{s.frasa}</p></Kartu>
           {rekam.status === 'galat' && <p className="rounded-xl bg-[#FF5CA8] p-3 font-bold">Mikrofon gagal merekam. Coba rekam ulang atau lewati giliran.</p>}
           {rekam.status === 'merekam'
-            ? <Tombol warna="#FF3B3B" className="!py-8" onClick={rekam.berhenti}>⏹ Selesai merekam</Tombol>
-            : <Tombol warna="#1A1033" className="!py-8" disabled={rekam.status === 'siap'} onClick={rekam.mulaiRekam}>🎙️ Rekam (maks. 6 detik)</Tombol>}
+            ? <Tombol tanpaSuara warna="#FF3B3B" className="!py-8" onClick={() => { putarSuara('cassetteClose', { volume: 0.75 }); rekam.berhenti(); }}>⏹ Selesai merekam</Tombol>
+            : <Tombol tanpaSuara warna="#1A1033" className="!py-8" disabled={rekam.status === 'siap'} onClick={() => { putarSuara('cassetteOpen', { volume: 0.75 }); rekam.mulaiRekam(); }}>🎙️ Rekam (maks. 6 detik)</Tombol>}
           <Tombol warna="#FFFFFF" terang={false} kecil onClick={() => aksi('lewati')}>Lewati giliran</Tombol>
         </>
       ) : (

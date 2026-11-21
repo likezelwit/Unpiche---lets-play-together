@@ -8,6 +8,7 @@ import GachaTeks from '@/components/warna/GachaTeks';
 import PengambilFoto from '@/components/warna/PengambilFoto';
 import { ambilKonten } from '@/engine/konten.js';
 import { simpanFotoMemory } from '@/lib/memories';
+import { putarSuara } from '@/lib/efek';
 
 export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
   const items = useRef(ambilKonten('cari_barang', 50));
@@ -24,7 +25,9 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
 
   function mulaiCari() {
     setFase('cari');
+    putarSuara('startTimer', { volume: 0.75 });
     t.mulai(durasi, () => {
+      putarSuara('stopTimer', { volume: 0.7 });
       setIFoto(0);
       setFotos([]);
       setFase('foto');
@@ -50,6 +53,7 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
   }
 
   function beriNilai(isSah) {
+    putarSuara(isSah ? 'ding' : 'fart', { volume: 0.75 });
     const item = fotos[iNilai];
     if (item?.foto) {
       simpanFotoMemory({
@@ -104,7 +108,7 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
           <div key={target} className="anim-pop text-4xl font-black leading-tight sm:text-5xl">{target}</div>
           <p className="text-sm font-bold opacity-80">Setelah waktu habis, semua pemain memotret barang temuannya!</p>
         </div>
-        <Tombol kecil warna="#FFE14D" terang={false} onClick={() => { t.henti(); setIFoto(0); setFotos([]); setFase('foto'); }}>
+        <Tombol kecil tanpaSuara warna="#FFE14D" terang={false} onClick={() => { t.henti(); putarSuara('stopTimer', { volume: 0.7 }); setIFoto(0); setFotos([]); setFase('foto'); }}>
           📸 Semua siap? Langsung foto
         </Tombol>
       </Layar>
@@ -120,7 +124,7 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
           <p className="text-lg font-black">{cur.avatar} {cur.nama || 'Pemain'} — Foto: {target}</p>
         </div>
         <PengambilFoto key={`${ronde}-${cur.id}`} tanpaBidik onKirim={(h) => simpanFoto(h.foto)} kirimLabel="Kirim foto 📸" />
-        <Tombol kecil warna="#FFFFFF" terang={false} onClick={() => simpanFoto(null)}>🚫 Tidak ketemu (lewat)</Tombol>
+        <Tombol kecil tanpaSuara warna="#FFFFFF" terang={false} onClick={() => { putarSuara('poof', { volume: 0.65 }); simpanFoto(null); }}>🚫 Tidak ketemu (lewat)</Tombol>
       </Layar>
     );
   }
@@ -142,8 +146,8 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
           <p className="text-sm font-bold opacity-80">Apakah benda di foto sesuai dengan &ldquo;{target}&rdquo;?</p>
         </Kartu>
         <div className="mt-auto grid grid-cols-2 gap-3">
-          <Tombol warna="#FF5CA8" terang={false} onClick={() => beriNilai(false)}>👎 Tidak</Tombol>
-          <Tombol warna="#2EE6A6" terang={false} onClick={() => beriNilai(true)}>👍 Sah (+2)</Tombol>
+          <Tombol tanpaSuara warna="#FF5CA8" terang={false} onClick={() => beriNilai(false)}>👎 Tidak</Tombol>
+          <Tombol tanpaSuara warna="#2EE6A6" terang={false} onClick={() => beriNilai(true)}>👍 Sah (+2)</Tombol>
         </div>
       </Layar>
     );

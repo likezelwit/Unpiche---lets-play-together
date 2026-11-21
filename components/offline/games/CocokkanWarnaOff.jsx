@@ -13,6 +13,7 @@ import { useTimer, acak, tukarGiliranAntrean } from '../kit';
 import { kemiripan, warnaPalet, SKALA_FOTO } from '@/engine/warna.js';
 import { MS_CEK } from '@/engine/games/cocokkanWarna.js';
 import { simpanFotoMemory } from '@/lib/memories';
+import { putarSuara } from '@/lib/efek';
 
 export default function CocokkanWarnaOff({ pemain, opsi, meta, tambah, selesai }) {
   const [urutanIds, setUrutanIds] = useState(() => acak(pemain).map((p) => p.id));
@@ -33,8 +34,10 @@ export default function CocokkanWarnaOff({ pemain, opsi, meta, tambah, selesai }
   const awalX = useRef(null);
 
   function mulaiCari() {
+    putarSuara('startTimer', { volume: 0.7 });
     setFase('cari');
     t.mulai(durasi, () => {
+      putarSuara('stopTimer', { volume: 0.8 });
       setI(0);
       setFase('foto');
     });

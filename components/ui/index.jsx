@@ -5,7 +5,7 @@ import { useSisaMs } from '@/hooks/useSisaMs';
 import { usePengaturan } from '@/hooks/useIzin';
 import { WARNA_TEMA } from '@/lib/pengaturan.js';
 import { useMuat } from './Muat';
-import { getarDetikTerakhir } from '@/lib/efek';
+import { getarDetikTerakhir, putarSuara } from '@/lib/efek';
 
 export const INK = '#1A1033';
 
@@ -27,11 +27,15 @@ export function Layar({ warna = '#FFF8E7', children, className = '' }) {
 /* Tombol utama. Bila `muat` aktif, setiap ketukan menampilkan loading (durasi menyesuaikan kecepatan HP/koneksi) sebelum
    tindakan dijalankan. Mode 1 HP: aktif otomatis. Tambahkan `cepat` untuk tombol yang butuh respons instan (mis. Benar/Lewati).
    SEMUA tombol juga kena cooldown universal 0,5 detik (anti ketuk ganda) lewat useMuat().cooldown. */
-export function Tombol({ warna = '#5B2EFF', terang = true, kecil = false, cepat = false, muat, className = '', style, onClick, children, ...props }) {
+export function Tombol({ warna = '#5B2EFF', terang = true, kecil = false, cepat = false, tanpaSuara = false, muat, className = '', style, onClick, children, ...props }) {
   const { jalankan, otomatis, cooldown } = useMuat();
   const pakai = !cepat && (muat ?? otomatis) && typeof onClick === 'function';
-  const dibungkus = cooldown(typeof onClick === 'function' ? onClick : () => {});
-  const klik = pakai ? (e) => jalankan(() => onClick(e)) : dibungkus;
+  const saatKlik = (e) => {
+    if (!tanpaSuara) putarSuara('button', { volume: 0.55 });
+    return onClick?.(e);
+  };
+  const dibungkus = cooldown(typeof onClick === 'function' ? saatKlik : () => { if (!tanpaSuara) putarSuara('button', { volume: 0.55 }); });
+  const klik = pakai ? (e) => jalankan(() => { if (!tanpaSuara) putarSuara('button', { volume: 0.55 }); return onClick(e); }) : dibungkus;
   return (
     <button
       {...props}
@@ -87,9 +91,10 @@ export function Judul({ children, kecil }) {
   return <h1 className={`${kecil ? 'text-2xl' : 'text-4xl'} font-black leading-tight`}>{children}</h1>;
 }
 
-export function Chip({ aktif, children, ...props }) {
+export function Chip({ aktif, children, onClick, ...props }) {
   return (
     <button {...props} aria-pressed={aktif}
+      onClick={(e) => { putarSuara('panelTap1', { volume: 0.6 }); onClick?.(e); }}
       className={`min-h-[44px] rounded-full border-4 border-[#1A1033] px-4 py-2 text-base font-black transition ${aktif ? 'bg-[#1A1033] text-white' : 'bg-white'} disabled:opacity-60`}>
       {children}
     </button>
@@ -101,8 +106,8 @@ export function TombolJuri({ suaraSaya, onNilai }) {
   const { cooldown } = useMuat();
   return (
     <div className="grid grid-cols-2 gap-3">
-      <Tombol warna="#2EE6A6" terang={false} onClick={cooldown(() => onNilai(true))} disabled={suaraSaya !== null && suaraSaya !== undefined} className={suaraSaya === true ? 'ring-4 ring-[#1A1033]' : ''}>👍 Sah</Tombol>
-      <Tombol warna="#FF5CA8" terang={false} onClick={cooldown(() => onNilai(false))} disabled={suaraSaya !== null && suaraSaya !== undefined} className={suaraSaya === false ? 'ring-4 ring-[#1A1033]' : ''}>👎 Tidak</Tombol>
+      <Tombol tanpaSuara warna="#2EE6A6" terang={false} onClick={cooldown(() => { putarSuara('ding', { volume: 0.8 }); onNilai(true); })} disabled={suaraSaya !== null && suaraSaya !== undefined} className={suaraSaya === true ? 'ring-4 ring-[#1A1033]' : ''}>👍 Sah</Tombol>
+      <Tombol tanpaSuara warna="#FF5CA8" terang={false} onClick={cooldown(() => { putarSuara('fart', { volume: 0.75 }); onNilai(false); })} disabled={suaraSaya !== null && suaraSaya !== undefined} className={suaraSaya === false ? 'ring-4 ring-[#1A1033]' : ''}>👎 Tidak</Tombol>
     </div>
   );
 }
@@ -117,8 +122,14 @@ let _setPopUp = null;
 
 export function PopUpProvider({ children }) {
   const [data, setData] = useState(null);
-  useEffect(() => { _setPopUp = setData; return () => { _setPopUp = null; }; }, []);
-  const tutup = (hasil) => { data?.selesai?.(hasil); setData(null); };
+  useEffect(() => {
+    _setPopUp = (v) => {
+      if (v) putarSuara('hotOpen', { volume: 0.6 });
+      setData(v);
+    };
+    return () => { _setPopUp = null; };
+  }, []);
+  const tutup = (hasil) => { putarSuara('hotClose', { volume: 0.55 }); data?.selesai?.(hasil); setData(null); };
   return (
     <PopUiContext.Provider value={true}>
       {children}

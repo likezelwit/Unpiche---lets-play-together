@@ -131,6 +131,17 @@ export default function buatCarian(meta, jenisKonten) {
             targetKunci: s.fase === 'gacha',
           };
         },
+        onPemainBerubah() {
+          const aktif = ctx.aktif();
+          if (s.fase === 'foto' && aktif.length > 0 && aktif.every((p) => s.respon[p.id])) {
+            mulaiPeriksaSemua();
+          } else if (s.fase === 'periksa') {
+            const juriAktif = juri();
+            if (juriAktif.length === 0 || juriAktif.every((jid) => s.suara[jid] !== undefined)) {
+              tuntasPeriksa();
+            }
+          }
+        },
       };
     },
   };

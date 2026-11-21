@@ -7,6 +7,7 @@ import { BarSisa, OperHP, useTimer, acak, buatAntrean, tukarGiliranAntrean } fro
 import { ambilKonten } from '@/engine/konten.js';
 import { useSensorMiring } from '@/hooks/useSensorMiring';
 import PanelSensor from '@/components/game/PanelSensor';
+import { putarSuara } from '@/lib/efek';
 
 export default function DahiKataOff({ pemain, opsi, meta, tambah, selesai }) {
   const [antrean, setAntrean] = useState(() => buatAntrean(pemain, opsi.ronde, acak));
@@ -33,13 +34,27 @@ export default function DahiKataOff({ pemain, opsi, meta, tambah, selesai }) {
   const kataBaru = () => setKata(daftar.current.pop() ?? 'Kata habis!');
   const jawab = (ok) => {
     if (fase !== 'main') return;
+    putarSuara(ok ? 'ding' : 'poof', { volume: ok ? 0.8 : 0.65 });
     if (ok) { setBenar((b) => [...b, kata]); setKilat('#2EE6A6'); } else { setLewat((b) => [...b, kata]); setKilat('#FF5C5C'); }
     setTimeout(() => setKilat(null), 400);
     kataBaru();
   };
   const sensor = useSensorMiring({ aktif: fase === 'main', pantau: fase === 'siap', onBawah: () => jawab(true), onAtas: () => jawab(false) });
 
-  function mulaiMain() { kataBaru(); setFase('main'); t.mulai(durasi, () => setFase('jeda')); }
+  function mulaiMain() {
+    kataBaru();
+    setFase('main');
+    putarSuara('startTimer', { volume: 0.75 });
+    t.mulai(durasi, () => {
+      putarSuara('whistle', { volume: 0.75 });
+      setFase('jeda');
+    });
+  }
+  const dHitung = fase === 'hitung' ? Math.max(1, Math.min(3, Math.ceil((t.sisa || 0) / 1000))) : 0;
+  useEffect(() => {
+    if (fase !== 'hitung' || !dHitung) return;
+    putarSuara(dHitung === 3 ? 'tick' : dHitung === 2 ? 'tick2' : 'tick3', { volume: 0.7 });
+  }, [fase, dHitung]);
   const benarRef = useRef(0); benarRef.current = benar.length;
   useEffect(() => { if (fase === 'jeda' && penebak) tambah(penebak.id, benarRef.current); }, [fase]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -148,7 +163,7 @@ export default function DahiKataOff({ pemain, opsi, meta, tambah, selesai }) {
 
   return (
     <div
-      className="fixed z-50 flex flex-col justify-between gap-2 p-4 text-center text-[#1A1033]"
+      className="fixed z-50 flex flex-col justify-between gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] text-center text-[#1A1033]"
       style={gayaLandscape}
     >
       <div className="flex items-center gap-3">
@@ -156,8 +171,8 @@ export default function DahiKataOff({ pemain, opsi, meta, tambah, selesai }) {
           <BarSisa sisa={t.sisa} total={durasi} />
         </div>
         <button
-          onClick={() => { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); setFase('jeda'); }}
-          className="min-h-[44px] shrink-0 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-3 text-base font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
+          onClick={() => { putarSuara('stopTimer', { volume: 0.7 }); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); setFase('jeda'); }}
+          className="min-h-[42px] shrink-0 whitespace-nowrap rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-3 text-sm font-black text-white shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
         >✕ Keluar</button>
       </div>
 

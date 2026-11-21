@@ -67,6 +67,12 @@ export default {
           rondeKe: Math.min(rondeKe, ctx.pengaturan.ronde), total: ctx.pengaturan.ronde,
         };
       },
+      onPemainBerubah() {
+        const aktif = ctx.aktif();
+        if (s.fase === 'foto' && aktif.length > 0 && aktif.every((p) => s.kirim[p.id])) {
+          mulaiCek();
+        }
+      },
     };
   },
 };

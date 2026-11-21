@@ -2,6 +2,7 @@
 // components/offline/kit.jsx — Bahan bersama game mode 1 HP rame-rame.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Layar, Tombol, Kartu } from '@/components/ui';
+import { putarSuara } from '@/lib/efek';
 
 export { acak } from '@/engine/util.js';
 
@@ -83,7 +84,10 @@ export function OperHP({ pemain, warna, judul = 'Oper HP ke', isi, tombol, onSia
     awalX.current = null;
     dxRef.current = 0;
     setDx(0);
-    if (Math.abs(akhir) >= 40) onGantiPemain(akhir > 0 ? 1 : -1);
+    if (Math.abs(akhir) >= 40) {
+      putarSuara('whoosh', { volume: 0.65 });
+      onGantiPemain(akhir > 0 ? 1 : -1);
+    }
   };
 
   return (
@@ -120,7 +124,7 @@ export function PilihPemain({ daftar, onPilih, pilihan, kolom = 2 }) {
   return (
     <div className={`grid gap-3 ${kolom === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
       {daftar.map((p) => (
-        <Tombol cepat key={p.id} warna={pilihan === p.id ? '#1A1033' : '#FFFFFF'} terang={pilihan === p.id} className="!px-2 !py-3 !text-lg" onClick={() => onPilih(p.id)}>
+        <Tombol cepat tanpaSuara key={p.id} warna={pilihan === p.id ? '#1A1033' : '#FFFFFF'} terang={pilihan === p.id} className="!px-2 !py-3 !text-lg" onClick={() => { putarSuara('selectBlobby', { volume: 0.7 }); onPilih(p.id); }}>
           {p.avatar} {p.nama}
         </Tombol>
       ))}

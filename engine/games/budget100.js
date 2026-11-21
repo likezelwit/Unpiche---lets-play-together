@@ -89,6 +89,9 @@ export default {
     };
     const { atur, batal } = buatPengatur(ctx, s);
 
+    let putusTimer = null;
+    const batalPutusTimer = () => { if (putusTimer) { ctx.batalTimer(putusTimer); putusTimer = null; } };
+
     function bagianBerikut() {
       idxBagian++;
       // Cek apakah masih ada bagian dan setidaknya 1 pemain sanggup menawar bagian berikutnya
@@ -114,6 +117,7 @@ export default {
     }
 
     function selesaiEvaluasi() {
+      batalPutusTimer();
       batal();
       const [p1, p2] = pemainIds;
       const e1 = evaluasiProyekPintar(milik[p1], uang[p1], bagianDaftar);
@@ -240,6 +244,7 @@ export default {
           sayaPenawarTerakhir: s.penawarTerakhirId === id,
           siapLewati: s.siapLewati,
           catatanAksi: s.catatanAksi,
+          lawanTerputus: !ctx.terhubung(lawanId),
           saya: {
             id,
             nama: ctx.nama(id),
@@ -257,6 +262,28 @@ export default {
           evaluasiAkhir,
           sisaMs: sisa(s.berakhir),
         };
+      },
+
+      onPemainBerubah() {
+        if (s.fase !== 'tawar') return;
+        const adaIds = new Set(ctx.pemain().map((p) => p.id));
+        if (pemainIds.some((pid) => !adaIds.has(pid))) {
+          return selesaiEvaluasi();
+        }
+        const adaPutus = pemainIds.some((pid) => !ctx.terhubung(pid));
+        if (adaPutus) {
+          if (!putusTimer) {
+            putusTimer = ctx.timer(15000, () => {
+              putusTimer = null;
+              if (s.fase === 'tawar' && pemainIds.some((pid) => !ctx.terhubung(pid))) {
+                s.catatanAksi = 'Lawan terputus — proyek langsung dievaluasi.';
+                selesaiEvaluasi();
+              }
+            });
+          }
+        } else {
+          batalPutusTimer();
+        }
       },
 
       ringkasan() {

@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { Layar, Tombol, Pesan, Kartu } from '@/components/ui';
 import { antara } from '@/engine/util.js';
+import { putarSuara } from '@/lib/efek';
 
 const PAD = [
   { warna: '#E53935', nama: 'Merah' },
@@ -41,7 +42,10 @@ export default function MemoriOff({ pemain, meta, tambah, selesai }) {
     setNyala(null);
     const timer = [];
     seq.forEach((pad, i) => {
-      timer.push(setTimeout(() => setNyala(pad), 600 + i * langkahMs));
+      timer.push(setTimeout(() => {
+        setNyala(pad);
+        putarSuara('button2', { volume: 0.65, rate: 0.85 + pad * 0.08 });
+      }, 600 + i * langkahMs));
       timer.push(setTimeout(() => setNyala(null), 600 + i * langkahMs + langkahMs * 0.6));
     });
     const selesaiTonton = 600 + seq.length * langkahMs + 400;
@@ -52,12 +56,14 @@ export default function MemoriOff({ pemain, meta, tambah, selesai }) {
   function tekan(i) {
     if (fase !== 'jawab') return;
     navigator.vibrate?.(30);
+    putarSuara('button2', { volume: 0.7, rate: 0.85 + i * 0.08 });
     setNyala(i); setTimeout(() => setNyala(null), 180);
     const baru = [...masukan, i];
     setMasukan(baru);
     if (baru.length === seq.length) {
       const benar = baru.every((v, idx) => v === seq[idx]);
       if (benar) {
+        putarSuara('ding', { volume: 0.8 });
         tambah(pemainSekarang.id, 1);
         const next = (giliran + 1) % hidup.length;
         if (next === 0) {
@@ -79,10 +85,12 @@ export default function MemoriOff({ pemain, meta, tambah, selesai }) {
         setEliminasi((e) => [...e, pemainSekarang.id]);
         const hidupBaru = hidup.filter((id) => id !== pemainSekarang.id);
         if (hidupBaru.length <= 1) {
+          putarSuara('dingFinal', { volume: 0.85 });
           hidupBaru.forEach((id) => tambah(id, 3));
           setHidup(hidupBaru); setFase('selesai');
           return;
         }
+        putarSuara('fart', { volume: 0.75 });
         setHidup(hidupBaru);
         setGiliran((g) => (g >= hidupBaru.length ? 0 : g));
         setFase('tonton');

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, BarWaktu, Pesan } from '@/components/ui';
+import { putarSuara } from '@/lib/efek';
 
 const PAD = [
   { warna: '#E53935', nama: 'Merah' },
@@ -29,15 +30,27 @@ export default function Memori({ s, meta }) {
     if (s.fase !== 'tonton' || !s.urutan) return;
     const timer = [];
     s.urutan.forEach((p, i) => {
-      timer.push(setTimeout(() => setNyala(p), 600 + i * s.langkahMs));
+      timer.push(setTimeout(() => {
+        setNyala(p);
+        putarSuara('button2', { volume: 0.65, rate: 0.85 + p * 0.08 });
+      }, 600 + i * s.langkahMs));
       timer.push(setTimeout(() => setNyala(null), 600 + i * s.langkahMs + s.langkahMs * 0.6));
     });
     return () => timer.forEach(clearTimeout);
   }, [s.fase, s.ronde]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (s.fase === 'jeda') {
+      putarSuara((s.eliminasi || []).length === 0 ? 'ding' : 'fart', { volume: 0.75 });
+    } else if (s.fase === 'selesai') {
+      putarSuara('dingFinal', { volume: 0.85 });
+    }
+  }, [s.fase, s.ronde]); // eslint-disable-line react-hooks/exhaustive-deps
+
   function tekan(i) {
     if (s.penonton || s.fase !== 'ulang' || !s.sayaHidup || sudahKirim) return;
     navigator.vibrate?.(30);
+    putarSuara('button2', { volume: 0.7, rate: 0.85 + i * 0.08 });
     setNyala(i); setTimeout(() => setNyala(null), 180);
     const baru = [...masukan, i];
     setMasukan(baru);

@@ -4,9 +4,11 @@
 // POV Penebak: kanvas putih di tengah, card chat di bawah (scroll ke atas untuk riwayat, otomatis di bawah untuk pesan baru),
 // input chat maks 15 kata, penebak benar muncul warna hijau tanpa bocorkan kata. Tanpa scroll halaman utama.
 import { useEffect, useRef, useState } from 'react';
+import { Clock, Maximize2, Minimize2, Send } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, BarWaktu, Pesan, Kartu, Detik } from '@/components/ui';
 import KanvasGambar, { KanvasTampil } from '@/components/gambar/KanvasGambar';
+import { putarSuara } from '@/lib/efek';
 
 const hitungKata = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
 
@@ -42,6 +44,21 @@ export default function TebakGambar({ s, meta }) {
     if (!s.sayaPenggambar && fullScreen) keluarFullScreen();
   }, [s.giliran, s.sayaPenggambar]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const prevBenarRef = useRef(0);
+  const jmlBenar = (s.chatTebak || []).filter((c) => c.benar).length;
+
+  useEffect(() => {
+    if (s.fase === 'gambar') putarSuara('startTimer', { volume: 0.7 });
+    else if (s.fase === 'hasil') putarSuara('stopTimer', { volume: 0.75 });
+  }, [s.fase, s.giliran]);
+
+  useEffect(() => {
+    if (jmlBenar > prevBenarRef.current) {
+      putarSuara('ding', { volume: 0.85 });
+    }
+    prevBenarRef.current = jmlBenar;
+  }, [jmlBenar]);
+
   // Auto-scroll chat ke pesan paling bawah agar user tidak perlu scroll ke bawah manual (tetap bisa scroll ke atas)
   useEffect(() => {
     const el = chatRef.current;
@@ -76,6 +93,7 @@ export default function TebakGambar({ s, meta }) {
     const bersih = tebak.trim();
     if (!bersih || s.sayaSudahTebak || s.penonton) return;
     const kataArr = bersih.split(/\s+/).filter(Boolean).slice(0, 15);
+    putarSuara('spitOut2', { volume: 0.65 });
     aksi('tebak', { teks: kataArr.join(' ') });
     setTebak('');
   };
@@ -115,26 +133,32 @@ export default function TebakGambar({ s, meta }) {
   if (s.sayaPenggambar) {
     const rotasi = fullScreen && isPortrait;
     const studioKonten = (
-      <div className="flex h-full w-full flex-col gap-2 bg-[#64B5F6] p-2.5 text-[#1A1033]">
+      <div className={`flex h-full w-full flex-col gap-2 bg-[#64B5F6] py-2 text-[#1A1033] ${fullScreen ? 'pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))]' : 'px-2.5'}`}>
         {/* Header penggambar */}
         <div className="flex shrink-0 items-center justify-between gap-2 rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] px-3 py-1.5 shadow-[3px_3px_0_#1A1033]">
           <div className="min-w-0">
-            <span className="text-[10px] font-black uppercase opacity-70">Gambar kata ini</span>
-            <p className="truncate text-lg font-black leading-tight text-[#5B2EFF]">{s.kata}</p>
+            <span className="block text-[10px] font-black uppercase leading-none opacity-65">Gambar kata ini</span>
+            <p className="mt-0.5 truncate text-base font-black leading-tight text-[#5B2EFF] sm:text-lg">{s.kata}</p>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="rounded-full border-2 border-[#1A1033] bg-[#2EE6A6] px-2.5 py-0.5 text-xs font-black">
-              ✅ {s.sudahTebak?.length ?? 0} tebak
+          <div className="flex shrink-0 items-center gap-1.5">
+            <span className="whitespace-nowrap rounded-full border-2 border-[#1A1033] bg-[#2EE6A6] px-2.5 py-0.5 text-xs font-black tabular-nums">
+              ✅ {s.sudahTebak?.length ?? 0}
             </span>
-            <span className="rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] px-2.5 py-1 text-sm font-black tabular-nums">
-              ⏱️ <Detik sisaMs={s.sisaMs} versi={s._n} />d
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] px-2.5 py-1 text-xs font-black tabular-nums sm:text-sm">
+              <Clock className="h-3.5 w-3.5" />
+              <Detik sisaMs={s.sisaMs} versi={s._n} />d
             </span>
             <button
               type="button"
-              onClick={fullScreen ? keluarFullScreen : masukFullScreen}
-              className="min-h-[36px] shrink-0 rounded-xl border-2 border-[#1A1033] bg-[#1A1033] px-2.5 text-xs font-black text-white active:translate-y-[1px]"
+              onClick={() => {
+                putarSuara('selectBlobby', { volume: 0.65 });
+                if (fullScreen) keluarFullScreen();
+                else masukFullScreen();
+              }}
+              className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#1A1033] px-2.5 text-xs font-black text-white active:translate-y-[1px]"
             >
-              {fullScreen ? '↙ Normal' : '⛶ Full Screen'}
+              {fullScreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+              <span>{fullScreen ? 'Normal' : 'Full'}</span>
             </button>
           </div>
         </div>
@@ -183,7 +207,7 @@ export default function TebakGambar({ s, meta }) {
     }
 
     return (
-      <div className="mx-auto flex h-[calc(100dvh-var(--bar,3.25rem))] w-full max-w-2xl flex-col overflow-hidden">
+      <div className="mx-auto flex h-[calc(100dvh-var(--bar,3.5rem))] w-full max-w-2xl flex-col overflow-hidden">
         {studioKonten}
       </div>
     );
@@ -194,7 +218,7 @@ export default function TebakGambar({ s, meta }) {
   const daftarChat = s.chatTebak || [];
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-var(--bar,3.25rem))] w-full max-w-md flex-col gap-2 overflow-hidden px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 text-[#1A1033]">
+    <div className="mx-auto flex h-[calc(100dvh-var(--bar,3.5rem))] w-full max-w-md flex-col gap-2 overflow-hidden px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 text-[#1A1033]">
       {/* Info penggambar & waktu */}
       <div className="flex shrink-0 items-center justify-between gap-2 rounded-2xl border-4 border-[#1A1033] bg-white px-3 py-1.5 shadow-[3px_3px_0_#1A1033]">
         <p className="min-w-0 truncate text-sm font-black">
@@ -278,9 +302,10 @@ export default function TebakGambar({ s, meta }) {
           <button
             type="submit"
             disabled={!tebak.trim()}
-            className="min-h-[48px] shrink-0 rounded-2xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 text-sm font-black text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[2px] disabled:opacity-45"
+            className="inline-flex min-h-[48px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 text-sm font-black text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[2px] disabled:opacity-45"
           >
-            💬 Kirim
+            <Send className="h-4 w-4" />
+            <span>Kirim</span>
           </button>
         </form>
       )}

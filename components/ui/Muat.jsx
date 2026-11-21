@@ -3,7 +3,7 @@
 // cepat → ±0,2 detik; lambat → lebih lama. Sambil loading layar terkunci (sekaligus jadi "cooldown" anti ketuk ganda).
 // Selain itu, ada cooldown universal 0,5 detik untuk SEMUA tombol (termasuk `cepat`/tombol juri) supaya tak kepencet ganda.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { infoKecepatan, nada } from '@/lib/efek';
+import { infoKecepatan, putarSuara } from '@/lib/efek';
 
 const PESAN = ['Menyiapkan…', 'Mengocok kartu…', 'Memanaskan mesin…', 'Merapikan meja…', 'Sebentar ya…', 'Menyalakan lampu…'];
 const EMOJI = ['🎲', '🎯', '🃏', '🎪', '🎨', '🕹️'];
@@ -26,7 +26,7 @@ export function MuatProvider({ otomatis = false, children }) {
     const { durasi, lambat } = infoKecepatan();
     const i = (dorong.current++) % PESAN.length;
     setTampil({ pesan: pesan || PESAN[i], emoji: EMOJI[i], lambat });
-    nada(520, 70, 'square', 0.08);
+    putarSuara('button2', { volume: 0.5 });
     const mulai = performance.now();
     await new Promise((r) => setTimeout(r, durasi));
     let hasil;

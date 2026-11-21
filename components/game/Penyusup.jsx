@@ -1,8 +1,9 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, BarWaktu, Pesan, Kartu } from '@/components/ui';
 import { CekKata, KartuLayarPenuh, IsiKataBesar } from '@/components/ui/interaksi';
+import { putarSuara } from '@/lib/efek';
 
 const namaPeran = (peran, modePeran) => {
   if (peran === 'warga') return 'Warga';
@@ -64,6 +65,28 @@ export default function Penyusup({ s, meta }) {
   const [kata, setKata] = useState('');
   const [tebakan, setTebakan] = useState('');
   const aturPeran = s.modePeran === 'atur_peran';
+
+  useEffect(() => {
+    if (s.fase === 'petunjuk') {
+      const h = putarSuara('imposterTimer', { volume: 0.4, loop: true });
+      return () => h.stop();
+    }
+    if (s.fase === 'voting') {
+      putarSuara('imposterVote', { volume: 0.85 });
+    } else if (s.fase === 'hasil_vote') {
+      if (s.diusir) {
+        putarSuara('takeEject', { volume: 0.8 });
+        const t = setTimeout(() => {
+          putarSuara(s.diusir.peran === 'warga' ? 'revealCivilian' : 'revealImposter', { volume: 0.85 });
+        }, 420);
+        return () => clearTimeout(t);
+      } else {
+        putarSuara('poof', { volume: 0.75 });
+      }
+    } else if (s.fase === 'selesai') {
+      putarSuara(s.pemenang === 'warga' ? 'revealCivilian' : 'revealImposter', { volume: 0.9 });
+    }
+  }, [s.fase, s.diusir?.id, s.diusir?.peran, s.pemenang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (s.fase === 'peran') {
     if (s.penonton) {

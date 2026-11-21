@@ -6,6 +6,7 @@ import PenyetelWarna, { RACIK_AWAL } from '@/components/warna/PenyetelWarna';
 import PapanRonde from '@/components/warna/PapanRonde';
 import { BarSisa, OperHP, useTimer, acak, tukarGiliranAntrean } from '../kit';
 import { hslKeHex, kemiripan, warnaAcak, SKALA_RACIK } from '@/engine/warna.js';
+import { putarSuara } from '@/lib/efek';
 
 export default function RacikWarnaOff({ pemain, opsi, meta, tambah, selesai }) {
   const [urutanIds, setUrutanIds] = useState(() => acak(pemain).map((p) => p.id));
@@ -24,6 +25,7 @@ export default function RacikWarnaOff({ pemain, opsi, meta, tambah, selesai }) {
 
   function kunci() {
     t.henti();
+    putarSuara('takeClose', { volume: 0.8 });
     const h = hslKeHex(...hslRef.current), pct = kemiripan(h, target, SKALA_RACIK);
     tambah(cur.id, Math.round(pct / 10));
     setHasil((x) => [...x, { id: cur.id, nama: cur.nama, hex: h, pct }]);
@@ -52,7 +54,7 @@ export default function RacikWarnaOff({ pemain, opsi, meta, tambah, selesai }) {
         isi={`Kamu punya ${opsi.durasi} detik untuk meracik warna yang mirip target.`}
         tombol="Aku siap — mulai racik"
         onGantiPemain={(arah) => setUrutanIds((u) => tukarGiliranAntrean(u, i, pemain, arah))}
-        onSiap={() => { setHsl(RACIK_AWAL); setFase('racik'); t.mulai(durasi, kunci); }}
+        onSiap={() => { putarSuara('startTimer', { volume: 0.7 }); setHsl(RACIK_AWAL); setFase('racik'); t.mulai(durasi, kunci); }}
       />
     );
   }
@@ -65,7 +67,7 @@ export default function RacikWarnaOff({ pemain, opsi, meta, tambah, selesai }) {
         <div style={{ background: hex }} className="grid place-items-center"><span className="rounded-lg bg-[#1A1033]/70 px-2 py-1 text-sm font-black text-white">RACIKANMU</span></div>
       </div>
       <PenyetelWarna hsl={hsl} onUbah={setHsl} />
-      <Tombol cepat warna="#1A1033" onClick={kunci}>🔒 Kunci jawaban</Tombol>
+      <Tombol cepat tanpaSuara warna="#1A1033" onClick={kunci}>🔒 Kunci jawaban</Tombol>
     </Layar>
   );
 }

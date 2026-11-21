@@ -53,8 +53,15 @@ export default {
       };
     }
 
+    let putusTimer = null;
+    const batalPutusTimer = () => { if (putusTimer) { ctx.batalTimer(putusTimer); putusTimer = null; } };
+
     function berikut() {
+      batalPutusTimer();
       gi++;
+      while (gi < total && ctx.aktif().length > 0 && !ctx.terhubung(urutan[gi])) {
+        gi++;
+      }
       if (gi >= total) {
         batal();
         s.fase = 'selesai';
@@ -70,6 +77,7 @@ export default {
     }
 
     function keHasil() {
+      batalPutusTimer();
       if (s.fase !== 'gambar') return;
       atur('hasil', 5500, berikut);
     }
@@ -168,6 +176,25 @@ export default {
           chatTebak: s.chatTebak,
           sudahTebak: s.sudahTebak,
         };
+      },
+
+      onPemainBerubah() {
+        if (s.fase !== 'gambar') return;
+        const penebakAktif = ctx.aktif().filter((p) => p.id !== s.penggambarId);
+        if (penebakAktif.length > 0 && penebakAktif.every((p) => s.sudahTebak.includes(p.id))) {
+          batalPutusTimer();
+          return atur('gambar', 1500, keHasil);
+        }
+        if (s.penggambarId && !ctx.terhubung(s.penggambarId)) {
+          if (!putusTimer) {
+            putusTimer = ctx.timer(10000, () => {
+              putusTimer = null;
+              if (s.fase === 'gambar' && !ctx.terhubung(s.penggambarId)) keHasil();
+            });
+          }
+        } else {
+          batalPutusTimer();
+        }
       },
     };
   },

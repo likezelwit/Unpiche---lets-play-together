@@ -3,10 +3,12 @@
 // Tiap pemain bergiliran menggambar 1x (acak merata, tak ada yang menggambar 2x).
 // Penggambar intip kata rahasia dulu, lalu menggambar dengan KanvasGambar (2 jari zoom/geser, alat di KIRI, mendukung Full Screen landscape).
 import { useEffect, useRef, useState } from 'react';
+import { Check, Clock, Maximize2, Minimize2 } from 'lucide-react';
 import { Layar, Tombol, Kartu } from '@/components/ui';
 import { OperHP, useTimer, acak, tukarGiliranAntrean } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
 import KanvasGambar, { KanvasTampil } from '@/components/gambar/KanvasGambar';
+import { putarSuara } from '@/lib/efek';
 
 const POIN_PENEBANG = [6, 5, 4, 2, 2, 1];
 
@@ -58,7 +60,9 @@ export default function TebakGambarOff({ pemain, opsi, meta, tambah, selesai }) 
     setPenebakUrut([]);
     setIntipDiKanvas(false);
     setFase('gambar');
+    putarSuara('startTimer', { volume: 0.75 });
     t.mulai(durasiMs, () => {
+      putarSuara('stopTimer', { volume: 0.75 });
       keluarFullScreen();
       setFase('nilai');
     });
@@ -66,12 +70,17 @@ export default function TebakGambarOff({ pemain, opsi, meta, tambah, selesai }) 
 
   function selesaiMenggambar() {
     t.henti();
+    putarSuara('stopTimer', { volume: 0.75 });
     keluarFullScreen();
     setFase('nilai');
   }
 
   function togglePenebak(id) {
-    setPenebakUrut((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    setPenebakUrut((prev) => {
+      const ada = prev.includes(id);
+      putarSuara(ada ? 'panelTap2' : 'ding', { volume: ada ? 0.55 : 0.75 });
+      return ada ? prev.filter((x) => x !== id) : [...prev, id];
+    });
   }
 
   function simpanDanLanjut() {
@@ -164,36 +173,43 @@ export default function TebakGambarOff({ pemain, opsi, meta, tambah, selesai }) 
   // FASE MENGGAMBAR
   const rotasi = fullScreen && isPortrait;
   const studio = (
-    <div className="flex h-full w-full flex-col gap-2 bg-[#64B5F6] p-2.5 text-[#1A1033]">
+    <div className={`flex h-full w-full flex-col gap-2 bg-[#64B5F6] py-2 text-[#1A1033] ${fullScreen ? 'pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))]' : 'px-2.5'}`}>
       <div className="flex shrink-0 items-center justify-between gap-2 rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] px-3 py-1.5 shadow-[3px_3px_0_#1A1033]">
         <button
           type="button"
-          onClick={() => setIntipDiKanvas((v) => !v)}
+          onClick={() => { putarSuara('panelTap2', { volume: 0.55 }); setIntipDiKanvas((v) => !v); }}
           className="min-w-0 rounded-xl border-2 border-[#1A1033] bg-white px-2.5 py-1 text-left active:translate-y-[1px]"
         >
-          <span className="block text-[10px] font-black opacity-70">{intipDiKanvas ? 'Ketuk sembunyikan' : '👁️ Intip kata'}</span>
-          <span className="block truncate text-sm font-black text-[#5B2EFF]">
+          <span className="block text-[10px] font-black leading-none opacity-65">{intipDiKanvas ? 'Ketuk sembunyikan' : '👁️ Intip kata'}</span>
+          <span className="mt-0.5 block truncate text-sm font-black text-[#5B2EFF]">
             {intipDiKanvas ? kata : '••••••'}
           </span>
         </button>
 
-        <div className="flex items-center gap-1.5">
-          <span className="rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] px-2.5 py-1 text-sm font-black tabular-nums">
-            ⏱️ {Math.ceil(t.sisa / 1000)}d
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] px-2.5 py-1 text-xs font-black tabular-nums sm:text-sm">
+            <Clock className="h-3.5 w-3.5" />
+            {Math.ceil(t.sisa / 1000)}d
           </span>
           <button
             type="button"
             onClick={selesaiMenggambar}
-            className="min-h-[36px] rounded-xl border-2 border-[#1A1033] bg-[#2EE6A6] px-2.5 text-xs font-black text-[#1A1033] active:translate-y-[1px]"
+            className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#2EE6A6] px-2.5 text-xs font-black text-[#1A1033] active:translate-y-[1px]"
           >
-            ✅ Selesai
+            <Check className="h-3.5 w-3.5" />
+            <span>Selesai</span>
           </button>
           <button
             type="button"
-            onClick={fullScreen ? keluarFullScreen : masukFullScreen}
-            className="min-h-[36px] rounded-xl border-2 border-[#1A1033] bg-[#1A1033] px-2.5 text-xs font-black text-white active:translate-y-[1px]"
+            onClick={() => {
+              putarSuara('selectBlobby', { volume: 0.65 });
+              if (fullScreen) keluarFullScreen();
+              else masukFullScreen();
+            }}
+            className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#1A1033] px-2.5 text-xs font-black text-white active:translate-y-[1px]"
           >
-            {fullScreen ? '↙ Normal' : '⛶ Full'}
+            {fullScreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+            <span>{fullScreen ? 'Normal' : 'Full'}</span>
           </button>
         </div>
       </div>
@@ -233,7 +249,7 @@ export default function TebakGambarOff({ pemain, opsi, meta, tambah, selesai }) 
   }
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-var(--bar,4rem))] w-full max-w-2xl flex-col overflow-hidden">
+    <div className="mx-auto flex h-[calc(100dvh-var(--bar,3.5rem))] w-full max-w-2xl flex-col overflow-hidden">
       {studio}
     </div>
   );

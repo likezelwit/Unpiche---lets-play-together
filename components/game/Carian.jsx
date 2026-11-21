@@ -6,11 +6,18 @@ import { Layar, Tombol, BarWaktu, Pesan, Kartu, TombolJuri } from '@/components/
 import GachaTeks from '@/components/warna/GachaTeks';
 import PengambilFoto from '@/components/warna/PengambilFoto';
 import { simpanFotoMemory } from '@/lib/memories';
+import { putarSuara } from '@/lib/efek';
 
 export default function Carian({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
   const teksTarget = s.target && typeof s.target === 'object' ? s.target.nama.toUpperCase() : s.target;
   const sayaPemilik = s.pemilikId === idPemain;
+
+  useEffect(() => {
+    if (s.fase === 'cari') putarSuara('startTimer', { volume: 0.75 });
+    else if (s.fase === 'foto') putarSuara('stopTimer', { volume: 0.7 });
+    else if (s.fase === 'hasil') putarSuara(s.pemenangId ? 'ding' : 'poof', { volume: 0.75 });
+  }, [s.fase, s.rondeKe, s.pemenangId]);
 
   useEffect(() => {
     if (s.fase === 'periksa' && s.fotoSaatIni && s.pemilikNama) {
@@ -101,7 +108,7 @@ export default function Carian({ s, meta }) {
           📸 Foto: {teksTarget} ({s.sudahKirim}/{s.jumlahAktif})
         </p>
         <PengambilFoto key={s.rondeKe} tanpaBidik onKirim={(h) => aksi('foto', { foto: h.foto })} kirimLabel="Kirim foto 📸" />
-        <Tombol kecil warna="#FFFFFF" terang={false} onClick={() => aksi('tidak_ketemu')}>🚫 Tidak ketemu</Tombol>
+        <Tombol kecil tanpaSuara warna="#FFFFFF" terang={false} onClick={() => { putarSuara('poof', { volume: 0.65 }); aksi('tidak_ketemu'); }}>🚫 Tidak ketemu</Tombol>
       </Layar>
     );
   }

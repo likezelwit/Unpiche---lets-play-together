@@ -73,18 +73,30 @@ export default {
     const msVoting = () => sahkanDurasi(ctx.pengaturan.durasiVoting ?? 45) * 1000;
     const msPeran = () => sahkanDurasi(ctx.pengaturan.durasiPeran ?? 15) * 1000;
 
+    let putusTimer = null;
+    const batalPutusTimer = () => { if (putusTimer) { ctx.batalTimer(putusTimer); putusTimer = null; } };
+    const hidupAktif = () => {
+      const ha = hidup.filter((id) => ctx.terhubung(id));
+      return ha.length > 0 ? ha : hidup;
+    };
+
     function mulaiPutaran() {
+      batalPutusTimer();
       s.putaran++;
-      s.urutanBicara = acak(hidup); s.idx = -1; giliranBicara();
+      s.urutanBicara = acak(hidupAktif()); s.idx = -1; giliranBicara();
     }
     function giliranBicara() {
+      batalPutusTimer();
       s.idx++;
+      while (s.idx < s.urutanBicara.length && hidupAktif().length > 0 && !ctx.terhubung(s.urutanBicara[s.idx])) {
+        s.idx++;
+      }
       if (s.idx >= s.urutanBicara.length) return mulaiVoting();
       s.giliranId = s.urutanBicara[s.idx];
       // Timer habis → anggap diam (catat "…") lalu lanjut ke orang berikutnya. Otomatis ganti.
       atur('petunjuk', msPetunjuk(), () => { s.petunjuk.push({ id: s.giliranId, putaran: s.putaran, kata: '…' }); giliranBicara(); });
     }
-    function mulaiVoting() { s.suara = {}; s.giliranId = null; atur('voting', msVoting(), hitungVote); }
+    function mulaiVoting() { batalPutusTimer(); s.suara = {}; s.giliranId = null; atur('voting', msVoting(), hitungVote); }
     function hitungVote() {
       const t = {};
       Object.values(s.suara).forEach((x) => { t[x] = (t[x] || 0) + 1; });
@@ -149,8 +161,8 @@ export default {
           giliranBicara();
         } else if (aksi === 'vote' && s.fase === 'voting' && hidup.includes(id) && (data.id === '__SKIP__' || (hidup.includes(data.id) && data.id !== id))) {
           s.suara[id] = data.id;
-          // Semua sudah vote → hitung segera (tak tunggu timer).
-          if (hidup.every((h) => s.suara[h])) hitungVote();
+          // Semua pemain aktif sudah vote → hitung segera (tak tunggu timer).
+          if (hidupAktif().every((h) => s.suara[h])) hitungVote();
         } else if (aksi === 'tebak' && s.fase === 'tebak_mrwhite' && id === s.diusir?.id) {
           if (normal(data.kata) === normal(kataWarga)) akhiri('musuh', 'Mr. White berhasil menebak kata warga!');
           else cekMenang();
@@ -176,6 +188,32 @@ export default {
           sayaDiusir: s.diusir?.id === id, pemenang: s.pemenang, alasan: s.alasan,
           ungkap: s.fase === 'selesai' ? { kataWarga, kataPenyusup, peran, adaPenyusup: adaPenyusup(), modePeran: mode } : null,
         };
+      },
+      onPemainBerubah() {
+        const adaIds = new Set(ctx.pemain().map((p) => p.id));
+        const sebelum = hidup.length;
+        hidup = hidup.filter((id) => adaIds.has(id));
+        if (hidup.length < sebelum && s.fase !== 'selesai' && s.fase !== 'hasil_vote') {
+          const warga = jumlahWarga(), musuh = hidup.length - warga;
+          if (musuh === 0 || musuh >= warga) return cekMenang();
+        }
+        if (s.fase === 'petunjuk' && s.giliranId) {
+          if (!ctx.terhubung(s.giliranId)) {
+            if (!putusTimer) {
+              putusTimer = ctx.timer(8000, () => {
+                putusTimer = null;
+                if (s.fase === 'petunjuk' && s.giliranId && !ctx.terhubung(s.giliranId)) {
+                  s.petunjuk.push({ id: s.giliranId, putaran: s.putaran, kata: '…' });
+                  giliranBicara();
+                }
+              });
+            }
+          } else {
+            batalPutusTimer();
+          }
+        } else if (s.fase === 'voting') {
+          if (hidupAktif().every((h) => s.suara[h])) hitungVote();
+        }
       },
       ringkasan: () => (s.pemenang ? `${s.pemenang === 'warga' ? 'Warga' : isAturPeran() ? 'Impostor' : 'Penyusup'} menang. ${s.alasan}` : null),
     };

@@ -71,17 +71,25 @@ export class MesinHost {
     const urut = [...daftar].sort((a, b) => (a.urut || 0) - (b.urut || 0) || (a.id < b.id ? -1 : 1));
     const lama = new Map(this.room.pemain.map((p) => [p.id, p]));
     const sekarang = Date.now();
+    let berubahKoneksi = urut.length !== this.room.pemain.length;
     this.room.pemain = urut.map((d) => {
-      const p = lama.get(d.id) || { id: d.id, skor: 0, afkSejak: null };
+      const prev = lama.get(d.id);
+      const p = prev || { id: d.id, skor: 0, afkSejak: null };
       p.nama = d.nama; p.avatar = d.avatar; p.siap = Boolean(d.siap); p.penonton = Boolean(d.penonton);
       const baruTerhubung = Boolean(d.terhubung);
+      if (!prev || prev.terhubung !== baruTerhubung) berubahKoneksi = true;
       // Catat kapan pemain mulai AFK (terputus). Dipakai oleh cekAFK().
       if (baruTerhubung) p.afkSejak = null;
       else if (p.afkSejak === null) p.afkSejak = sekarang;
       p.terhubung = baruTerhubung;
       return p;
     });
-    if (this.room.status === 'BERMAIN' && this.rt) this.jadwalKirim();
+    if (this.room.status === 'BERMAIN' && this.rt) {
+      if (berubahKoneksi) {
+        try { this.rt.instance?.onPemainBerubah?.(); } catch (e) { console.error('Galat onPemainBerubah:', this.rt.meta?.id, e); }
+      }
+      this.jadwalKirim();
+    }
   }
 
   /** Cek AFK: kembalikan daftar id yang sudah AFK melebihi batas. Host lebih cepat. */
@@ -241,6 +249,7 @@ export class MesinHost {
       registri: () => GAME.semua(),
       pemain: () => room.pemain.filter((p) => !p.penonton),
       aktif: () => room.pemain.filter((p) => p.terhubung && !p.penonton),
+      terhubung: (id) => Boolean(room.pemain.find((p) => p.id === id)?.terhubung),
       nama: (id) => room.pemain.find((p) => p.id === id)?.nama ?? '—',
       skor: (id) => room.pemain.find((p) => p.id === id)?.skor ?? 0,
       tambahSkor: (id, n) => { const p = room.pemain.find((x) => x.id === id); if (p) p.skor += n; },

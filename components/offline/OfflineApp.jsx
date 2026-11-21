@@ -1,6 +1,7 @@
 'use client';
 // components/offline/OfflineApp.jsx — Mode "1 HP rame-rame": satu perangkat dipakai bergantian. Tanpa room, tanpa Firebase.
 import { useEffect, useState } from 'react';
+import { HelpCircle, LogOut, Settings } from 'lucide-react';
 import { Layar, Tombol, Kartu, Chip, Judul, usePopUp } from '@/components/ui';
 import { GeserMode, Stepper } from '@/components/ui/interaksi';
 import Setting from '@/components/ui/Setting';
@@ -12,6 +13,7 @@ import { MAKS_RONDE, MIN_DURASI_DETIK, MAKS_DURASI_DETIK } from '@/engine/util.j
 import { DAFTAR_OFFLINE, MAKS_PEMAIN_OFFLINE } from './daftar';
 import MemoriesCard from '@/components/ui/MemoriesCard';
 import { simpanMatchMemory } from '@/lib/memories';
+import { putarSuara } from '@/lib/efek';
 
 const AVATAR = ['😎', '🤠', '🥳', '🤪', '😈', '🐱', '🦊', '🐸', '🐼', '👽', '🤖', '🦄', '🐯', '🐵', '🦁', '🐙', '🐧', '🦖', '🍉', '🌵'];
 const KUNCI = 'unpiche_pemain_1hp';
@@ -54,9 +56,9 @@ export default function OfflineApp({ mode, onUbahMode }) {
   const simpanTotal = (t) => { setTotal(t); try { localStorage.setItem(KUNCI_TOTAL, JSON.stringify(t)); } catch {} };
   const simpan = (p) => { setPemain(p); try { localStorage.setItem(KUNCI, JSON.stringify(p)); } catch {} };
 
-  const pilihGame = (g) => { setGame(g); setOpsi({ ...g.bawaan }); setLayar('atur'); };
+  const pilihGame = (g) => { putarSuara('selectBlobby', { volume: 0.7 }); setGame(g); setOpsi({ ...g.bawaan }); setLayar('atur'); };
   // Mulai / main lagi: selalu diawali hitung mundur 3 detik
-  const mulai = () => { setSkor(Object.fromEntries(pemain.map((p) => [p.id, 0]))); setRingkasan(null); setUlang((u) => u + 1); setLayar('hitung'); };
+  const mulai = () => { putarSuara('diceSpin', { volume: 0.7 }); setSkor(Object.fromEntries(pemain.map((p) => [p.id, 0]))); setRingkasan(null); setUlang((u) => u + 1); setLayar('hitung'); };
   const tambah = (id, n) => setSkor((s) => ({ ...s, [id]: (s[id] ?? 0) + n }));
   const selesai = (r) => {
     const teksRingkas = typeof r === 'string' ? r : '';
@@ -80,21 +82,33 @@ export default function OfflineApp({ mode, onUbahMode }) {
   if (layar === 'main') {
     const { Komponen } = game;
     return (
-      <div key={`m${ulang}`} className="anim-layar min-h-dvh" style={{ background: game.warna, '--bar': 'calc(4rem + env(safe-area-inset-top))' }}>
-        <div className="mx-auto flex h-[calc(4rem+env(safe-area-inset-top))] w-full max-w-md items-end gap-2 px-4 pb-2 text-[#1A1033]" aria-label="Skor">
+      <div key={`m${ulang}`} className="anim-layar min-h-dvh" style={{ background: game.warna, '--bar': 'calc(3.5rem + env(safe-area-inset-top))' }}>
+        <div className="mx-auto flex h-[calc(3.5rem+env(safe-area-inset-top))] w-full max-w-md items-end gap-2 px-3 pb-1.5 text-[#1A1033]" aria-label="Skor">
           {/* Tombol keluar: kembali ke daftar game (TANPA confirm native — langsung kembali, poin ronde tak dihitung). */}
-          <button onClick={() => setLayar('beranda')}
-            className="min-h-[48px] shrink-0 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-4 text-lg font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]">✕ Keluar</button>
-          <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5">
-            {pemain.map((p) => <span key={p.id} className="shrink-0 rounded-full border-2 border-[#1A1033] bg-white px-3 py-1 text-sm font-black">{p.avatar} {p.nama || 'Pemain'} {skor[p.id] ?? 0}</span>)}
+          <button
+            onClick={() => { putarSuara('hotClose', { volume: 0.65 }); setLayar('beranda'); }}
+            aria-label="Keluar dari game"
+            className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] px-2.5 text-xs font-black text-white shadow-[2px_2px_0_#1A1033] active:translate-y-[1px]"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>Keluar</span>
+          </button>
+          <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5">
+            {pemain.map((p) => (
+              <span key={p.id} className="shrink-0 whitespace-nowrap rounded-full border-2 border-[#1A1033] bg-white px-2.5 py-0.5 text-xs font-black tabular-nums">
+                {p.avatar} {p.nama || 'Pemain'} {skor[p.id] ?? 0}
+              </span>
+            ))}
           </div>
           <button
             type="button"
-            onClick={() => beritahu({ gambar: game.gambar, judul: `Cara main ${game.nama}`, isi: `${game.deskripsi}\n\n📱 ${game.cara}` })}
+            onClick={() => { putarSuara('panelTap', { volume: 0.6 }); beritahu({ gambar: game.gambar, judul: `Cara main ${game.nama}`, isi: `${game.deskripsi}\n\n📱 ${game.cara}` }); }}
             aria-label={`Cara bermain ${game.nama}`}
             title="Cara bermain"
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] text-xl font-black text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
-          >?</button>
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] text-[#1A1033] shadow-[2px_2px_0_#1A1033] active:translate-y-[1px]"
+          >
+            <HelpCircle className="h-4 w-4" />
+          </button>
         </div>
         <Komponen key={ulang} pemain={pemain} opsi={opsi} meta={game} skor={skor} tambah={tambah} selesai={selesai} />
       </div>
@@ -137,6 +151,7 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTo
   const ganti = (id, nama) => simpan(pemain.map((p) => (p.id === id ? { ...p, nama: nama.slice(0, 16) } : p)));
   const tambahPemain = () => {
     if (pemain.length >= MAKS_PEMAIN_OFFLINE) return;
+    putarSuara('plus', { volume: 0.65 });
     simpan([...pemain, buatPemain('', pemain.length)]);
   };
   return (
@@ -144,10 +159,12 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTo
       <div className="flex items-start gap-2.5">
         <div className="min-w-0 flex-1"><GeserMode mode={mode} onUbah={onUbahMode} /></div>
         <button
-          onClick={() => setBukaSetting(true)}
+          onClick={() => { putarSuara('panelTap', { volume: 0.6 }); setBukaSetting(true); }}
           aria-label="Pengaturan"
-          className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border-4 border-[#1A1033] bg-white text-2xl font-black shadow-[4px_4px_0_#1A1033] transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#1A1033]"
-        >⚙️</button>
+          className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border-4 border-[#1A1033] bg-white text-[#1A1033] shadow-[4px_4px_0_#1A1033] transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#1A1033]"
+        >
+          <Settings className="h-6 w-6" />
+        </button>
       </div>
       <Setting buka={bukaSetting} onTutup={() => setBukaSetting(false)} />
       <header>
@@ -159,7 +176,7 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTo
       </header>
 
       <Kartu className="flex flex-col gap-3">
-        <button onClick={() => setUbah(!ubah)} className="flex items-center justify-between text-left" aria-expanded={ubah}>
+        <button onClick={() => { putarSuara('panelTap2', { volume: 0.6 }); setUbah(!ubah); }} className="flex items-center justify-between text-left" aria-expanded={ubah}>
           <span className="text-lg font-black">👥 Pemain ({pemain.length})</span>
           <span className="min-h-[44px] rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-2 font-black">{ubah ? 'Selesai' : 'Ubah'}</span>
         </button>
@@ -172,11 +189,11 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTo
                   <span className="text-2xl">{p.avatar}</span>
                   <input value={p.nama} onChange={(e) => ganti(p.id, e.target.value)} aria-label={`Nama pemain ${i + 1}`} maxLength={16} placeholder={`Pemain ${i + 1}`}
                     className="min-w-0 flex-1 rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-lg font-bold outline-none focus-visible:ring-4 focus-visible:ring-[#5B2EFF]" />
-                  <button onClick={() => pemain.length > 2 && simpan(pemain.filter((x) => x.id !== p.id))} disabled={pemain.length <= 2} aria-label={`Hapus pemain ${i + 1}`}
+                  <button onClick={() => { if (pemain.length > 2) { putarSuara('remove', { volume: 0.65 }); simpan(pemain.filter((x) => x.id !== p.id)); } }} disabled={pemain.length <= 2} aria-label={`Hapus pemain ${i + 1}`}
                     className="h-12 w-12 shrink-0 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] text-xl font-black disabled:opacity-30">✕</button>
                 </div>
               ))}
-              <Tombol kecil warna="#FFE14D" terang={false} disabled={pemain.length >= MAKS_PEMAIN_OFFLINE} onClick={tambahPemain}>＋ Tambah pemain</Tombol>
+              <Tombol tanpaSuara kecil warna="#FFE14D" terang={false} disabled={pemain.length >= MAKS_PEMAIN_OFFLINE} onClick={tambahPemain}>＋ Tambah pemain</Tombol>
               <p className="text-sm font-bold">Maksimal {MAKS_PEMAIN_OFFLINE} pemain. Nama disimpan di HP ini. Langsung ketik namanya saja — tak perlu hapus tulisan contoh.</p>
             </div>
           )}
@@ -198,18 +215,18 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTo
         </Kartu>
       )}
 
-      <section aria-label="Daftar game" className="grid grid-cols-2 gap-3">
+      <section aria-label="Daftar game" className="grid grid-cols-2 gap-2.5">
         {DAFTAR_OFFLINE.map((g) => {
           const kurang = pemain.length < g.minPemain;
           return (
             <button key={g.id} onClick={() => !kurang && pilihGame(g)} disabled={kurang} style={{ background: g.warna }}
-              className="group flex flex-col overflow-hidden rounded-2xl border-4 border-[#1A1033] text-left shadow-[5px_5px_0_#1A1033] transition active:translate-x-[3px] active:translate-y-[3px] active:shadow-[2px_2px_0_#1A1033] disabled:opacity-45 disabled:shadow-none">
-              <div className="aspect-[4/3] w-full overflow-hidden border-b-4 border-[#1A1033] bg-white">
+              className="group flex flex-col overflow-hidden rounded-2xl border-[3px] border-[#1A1033] text-left shadow-[4px_4px_0_#1A1033] transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#1A1033] disabled:opacity-45 disabled:shadow-none">
+              <div className="aspect-[4/3] w-full overflow-hidden border-b-[3px] border-[#1A1033] bg-white">
                 <img src={g.gambar} alt={g.nama} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
               </div>
-              <div className="flex flex-1 flex-col justify-between gap-1 p-2.5">
-                <span className="text-base font-black leading-tight text-[#1A1033]">{g.nama}</span>
-                <span className="text-[11px] font-black text-[#1A1033]/80">{kurang ? `Butuh ${g.minPemain}+ pemain` : (g.maksPemain === g.minPemain ? `Khusus ${g.minPemain} pemain` : `Min. ${g.minPemain} pemain`)}</span>
+              <div className="flex flex-1 flex-col justify-between gap-0.5 px-2.5 py-2">
+                <span className="text-sm font-black leading-tight text-[#1A1033] sm:text-base">{g.nama}</span>
+                <span className="text-[11px] font-bold tabular-nums text-[#1A1033]/75">{kurang ? `Butuh ${g.minPemain}+ pemain` : (g.maksPemain === g.minPemain ? `${g.minPemain} pemain` : `Min. ${g.minPemain} pemain`)}</span>
               </div>
             </button>
           );
@@ -229,7 +246,7 @@ function Atur({ game, opsi, setOpsi, pemain, total, kembali, mulai }) {
   const maksRonde = game.id === 'penyusup' ? MAKS_RONDE : Math.min(MAKS_RONDE, (game.opsi?.ronde && !Array.isArray(game.opsi.ronde)) ? (game.opsi.ronde.maks ?? MAKS_RONDE) : MAKS_RONDE);
   return (
     <Layar warna={game.warna}>
-      <button onClick={kembali} className="min-h-[52px] self-start rounded-xl border-4 border-[#1A1033] bg-white px-5 py-2 text-lg font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]">← Kembali</button>
+      <button onClick={() => { putarSuara('panelTap', { volume: 0.6 }); kembali(); }} className="min-h-[52px] self-start rounded-xl border-4 border-[#1A1033] bg-white px-5 py-2 text-lg font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]">← Kembali</button>
       <div className="flex flex-col items-center gap-2 text-center">
         <div className="aspect-[4/3] w-48 overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-white shadow-[5px_5px_0_#1A1033]">
           <img src={game.gambar} alt={game.nama} className="h-full w-full object-cover" />
@@ -299,10 +316,10 @@ function Atur({ game, opsi, setOpsi, pemain, total, kembali, mulai }) {
       </Kartu>
       {masalah && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-3 font-bold">⚠️ {masalah}</p>}
       <div className="mt-auto flex items-stretch gap-2.5">
-        <Tombol className="min-w-0 flex-1" disabled={Boolean(masalah)} onClick={mulai}>Mulai main!</Tombol>
+        <Tombol tanpaSuara className="min-w-0 flex-1" disabled={Boolean(masalah)} onClick={mulai}>Mulai main!</Tombol>
         <button
           type="button"
-          onClick={() => beritahu({ gambar: game.gambar, judul: `Cara main ${game.nama}`, isi: `${game.deskripsi}\n\n📱 ${game.cara}` })}
+          onClick={() => { putarSuara('panelTap', { volume: 0.6 }); beritahu({ gambar: game.gambar, judul: `Cara main ${game.nama}`, isi: `${game.deskripsi}\n\n📱 ${game.cara}` }); }}
           aria-label={`Cara bermain ${game.nama}`}
           title="Cara bermain"
           className="grid min-h-[64px] w-16 shrink-0 place-items-center rounded-2xl border-4 border-[#1A1033] bg-[#FFE14D] text-3xl font-black text-[#1A1033] shadow-[5px_5px_0_#1A1033] transition active:translate-x-[3px] active:translate-y-[3px] active:shadow-[2px_2px_0_#1A1033]"

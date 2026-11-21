@@ -1,8 +1,10 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { LogOut, MessageCircle } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, usePopUp } from '@/components/ui';
 import { ChatBubble, PanelChat, TitikMerah } from '@/components/ui/ChatBubble';
+import VoiceBar from '@/components/ui/VoiceBar';
 import PapanHasil from '@/components/efek/PapanHasil';
 import { simpanMatchMemory } from '@/lib/memories';
 
@@ -51,16 +53,27 @@ export default function HasilAkhir() {
     <Layar warna={meta?.warna ?? '#FFE14D'}>
       <ChatBubble chat={chat} terakhirDilihat={terakhirBaca} />
       <div className="flex items-center justify-between gap-2">
-        <button type="button" onClick={keluarRoom}
-          className="min-h-[40px] rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-3 text-sm font-black text-white shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]">
-          ✕ Keluar
+        <button
+          type="button"
+          onClick={keluarRoom}
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] px-3 text-xs font-black text-white shadow-[2px_2px_0_#1A1033] active:translate-y-[1px]"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          <span>Keluar</span>
         </button>
-        <button type="button" onClick={() => setBukaChat(true)} aria-label="Buka chat room"
-          className="relative min-h-[40px] rounded-xl border-4 border-[#1A1033] bg-white px-3 text-sm font-black text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]">
-          💬 Chat
+        <button
+          type="button"
+          onClick={() => setBukaChat(true)}
+          aria-label="Buka chat room"
+          className="relative inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-white px-3 text-xs font-black text-[#1A1033] shadow-[2px_2px_0_#1A1033] active:translate-y-[1px]"
+        >
+          <MessageCircle className="h-3.5 w-3.5" />
+          <span>Chat</span>
           <TitikMerah adaBaru={adaChatBaru} />
         </button>
       </div>
+
+      <VoiceBar ringkas onBukaChat={() => setBukaChat(true)} />
 
       <PapanHasil papan={papan} idSaya={idPemain} judul={`Hasil ${meta?.nama ?? ''}`} ringkasan={room.hasil?.ringkasan} />
       {galat && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-4 py-3 font-bold text-white">{galat}</p>}

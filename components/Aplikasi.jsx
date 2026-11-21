@@ -11,6 +11,7 @@ import { Layar, PopUpProvider } from '@/components/ui';
 import PopupIzinAwal from '@/components/ui/PopupIzinAwal';
 import { GeserMode } from '@/components/ui/interaksi';
 import { MuatProvider } from '@/components/ui/Muat';
+import { putarSuara } from '@/lib/efek';
 
 export default function Aplikasi() {
   const { room } = usePermainan();
@@ -35,6 +36,15 @@ export default function Aplikasi() {
 
 function Isi({ mode, setMode }) {
   const { room, hitungMundur, idPemain, galat, daftarGame } = usePermainan();
+  const statusRoom = room?.status || '';
+
+  useEffect(() => {
+    if (statusRoom !== 'HITUNG_MUNDUR' || hitungMundur === null) return;
+    if (hitungMundur === 3) putarSuara('tick', { volume: 0.75 });
+    else if (hitungMundur === 2) putarSuara('tick2', { volume: 0.75 });
+    else if (hitungMundur === 1) putarSuara('tick3', { volume: 0.8 });
+    else if (hitungMundur === 0) putarSuara('introJingle', { volume: 0.85 });
+  }, [statusRoom, hitungMundur]);
 
   if (mode === null) return <Layar><div className="m-auto text-center text-xl font-black">Memuat…</div></Layar>;
 

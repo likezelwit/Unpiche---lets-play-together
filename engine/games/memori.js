@@ -17,8 +17,8 @@ export default {
     let seq = [], hidup = [], jawab = {}, ronde = 0;
     const s = { fase: 'tonton', berakhir: 0, langkahMs: 700, eliminasi: [], pemenangIds: [] };
     const { atur } = buatPengatur(ctx, s);
-    // Marathon: tak ada batas ronde rendah; maks dari pengaturan (bisa 50).
-    const maks = () => Math.max(20, Number(ctx.pengaturan.ronde) || 20);
+    // Marathon: tak ada batas ronde rendah; maks dari pengaturan (bisa 50). Mode Campur (`singkat`): 3 ronde singkat.
+    const maks = () => (ctx.pengaturan.singkat ? 3 : Math.max(20, Number(ctx.pengaturan.ronde) || 20));
     // Bonus langkah: makin lama makin cepat memanjang (ronde >=3 → +2 langkah). Bikin makin susah.
     const langkahRonde = (r) => (r >= 3 ? 2 : 1);
     // Warna bertambah progresif: ronde 1–2 = 4 warna, ronde 3 = 5, ..., sampai 9 warna.
@@ -55,7 +55,8 @@ export default {
         if (aksi !== 'kirim' || s.fase !== 'ulang' || !hidup.includes(id) || id in jawab) return;
         const u = data.urutan;
         jawab[id] = Array.isArray(u) && u.length === seq.length && u.every((v, i) => v === seq[i]);
-        if (hidup.every((h) => h in jawab)) akhiriRonde();
+        const hidupAktif = hidup.filter((h) => ctx.terhubung(h));
+        if (hidupAktif.length > 0 && hidupAktif.every((h) => h in jawab)) akhiriRonde();
       },
       lihat(id) {
         return {
@@ -65,6 +66,11 @@ export default {
           eliminasi: s.eliminasi.map((e) => ({ id: e, nama: ctx.nama(e) })),
           pemenang: s.pemenangIds.map((e) => ({ id: e, nama: ctx.nama(e) })), sisaMs: sisa(s.berakhir),
         };
+      },
+      onPemainBerubah() {
+        if (s.fase !== 'ulang') return;
+        const hidupAktif = hidup.filter((h) => ctx.terhubung(h));
+        if (hidupAktif.length > 0 && hidupAktif.every((h) => h in jawab)) akhiriRonde();
       },
     };
   },

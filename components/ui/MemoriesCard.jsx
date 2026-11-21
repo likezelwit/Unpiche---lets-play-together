@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Kartu, Tombol, usePopUp } from '@/components/ui';
 import { bersihkanMemories, hapusMemory, useMemories } from '@/lib/memories';
+import { putarSuara } from '@/lib/efek';
 
 const formatTanggal = (ms) => {
   try {
@@ -38,7 +39,7 @@ export default function MemoriesCard() {
           </div>
           <button
             type="button"
-            onClick={() => setBukaModal(true)}
+            onClick={() => { putarSuara('cassetteOpen', { volume: 0.75 }); setBukaModal(true); }}
             className="min-h-[40px] shrink-0 rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] px-3 py-1 text-xs font-black text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[1px]"
           >
             {memories.length > 0 ? `Buka (${memories.length})` : 'Lihat'}
@@ -51,7 +52,10 @@ export default function MemoriesCard() {
               <button
                 key={m.id}
                 type="button"
-                onClick={() => (m.tipe === 'foto' ? setZoomFoto(m) : setBukaModal(true))}
+                onClick={() => {
+                  if (m.tipe === 'foto') { putarSuara('hotOpen', { volume: 0.65 }); setZoomFoto(m); }
+                  else { putarSuara('cassetteOpen', { volume: 0.75 }); setBukaModal(true); }
+                }}
                 className="flex flex-col overflow-hidden rounded-xl border-2 border-[#1A1033] bg-white text-left shadow-[2px_2px_0_#1A1033] active:translate-y-[1px]"
               >
                 {m.tipe === 'foto' ? (
@@ -94,7 +98,7 @@ export default function MemoriesCard() {
             </div>
             <button
               type="button"
-              onClick={() => setBukaModal(false)}
+              onClick={() => { putarSuara('cassetteClose', { volume: 0.75 }); setBukaModal(false); }}
               aria-label="Tutup memories"
               className="grid min-h-[44px] min-w-[44px] place-items-center rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-3 text-lg font-black text-white shadow-[3px_3px_0_#1A1033]"
             >✕</button>
@@ -109,7 +113,7 @@ export default function MemoriesCard() {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setFilter(tab.id)}
+                onClick={() => { putarSuara('panelTap', { volume: 0.6 }); setFilter(tab.id); }}
                 className={`min-h-[38px] flex-1 rounded-xl border-2 border-[#1A1033] px-2 text-xs font-black transition ${filter === tab.id ? 'bg-[#5B2EFF] text-white shadow-[2px_2px_0_#1A1033]' : 'bg-white text-[#1A1033]'}`}
               >
                 {tab.label}
@@ -136,7 +140,7 @@ export default function MemoriesCard() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => hapusMemory(m.id)}
+                      onClick={() => { putarSuara('remove', { volume: 0.75 }); hapusMemory(m.id); }}
                       aria-label="Hapus kenangan"
                       className="rounded-lg border-2 border-[#1A1033] bg-white px-2 py-0.5 text-xs font-black text-[#1A1033] hover:bg-[#FF5CA8] hover:text-white"
                     >🗑️</button>
@@ -144,7 +148,7 @@ export default function MemoriesCard() {
 
                   {m.tipe === 'foto' ? (
                     <div className="flex flex-col gap-2">
-                      <button type="button" onClick={() => setZoomFoto(m)} className="relative overflow-hidden rounded-xl border-2 border-[#1A1033] bg-black">
+                      <button type="button" onClick={() => { putarSuara('hotOpen', { volume: 0.65 }); setZoomFoto(m); }} className="relative overflow-hidden rounded-xl border-2 border-[#1A1033] bg-black">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={m.foto} alt={m.target || m.pemainNama} className="max-h-56 w-full object-contain" />
                       </button>
@@ -182,7 +186,7 @@ export default function MemoriesCard() {
                 className="w-full"
                 onClick={async () => {
                   const ya = await tanya({ judul: 'Hapus semua memories?', isi: 'Semua foto & riwayat pertandingan tersimpan akan dihapus dari perangkat ini.', emoji: '🗑️' });
-                  if (ya) bersihkanMemories();
+                  if (ya) { putarSuara('reset', { volume: 0.8 }); bersihkanMemories(); }
                 }}
               >
                 🗑️ Bersihkan semua memories
@@ -193,11 +197,11 @@ export default function MemoriesCard() {
       )}
 
       {zoomFoto && (
-        <div className="fixed inset-0 z-[115] flex items-center justify-center bg-black/85 p-4" onClick={() => setZoomFoto(null)}>
+        <div className="fixed inset-0 z-[115] flex items-center justify-center bg-black/85 p-4" onClick={() => { putarSuara('hotClose', { volume: 0.6 }); setZoomFoto(null); }}>
           <div className="anim-pop flex w-full max-w-md flex-col gap-3 rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] p-4 text-[#1A1033]" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-2">
               <p className="truncate text-base font-black">{zoomFoto.avatar} {zoomFoto.pemainNama} — {zoomFoto.target || zoomFoto.gameNama}</p>
-              <button onClick={() => setZoomFoto(null)} className="h-9 w-9 shrink-0 rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] font-black text-white">✕</button>
+              <button onClick={() => { putarSuara('hotClose', { volume: 0.6 }); setZoomFoto(null); }} className="h-9 w-9 shrink-0 rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] font-black text-white">✕</button>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={zoomFoto.foto} alt={zoomFoto.target || zoomFoto.pemainNama} className="max-h-[65dvh] w-full rounded-xl border-2 border-[#1A1033] bg-black object-contain" />

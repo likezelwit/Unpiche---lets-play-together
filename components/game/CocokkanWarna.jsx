@@ -8,14 +8,23 @@ import PapanRonde from '@/components/warna/PapanRonde';
 import Gacha from '@/components/warna/Gacha';
 import TangkiWarna from '@/components/warna/TangkiWarna';
 import Mengecek from '@/components/warna/Mengecek';
-import { nada, getar } from '@/lib/efek';
+import { putarSuara, getar } from '@/lib/efek';
 import { simpanFotoMemory } from '@/lib/memories';
 
 export default function CocokkanWarna({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
   const warnaLatar = s.warnaPalet ?? meta.warna;
   const detik = Math.ceil(s.sisaMs / 1000);
-  useEffect(() => { if (s.fase === 'hitung' && detik > 0) { nada(440 + (3 - detik) * 110, 150, 'square', 0.15); getar(25); } }, [detik, s.fase, s.rondeKe]);
+  useEffect(() => {
+    if (s.fase === 'hitung' && detik > 0) {
+      putarSuara(detik >= 3 ? 'tick' : detik === 2 ? 'tick2' : 'tick3', { volume: 0.75 });
+      getar(25);
+    }
+  }, [detik, s.fase, s.rondeKe]);
+
+  useEffect(() => {
+    if (s.fase === 'foto') putarSuara('startTimer', { volume: 0.7 });
+  }, [s.fase, s.rondeKe]);
 
   useEffect(() => {
     if (s.fase !== 'hasil' || !Array.isArray(s.hasil)) return;

@@ -9,16 +9,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { useKamera } from '@/hooks/useKamera';
 import { Tombol } from '@/components/ui';
-import { nada, getar } from '@/lib/efek';
+import { putarSuara, getar } from '@/lib/efek';
 
 export default function PengambilFoto({ onKirim, kirimLabel = 'Kirim foto ✅', batas, warnaTarget, tanpaBidik = false }) {
   const kamera = useKamera();
   const [hasil, setHasil] = useState(null); // { hex, foto }
   const [kilat, setKilat] = useState(false);
+  const [sedangKirim, setSedangKirim] = useState(false);
   const inputFile = useRef(null);
 
   useEffect(() => { kamera.mulai(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const efekJepret = () => { setKilat(true); nada(1200, 60, 'square', 0.12); getar(35); setTimeout(() => setKilat(false), 180); };
+  const efekJepret = () => { setKilat(true); putarSuara('camera', { volume: 0.9 }); getar(35); setTimeout(() => setKilat(false), 180); };
   const jepret = () => { const h = kamera.jepret(); if (h) { efekJepret(); setHasil(h); } };
   const dariFile = async (e) => { const f = e.target.files?.[0]; if (!f) return; const h = await kamera.dariFile(f); if (h) { efekJepret(); setHasil(h); } e.target.value = ''; };
 
@@ -44,8 +45,13 @@ export default function PengambilFoto({ onKirim, kirimLabel = 'Kirim foto ✅', 
             : 'Seluruh gambar ikut terfoto! Kotak tengah = titik warna yang diukur.'}
         </p>
         <div className="grid grid-cols-2 gap-3">
-          <Tombol cepat warna="#FFFFFF" terang={false} className="!py-4 !text-xl" onClick={() => setHasil(null)}>🔄 Ulangi</Tombol>
-          <Tombol cepat warna="#1A1033" className="!py-4 !text-xl" onClick={() => onKirim(hasil)}>{kirimLabel}</Tombol>
+          <Tombol cepat tanpaSuara warna="#FFFFFF" terang={false} disabled={sedangKirim} className="!py-4 !text-xl" onClick={() => { putarSuara('reset', { volume: 0.7 }); setHasil(null); }}>🔄 Ulangi</Tombol>
+          <Tombol cepat tanpaSuara warna="#1A1033" disabled={sedangKirim} className="!py-4 !text-xl" onClick={() => {
+            if (sedangKirim) return;
+            setSedangKirim(true);
+            putarSuara('takeClose', { volume: 0.75 });
+            onKirim(hasil);
+          }}>{sedangKirim ? 'Mengirim…' : kirimLabel}</Tombol>
         </div>
         {batas}
       </div>

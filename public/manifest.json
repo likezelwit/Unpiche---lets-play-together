@@ -8,5 +8,12 @@
   "background_color": "#FFF8E7",
   "theme_color": "#5B2EFF",
   "lang": "id",
-  "icons": []
+  "icons": [
+    {
+      "src": "/assets/aistudio/faviconunpiche_c265c996.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }

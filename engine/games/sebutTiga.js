@@ -20,6 +20,9 @@ export default {
 
     function berikut() {
       gi++;
+      while (gi < total && ctx.aktif().length > 0 && !ctx.terhubung(urutan[gi % urutan.length])) {
+        gi++;
+      }
       if (gi >= total) {
         batal(); s.fase = 'selesai'; ctx.sinkron();
         return ctx.timer(2500, () => ctx.selesai());
@@ -61,6 +64,12 @@ export default {
           suaraSaya: s.suara[id] ?? null, sudahMenilai: Object.keys(s.suara).length, jumlahJuri: juri().length, lolos: s.lolos,
           giliran: gi + 1, total,
         };
+      },
+      onPemainBerubah() {
+        if (s.fase === 'periksa') {
+          const juriAktif = juri();
+          if (juriAktif.length === 0 || juriAktif.every((jid) => s.suara[jid] !== undefined)) tuntas();
+        }
       },
     };
   },

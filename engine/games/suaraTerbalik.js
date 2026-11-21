@@ -27,6 +27,9 @@ export default {
 
     function berikut() {
       gi++;
+      while (gi < total && ctx.aktif().length > 0 && !ctx.terhubung(urutan[gi % urutan.length])) {
+        gi++;
+      }
       if (gi >= total) {
         batal(); s.fase = 'selesai'; ctx.sinkron();
         return ctx.timer(2500, () => ctx.selesai());

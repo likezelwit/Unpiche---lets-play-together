@@ -7,13 +7,13 @@ import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
 import { usePerekamTerbalik } from '@/hooks/usePerekamTerbalik';
 import { OperHP, PilihPemain, acak, buatAntrean, tukarGiliranAntrean } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
-import { nada } from '@/lib/efek';
+import { putarSuara } from '@/lib/efek';
 
 // Card VN (mirip voice note WhatsApp): lingkaran besar yang bisa diklik untuk putar.
 function CardVN({ onPutar, label = 'Putar suara', warna = '#5B2EFF', animasi = false }) {
   return (
     <div className="flex flex-col items-center gap-3 text-center">
-      <button onClick={onPutar} aria-label={label}
+      <button onClick={() => { putarSuara('panelTap2', { volume: 0.55 }); onPutar?.(); }} aria-label={label}
         className={`grid h-28 w-28 place-items-center rounded-full border-4 border-[#1A1033] shadow-[5px_5px_0_#1A1033] active:translate-y-[2px] ${animasi ? 'anim-denyut' : ''}`}
         style={{ background: warna }}>
         <span className="text-5xl">🔊</span>
@@ -45,12 +45,11 @@ function Giliran({ pembicara, frasa, pemain, meta, onSelesai }) {
     }
   }, [rekamTiruan.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Bunyi "berputar" saat animasi membalik.
+  // Bunyi kaset berputar balik saat animasi membalik.
   useEffect(() => {
     if (fase === 'membalik' || fase === 'membalikTiruan') {
-      nada(440, 80, 'sawtooth', 0.06);
-      const t = setInterval(() => nada(440 + Math.random() * 200, 50, 'sawtooth', 0.04), 120);
-      return () => clearInterval(t);
+      const h = putarSuara('flippingRewind', { volume: 0.85, loop: true });
+      return () => h.stop();
     }
   }, [fase]);
 
@@ -73,8 +72,8 @@ function Giliran({ pembicara, frasa, pemain, meta, onSelesai }) {
         {rekam.status === 'galat' && <p className="rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] p-3 font-bold">Mikrofon gagal merekam. Coba ketuk Rekam lagi atau lewati giliran.</p>}
         <div className="mt-auto flex flex-col gap-3">
           {rekam.status === 'merekam'
-            ? <Tombol cepat warna="#FF3B3B" className="!py-8" onClick={rekam.berhenti}>⏹ Selesai merekam</Tombol>
-            : <Tombol cepat warna="#1A1033" className="!py-8" disabled={rekam.status === 'siap'} onClick={rekam.mulaiRekam}>🎙️ Rekam (maks. 6 detik)</Tombol>}
+            ? <Tombol cepat tanpaSuara warna="#FF3B3B" className="!py-8" onClick={() => { putarSuara('cassetteClose', { volume: 0.75 }); rekam.berhenti(); }}>⏹ Selesai merekam</Tombol>
+            : <Tombol cepat tanpaSuara warna="#1A1033" className="!py-8" disabled={rekam.status === 'siap'} onClick={() => { putarSuara('cassetteOpen', { volume: 0.75 }); rekam.mulaiRekam(); }}>🎙️ Rekam (maks. 6 detik)</Tombol>}
           <Tombol warna="#FFFFFF" terang={false} kecil onClick={() => onSelesai(null)}>Lewati giliran</Tombol>
         </div>
       </Layar>
@@ -109,8 +108,8 @@ function Giliran({ pembicara, frasa, pemain, meta, onSelesai }) {
         <Pesan emoji="🎙️" judul={`${peniru.nama}, tirukan suara terbalik!`} isi="Rekam suaramu meniru persis seperti suara terbalik tadi." anim={false} />
         {rekamTiruan.status === 'galat' && <p className="rounded-xl bg-[#FF5CA8] p-3 font-bold">Mikrofon tidak bisa dipakai. Lewati.</p>}
         {rekamTiruan.status === 'merekam'
-          ? <Tombol cepat warna="#FF3B3B" className="!py-8" onClick={rekamTiruan.berhenti}>⏹ Selesai merekam</Tombol>
-          : <Tombol cepat warna="#1A1033" className="!py-8" disabled={rekamTiruan.status === 'siap'} onClick={rekamTiruan.mulaiRekam}>🎙️ Rekam tiruan (maks. 6 dtk)</Tombol>}
+          ? <Tombol cepat tanpaSuara warna="#FF3B3B" className="!py-8" onClick={() => { putarSuara('cassetteClose', { volume: 0.75 }); rekamTiruan.berhenti(); }}>⏹ Selesai merekam</Tombol>
+          : <Tombol cepat tanpaSuara warna="#1A1033" className="!py-8" disabled={rekamTiruan.status === 'siap'} onClick={() => { putarSuara('cassetteOpen', { volume: 0.75 }); rekamTiruan.mulaiRekam(); }}>🎙️ Rekam tiruan (maks. 6 dtk)</Tombol>}
         <Tombol warna="#FFFFFF" terang={false} kecil onClick={() => onSelesai(null)}>Lewati</Tombol>
       </Layar>
     );
@@ -124,8 +123,8 @@ function Giliran({ pembicara, frasa, pemain, meta, onSelesai }) {
         <Pesan emoji="🧑‍⚖️" judul={`${pembicara.nama}, nilai tiruan ${peniru.nama}`} isi="Putar tiruannya. Mirip = Benar, tak mirip = Salah." anim={false} />
         <CardVN onPutar={() => rekamTiruan.putar()} label="Putar tiruan" warna="#2EE6A6" />
         <div className="grid grid-cols-2 gap-3">
-          <Tombol warna="#FF5CA8" terang={false} onClick={() => onSelesai({ penebak: peniruId, benar: false })}>❌ Salah</Tombol>
-          <Tombol warna="#2EE6A6" terang={false} onClick={() => onSelesai({ penebak: peniruId, benar: true })}>✅ Benar</Tombol>
+          <Tombol tanpaSuara warna="#FF5CA8" terang={false} onClick={() => { putarSuara('fart', { volume: 0.75 }); onSelesai({ penebak: peniruId, benar: false }); }}>❌ Salah</Tombol>
+          <Tombol tanpaSuara warna="#2EE6A6" terang={false} onClick={() => { putarSuara('ding', { volume: 0.85 }); onSelesai({ penebak: peniruId, benar: true }); }}>✅ Benar</Tombol>
         </div>
       </Layar>
     );

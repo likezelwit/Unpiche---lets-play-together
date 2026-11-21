@@ -2,6 +2,7 @@
 // components/ui/PopupIzinAwal.jsx — Pop-up saat pertama kali buka game untuk meminta izin Mikrofon & Kamera.
 import { useEffect, useState } from 'react';
 import { cekIzinSemua, mintaIzinKamera, mintaIzinKameraMikrofon, mintaIzinMikrofon, usePengaturan } from '@/hooks/useIzin';
+import { putarSuara } from '@/lib/efek';
 
 const KUNCI_AWAL = 'unpiche_izin_awal_v1';
 
@@ -25,6 +26,7 @@ export default function PopupIzinAwal() {
   }, []);
 
   const tutup = () => {
+    putarSuara('hotClose', { volume: 0.65 });
     try { localStorage.setItem(KUNCI_AWAL, '1'); } catch {}
     setTampil(false);
   };
@@ -46,7 +48,7 @@ export default function PopupIzinAwal() {
         <div className="mt-4 flex flex-col gap-2">
           <button
             disabled={meminta || micOk}
-            onClick={async () => { setMeminta(true); await mintaIzinMikrofon(); setMeminta(false); }}
+            onClick={async () => { setMeminta(true); const s = await mintaIzinMikrofon(); if (s === 'diberikan') putarSuara('switchOn', { volume: 0.7 }); setMeminta(false); }}
             className={`flex min-h-[52px] items-center justify-between rounded-2xl border-4 border-[#1A1033] px-4 py-2 font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px] ${micOk ? 'bg-[#2EE6A6]' : 'bg-white'}`}
           >
             <span>🎙️ Izinkan Mikrofon</span>
@@ -55,7 +57,7 @@ export default function PopupIzinAwal() {
 
           <button
             disabled={meminta || camOk}
-            onClick={async () => { setMeminta(true); await mintaIzinKamera(); setMeminta(false); }}
+            onClick={async () => { setMeminta(true); const s = await mintaIzinKamera(); if (s === 'diberikan') putarSuara('switchOn', { volume: 0.7 }); setMeminta(false); }}
             className={`flex min-h-[52px] items-center justify-between rounded-2xl border-4 border-[#1A1033] px-4 py-2 font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px] ${camOk ? 'bg-[#2EE6A6]' : 'bg-white'}`}
           >
             <span>📷 Izinkan Kamera</span>
@@ -66,7 +68,7 @@ export default function PopupIzinAwal() {
         <div className="mt-5 flex flex-col gap-2">
           <button
             disabled={meminta}
-            onClick={async () => { setMeminta(true); await mintaIzinKameraMikrofon(); setMeminta(false); tutup(); }}
+            onClick={async () => { setMeminta(true); await mintaIzinKameraMikrofon(); putarSuara('switchOn', { volume: 0.7 }); setMeminta(false); tutup(); }}
             className="min-h-[56px] rounded-2xl border-4 border-[#1A1033] bg-[#5B2EFF] px-5 py-3 text-lg font-black text-white shadow-[4px_4px_0_#1A1033] active:translate-y-[2px]"
           >
             {meminta ? 'Meminta izin…' : '✅ Izinkan Keduanya & Mulai'}

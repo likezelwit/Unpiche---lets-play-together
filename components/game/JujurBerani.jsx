@@ -1,10 +1,17 @@
 'use client';
+import { useEffect } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, BarWaktu, Pesan, Kartu } from '@/components/ui';
+import { putarSuara } from '@/lib/efek';
 
 export default function JujurBerani({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
   const sayaGiliran = s.pemainId === idPemain;
+
+  useEffect(() => {
+    if (s.fase === 'jalan') putarSuara('paper', { volume: 0.7 });
+    else if (s.fase === 'hasil') putarSuara(s.hasil === 'selesai' ? 'ding' : 'fart', { volume: 0.75 });
+  }, [s.fase, s.giliran, s.hasil]);
 
   if (s.fase === 'selesai') return <Layar warna={meta.warna}><Pesan emoji="🎉" judul="Semua giliran selesai!" /></Layar>;
   if (s.fase === 'hasil') {

@@ -4,16 +4,19 @@
 // Bar atas: Kata (KIRI) · Submit/Kirim (TENGAH, terkunci s/d setengah waktu) · Waktu (KANAN).
 // Fase nilai: tiap karya dinilai 0–5 bintang selama 10 dtk; gambar sendiri bar bintang otomatis hilang.
 import { useEffect, useRef, useState } from 'react';
+import { Lock, Send, Clock } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, BarWaktu, Kartu, Pesan, Detik } from '@/components/ui';
 import { useSisaMs } from '@/hooks/useSisaMs';
 import KanvasGambar, { KanvasTampil } from '@/components/gambar/KanvasGambar';
+import { putarSuara } from '@/lib/efek';
 
 export default function GambarCepat({ s, meta }) {
   const { aksi } = usePermainan();
   const [lokalStrokes, setLokalStrokes] = useState([]);
   const [isPortrait, setIsPortrait] = useState(false);
   const strokesRef = useRef([]);
+  const lastSyncedJsonRef = useRef('[]');
   strokesRef.current = lokalStrokes;
 
   const kunciSisaMs = useSisaMs(s.kunciMs ?? 0, s._n);
@@ -41,19 +44,42 @@ export default function GambarCepat({ s, meta }) {
     };
   }, [s.fase, s.penonton]);
 
-  // Sinkronkan kanvas secara berkala supaya karya tetap tersimpan meski waktu habis tanpa sempat klik Submit
+  const kirimSyncJikaBerubah = (targetStrokes) => {
+    const json = JSON.stringify(targetStrokes);
+    if (json === lastSyncedJsonRef.current) return;
+    lastSyncedJsonRef.current = json;
+    aksi('sync_gambar', { strokes: targetStrokes });
+  };
+
+  // Sinkronkan kanvas secara berkala (hanya bila ada perubahan) agar hemat kuota & tetap cepat di sinyal lambat
   useEffect(() => {
     if (s.fase !== 'gambar' || s.penonton || s.sayaKirim) return;
     const t = setInterval(() => {
       if (strokesRef.current.length > 0) {
-        aksi('sync_gambar', { strokes: strokesRef.current });
+        kirimSyncJikaBerubah(strokesRef.current);
       }
-    }, 1200);
+    }, 2500);
     return () => clearInterval(t);
-  }, [s.fase, s.penonton, s.sayaKirim, aksi]);
+  }, [s.fase, s.penonton, s.sayaKirim, aksi]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (s.fase === 'gambar') {
+      lastSyncedJsonRef.current = '[]';
+      putarSuara('startTimer', { volume: 0.75 });
+    } else if (s.fase === 'nilai') {
+      putarSuara('clockChime', { volume: 0.65 });
+    } else if (s.fase === 'selesai') {
+      const top = (s.rekap || []).reduce((m, r) => Math.max(m, Number(r?.rata) || 0), 0);
+      if (top >= 4.8) putarSuara('score100', { volume: 0.9 });
+      else if (top >= 4.2) putarSuara('score95', { volume: 0.85 });
+      else putarSuara('ding', { volume: 0.8 });
+    }
+  }, [s.fase, s.urutanKe]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const kirimGambar = () => {
     if (terkunci || s.sayaKirim || s.penonton) return;
+    putarSuara('takeClose', { volume: 0.8 });
+    lastSyncedJsonRef.current = JSON.stringify(strokesRef.current);
     aksi('kirim', { strokes: strokesRef.current });
   };
 
@@ -70,7 +96,7 @@ export default function GambarCepat({ s, meta }) {
             .map((r, i) => (
               <div key={r.id} className="flex items-center justify-between rounded-xl border-2 border-[#1A1033] bg-[#FFF8E7] px-3 py-2 text-sm font-black">
                 <span>{i + 1}. {r.nama}</span>
-                <span>⭐ {r.rata}/5</span>
+                <span className="tabular-nums">⭐ {r.rata}/5</span>
               </div>
             ))}
         </Kartu>
@@ -83,7 +109,7 @@ export default function GambarCepat({ s, meta }) {
     return (
       <Layar warna={meta.warna}>
         <div className="flex items-center justify-between gap-2">
-          <span className="rounded-full border-2 border-[#1A1033] bg-white px-3 py-1 text-xs font-black">
+          <span className="rounded-full border-2 border-[#1A1033] bg-white px-3 py-1 text-xs font-black tabular-nums">
             Karya {s.urutanKe}/{s.totalGambar}
           </span>
           <span className="rounded-full border-2 border-[#1A1033] bg-[#FFE14D] px-3 py-1 text-xs font-black">
@@ -94,7 +120,7 @@ export default function GambarCepat({ s, meta }) {
         <Kartu className="flex flex-col gap-2 !p-3">
           <div className="flex items-center justify-between">
             <p className="text-lg font-black">🎨 Karya {s.targetNama}</p>
-            <span className="text-xs font-bold opacity-70">{s.sudahNilai}/{s.totalPenilai} menilai</span>
+            <span className="text-xs font-bold tabular-nums opacity-70">{s.sudahNilai}/{s.totalPenilai} menilai</span>
           </div>
           <KanvasTampil strokes={s.targetStrokes} className="aspect-[16/10] w-full" />
         </Kartu>
@@ -119,7 +145,10 @@ export default function GambarCepat({ s, meta }) {
                   <button
                     key={b}
                     type="button"
-                    onClick={() => aksi('nilai', { bintang: b })}
+                    onClick={() => {
+                      putarSuara('selectBlobby', { volume: 0.7, rate: 0.9 + b * 0.05 });
+                      aksi('nilai', { bintang: b });
+                    }}
                     className={`flex min-h-[52px] flex-col items-center justify-center rounded-xl border-4 border-[#1A1033] text-sm font-black transition active:translate-y-[2px] ${
                       aktif ? 'bg-[#FFE14D] shadow-[3px_3px_0_#1A1033]' : 'bg-white'
                     }`}
@@ -142,21 +171,21 @@ export default function GambarCepat({ s, meta }) {
   // ───────────── FASE MENGGAMBAR: LANGSUNG FULLSCREEN & LANDSCAPE ─────────────
   const rotasi = isPortrait;
   const studio = (
-    <div className="flex h-full w-full flex-col gap-2 bg-[#FF8A65] p-2.5 text-[#1A1033]">
+    <div className="flex h-full w-full flex-col gap-2 bg-[#FF8A65] py-2 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] text-[#1A1033]">
       {/* Bar Atas: KATA (kiri) · SUBMIT/KIRIM (tengah, terkunci s/d separuh waktu) · WAKTU (kanan) */}
-      <div className="grid shrink-0 grid-cols-3 items-center gap-2 rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] px-3 py-1.5 shadow-[3px_3px_0_#1A1033]">
+      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] px-3 py-1.5 shadow-[3px_3px_0_#1A1033]">
         {/* KIRI: Kata yang harus digambar */}
         <div className="min-w-0 text-left">
-          <span className="block text-[10px] font-black uppercase opacity-70">Kata</span>
-          <p className="truncate text-base font-black leading-tight text-[#5B2EFF] sm:text-lg">{s.kata}</p>
+          <span className="block text-[10px] font-black uppercase leading-none opacity-65">Kata</span>
+          <p className="mt-0.5 truncate text-sm font-black leading-tight text-[#5B2EFF] sm:text-base">{s.kata}</p>
         </div>
 
         {/* TENGAH: Submit / Kirim */}
         <div className="flex justify-center">
           {s.penonton ? (
-            <span className="rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] px-3 py-1 text-xs font-black">👁️ Menonton</span>
+            <span className="whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] px-3 py-1 text-xs font-black">👁️ Menonton</span>
           ) : s.sayaKirim ? (
-            <span className="rounded-xl border-2 border-[#1A1033] bg-[#2EE6A6] px-3 py-1.5 text-xs font-black">
+            <span className="whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#2EE6A6] px-3 py-1.5 text-xs font-black tabular-nums">
               ✅ Terkirim ({s.sudahKirim?.length ?? 0})
             </span>
           ) : (
@@ -164,22 +193,24 @@ export default function GambarCepat({ s, meta }) {
               type="button"
               disabled={terkunci}
               onClick={kirimGambar}
-              className={`min-h-[40px] rounded-xl border-4 border-[#1A1033] px-4 text-xs font-black shadow-[2px_2px_0_#1A1033] transition active:translate-y-[1px] sm:text-sm ${
+              className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#1A1033] px-3.5 text-xs font-black shadow-[2px_2px_0_#1A1033] transition active:translate-y-[1px] sm:text-sm ${
                 terkunci
-                  ? 'cursor-not-allowed bg-slate-200 text-slate-600 opacity-80 shadow-none'
+                  ? 'cursor-not-allowed bg-slate-200 text-slate-600 opacity-85 shadow-none'
                   : 'bg-[#2EE6A6] text-[#1A1033]'
               }`}
             >
-              {terkunci ? `🔒 Kirim (${Math.ceil(kunciSisaMs / 1000)}d)` : '🚀 Submit / Kirim'}
+              {terkunci ? <Lock className="h-3.5 w-3.5 shrink-0" /> : <Send className="h-3.5 w-3.5 shrink-0" />}
+              <span className="tabular-nums">{terkunci ? `Kirim (${Math.ceil(kunciSisaMs / 1000)}d)` : 'Submit / Kirim'}</span>
             </button>
           )}
         </div>
 
         {/* KANAN: Waktu */}
         <div className="flex flex-col items-end text-right">
-          <span className="text-[10px] font-black uppercase opacity-70">Waktu</span>
-          <span className="rounded-lg border-2 border-[#1A1033] bg-[#FFE14D] px-2.5 py-0.5 text-sm font-black tabular-nums">
-            ⏱️ <Detik sisaMs={s.sisaMs} versi={s._n} />d
+          <span className="text-[10px] font-black uppercase leading-none opacity-65">Waktu</span>
+          <span className="mt-0.5 inline-flex items-center gap-1 whitespace-nowrap rounded-lg border-2 border-[#1A1033] bg-[#FFE14D] px-2.5 py-0.5 text-xs font-black tabular-nums sm:text-sm">
+            <Clock className="h-3.5 w-3.5 shrink-0" />
+            <Detik sisaMs={s.sisaMs} versi={s._n} />d
           </span>
         </div>
       </div>
@@ -195,15 +226,15 @@ export default function GambarCepat({ s, meta }) {
         <KanvasGambar
           strokes={lokalStrokes}
           onStrokesChange={setLokalStrokes}
-          onStrokeEnd={() => aksi('sync_gambar', { strokes: strokesRef.current })}
+          onStrokeEnd={() => kirimSyncJikaBerubah(strokesRef.current)}
           onUndo={() => {
             const next = strokesRef.current.slice(0, -1);
             setLokalStrokes(next);
-            aksi('sync_gambar', { strokes: next });
+            kirimSyncJikaBerubah(next);
           }}
           onBersih={() => {
             setLokalStrokes([]);
-            aksi('sync_gambar', { strokes: [] });
+            kirimSyncJikaBerubah([]);
           }}
           rotasiLandscape={rotasi}
           penuh

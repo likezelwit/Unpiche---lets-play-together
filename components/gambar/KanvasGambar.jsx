@@ -3,6 +3,8 @@
 // 1 jari menggambar, 2 jari pan + cubit zoom ala ibisPaint. Alat gambar selalu di sisi KIRI.
 // Mendukung mode layar penuh & rotasi landscape otomatis saat viewport portrait.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Undo2, Trash2 } from 'lucide-react';
+import { putarSuara } from '@/lib/efek';
 
 export const LOGICAL_W = 800;
 export const LOGICAL_H = 500;
@@ -189,6 +191,7 @@ export default function KanvasGambar({
       };
       strokeRef.current = baru;
       setLokalAktif(baru);
+      if (tipe !== 'penghapus') putarSuara('scribble', { volume: 0.45 });
     } else if (pointersRef.current.size >= 2) {
       // Jari kedua menyentuh → masuk mode 2-jari pan & zoom! Batalkan goresan bila baru saja menyentuh < 120ms.
       if (strokeRef.current && Date.now() - mulaiPointerMs.current < 140) {
@@ -243,13 +246,13 @@ export default function KanvasGambar({
       const pt = lokalAreaKeKanvas(loc.x, loc.y, loc.w, loc.h);
       const pts = strokeRef.current.titik;
       const last = pts[pts.length - 1];
-      if (last && Math.hypot(pt[0] - last[0], pt[1] - last[1]) < 2) return;
+      if (last && Math.hypot(pt[0] - last[0], pt[1] - last[1]) < 4) return;
       const updated = { ...strokeRef.current, titik: [...pts, pt] };
       strokeRef.current = updated;
       setLokalAktif(updated);
 
       const now = Date.now();
-      if (onStrokeLive && now - lastEmitRef.current >= 90) {
+      if (onStrokeLive && now - lastEmitRef.current >= 180) {
         lastEmitRef.current = now;
         onStrokeLive(updated);
       }
@@ -275,7 +278,10 @@ export default function KanvasGambar({
     setView((v) => ({ ...v, zoom: Math.max(0.65, Math.min(4.0, v.zoom * faktor)) }));
   };
 
-  const resetView = () => setView({ x: 0, y: 0, zoom: 1 });
+  const resetView = () => {
+    putarSuara('reset', { volume: 0.55 });
+    setView({ x: 0, y: 0, zoom: 1 });
+  };
 
   return (
     <div className={`flex min-h-0 flex-1 flex-row gap-2 overflow-hidden ${className}`}>
@@ -290,7 +296,7 @@ export default function KanvasGambar({
             <button
               key={k.id}
               type="button"
-              onClick={() => setTipe(k.id)}
+              onClick={() => { putarSuara('panelTap1', { volume: 0.55 }); setTipe(k.id); }}
               title={k.label}
               aria-label={k.label}
               aria-pressed={tipe === k.id}
@@ -308,7 +314,7 @@ export default function KanvasGambar({
               <button
                 key={sz}
                 type="button"
-                onClick={() => setUkuran(sz)}
+                onClick={() => { putarSuara('panelTap1', { volume: 0.5 }); setUkuran(sz); }}
                 aria-label={`Ukuran ${sz}`}
                 aria-pressed={ukuran === sz}
                 className={`grid h-7 place-items-center rounded-lg border-2 border-[#1A1033] ${ukuran === sz ? 'bg-[#5B2EFF]' : 'bg-white'}`}
@@ -332,7 +338,7 @@ export default function KanvasGambar({
             <button
               key={hex}
               type="button"
-              onClick={() => { setWarna(hex); if (tipe === 'penghapus') setTipe('spidol'); }}
+              onClick={() => { putarSuara('panelTap1', { volume: 0.55 }); setWarna(hex); if (tipe === 'penghapus') setTipe('spidol'); }}
               aria-label={`Warna ${hex}`}
               className={`h-6 w-full rounded-md border-2 border-[#1A1033] transition ${warna === hex && tipe !== 'penghapus' ? 'scale-105 ring-2 ring-[#5B2EFF]' : ''}`}
               style={{ background: hex }}
@@ -344,27 +350,27 @@ export default function KanvasGambar({
         <div className="mt-auto flex w-full flex-col gap-1 border-t-2 border-[#1A1033]/20 pt-1">
           <button
             type="button"
-            onClick={onUndo}
+            onClick={() => { putarSuara('reset', { volume: 0.65 }); onUndo?.(); }}
             title="Urungkan goresan"
             aria-label="Urungkan"
-            className="h-8 w-full rounded-lg border-2 border-[#1A1033] bg-white text-xs font-black text-[#1A1033] active:translate-y-[1px]"
+            className="flex h-8 w-full items-center justify-center gap-1 rounded-lg border-2 border-[#1A1033] bg-white text-[11px] font-black text-[#1A1033] active:translate-y-[1px]"
           >
-            ↶ Undo
+            <Undo2 className="h-3.5 w-3.5 shrink-0" />
           </button>
           <button
             type="button"
-            onClick={onBersih}
+            onClick={() => { putarSuara('poof', { volume: 0.7 }); onBersih?.(); }}
             title="Bersihkan kanvas"
             aria-label="Bersihkan kanvas"
-            className="h-8 w-full rounded-lg border-2 border-[#1A1033] bg-[#FF5CA8] text-xs font-black text-white active:translate-y-[1px]"
+            className="flex h-8 w-full items-center justify-center gap-1 rounded-lg border-2 border-[#1A1033] bg-[#FF5CA8] text-[11px] font-black text-white active:translate-y-[1px]"
           >
-            🗑️ Hapus
+            <Trash2 className="h-3.5 w-3.5 shrink-0" />
           </button>
           <button
             type="button"
             onClick={resetView}
             title="Reset zoom 100%"
-            className="h-7 w-full rounded-lg border-2 border-[#1A1033] bg-[#2EE6A6] text-[10px] font-black text-[#1A1033] active:translate-y-[1px]"
+            className="h-7 w-full rounded-lg border-2 border-[#1A1033] bg-[#2EE6A6] text-[10px] font-black tabular-nums text-[#1A1033] active:translate-y-[1px]"
           >
             {Math.round(view.zoom * 100)}%
           </button>

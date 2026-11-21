@@ -7,7 +7,7 @@ import { TahanLayar } from '@/components/ui/interaksi';
 import { PilihPemain } from '../kit';
 import { acak, antara } from '@/engine/util.js';
 import { ambilKonten } from '@/engine/konten.js';
-import { mulaiTikTik, hentiTikTik } from '@/lib/efek';
+import { mulaiTikTik, hentiTikTik, putarSuara } from '@/lib/efek';
 
 export default function BomEstafetOff({ pemain, meta, tambah, selesai }) {
   const kat = useRef(ambilKonten('kategori_estafet', 100));
@@ -21,7 +21,14 @@ export default function BomEstafetOff({ pemain, meta, tambah, selesai }) {
 
   function nyalakan(n) { clearTimeout(timerBom.current); timerBom.current = setTimeout(() => setFase('meledak'), antara(8, Math.max(14, 8 + n * 3)) * 1000); }
   useEffect(() => { nyalakan(hidup.length); return () => clearTimeout(timerBom.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (fase === 'meledak') navigator.vibrate?.([200, 80, 200]); }, [fase]);
+  useEffect(() => {
+    if (fase === 'meledak') {
+      navigator.vibrate?.([200, 80, 200]);
+      putarSuara('explosion', { volume: 0.95 });
+    } else if (fase === 'selesai') {
+      putarSuara('whistle', { volume: 0.75 });
+    }
+  }, [fase]);
 
   // Sfx "tik tik tik" selama fase main (bom aktif).
   useEffect(() => {
@@ -69,7 +76,7 @@ export default function BomEstafetOff({ pemain, meta, tambah, selesai }) {
   // Fase main: oper pakai TAHAN LAYAR 0,5 DETIK (sebelumnya tombol biasa).
   return (
     <TahanLayar ms={500} label="Tahan 0,5 detik: ganti kategori & oper" className="min-h-dvh"
-      onSelesai={() => { setKategori(kat.current.pop() ?? 'Apa saja!'); setOper((o) => o + 1); }}>
+      onSelesai={() => { putarSuara('whoosh', { volume: 0.8 }); setKategori(kat.current.pop() ?? 'Apa saja!'); setOper((o) => o + 1); }}>
       <Layar warna={meta.warna}>
         <p className="font-bold">Masih main: {hidup.length} pemain</p>
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">

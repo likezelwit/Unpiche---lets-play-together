@@ -1,8 +1,21 @@
 'use client';
 // Layar jeda antar mini-game pada mode Campur (saat mini-game berjalan, GameRouter memakai layar game aslinya).
+import { useEffect } from 'react';
 import { Layar, Pesan, Kartu, Detik } from '@/components/ui';
+import { putarSuara } from '@/lib/efek';
 
 export default function Campur({ s, meta }) {
+  const ke = s.campur?.ke || 0;
+  const d = s.fase === 'selesai' ? 0 : Math.max(0, Math.min(3, Math.ceil((s.sisaMs || 0) / 1000)));
+
+  useEffect(() => {
+    if (s.fase !== 'selesai' && ke > 0) putarSuara('diceSpin', { volume: 0.75 });
+  }, [ke, s.fase]);
+
+  useEffect(() => {
+    if (s.fase !== 'selesai' && d > 0 && d <= 3) putarSuara('clockChime', { volume: 0.6 });
+  }, [d, s.fase]);
+
   if (s.fase === 'selesai') return <Layar warna={meta.warna}><Pesan emoji="🎉" judul="Semua mini-game selesai!" /></Layar>;
   const b = s.berikutnya;
   return (

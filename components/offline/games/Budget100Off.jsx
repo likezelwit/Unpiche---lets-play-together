@@ -2,11 +2,12 @@
 // components/offline/games/Budget100Off.jsx — Buat dengan Budget versi 1 HP (khusus 2 pemain):
 // Bila pemain di daftar > 2, pilih dulu 2 pemain yang bertanding; bila tepat 2 pemain, langsung mulai.
 // Mendukung padnumber desimal (mis. 13.5), tombol Berikan terbuka setelah harga berubah, dan evaluasi proyek pintar.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
 import { acak } from '../kit';
 import KONTEN from '@/engine/data/konten.js';
 import { evaluasiProyekPintar } from '@/engine/games/budget100.js';
+import { putarSuara } from '@/lib/efek';
 
 const BULAT = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const fmt = (n) => {
@@ -59,6 +60,10 @@ export default function Budget100Off({ pemain, opsi, meta, tambah, selesai }) {
   const [galat, setGalat] = useState('');
   const [hasilAkhir, setHasilAkhir] = useState(null);
 
+  useEffect(() => {
+    if (hasilAkhir) putarSuara('dingFinal', { volume: 0.85 });
+  }, [Boolean(hasilAkhir)]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const inisialisasiDuel = (ids) => {
     setPasangan(ids);
     setUang({ [ids[0]]: budgetAwal, [ids[1]]: budgetAwal });
@@ -81,6 +86,7 @@ export default function Budget100Off({ pemain, opsi, meta, tambah, selesai }) {
 
   if (!siapDuel) {
     const pilihPemain = (id) => {
+      putarSuara('selectBlobby', { volume: 0.65 });
       setPasangan((prev) => {
         if (prev.includes(id)) return prev.filter((x) => x !== id);
         if (prev.length >= 2) return [prev[1], id];
@@ -189,6 +195,7 @@ export default function Budget100Off({ pemain, opsi, meta, tambah, selesai }) {
 
   const tekanKey = (k) => {
     setGalat('');
+    putarSuara(k === '⌫' || k === '.' ? 'button2' : 'button1', { volume: 0.55 });
     if (k === '⌫') return setKetik((v) => v.slice(0, -1));
     if (k === '.') return setKetik((v) => (v.includes('.') ? v : (v ? `${v}.` : '0.')));
     setKetik((v) => {
@@ -207,6 +214,7 @@ export default function Budget100Off({ pemain, opsi, meta, tambah, selesai }) {
     if (!hargaBerubah && angka < bagian.hargaAwal) return setGalat(`Tawaran awal minimal ${fmt(bagian.hargaAwal)}.`);
     if (hargaBerubah && angka <= hargaSekarang) return setGalat(`Harus lebih tinggi dari ${fmt(hargaSekarang)}.`);
 
+    putarSuara('diceSpin', { volume: 0.7 });
     setHargaSekarang(angka);
     setHargaBerubah(true);
     setPenawarTerakhirId(pemainSekarang.id);
@@ -217,6 +225,7 @@ export default function Budget100Off({ pemain, opsi, meta, tambah, selesai }) {
 
   const berikanPart = () => {
     if (!hargaBerubah || !penawarTerakhirId) return;
+    putarSuara('takeClose', { volume: 0.8 });
     const uMap = { [p1.id]: uangP1, [p2.id]: uangP2 };
     const mMap = { [p1.id]: [...milikP1], [p2.id]: [...milikP2] };
     uMap[penawarTerakhirId] = BULAT(uMap[penawarTerakhirId] - hargaSekarang);
@@ -228,6 +237,7 @@ export default function Budget100Off({ pemain, opsi, meta, tambah, selesai }) {
 
   const lewatiPart = () => {
     if (hargaBerubah) return;
+    putarSuara('poof', { volume: 0.65 });
     majuBagian({ [p1.id]: uangP1, [p2.id]: uangP2 }, { [p1.id]: milikP1, [p2.id]: milikP2 });
   };
 
@@ -334,6 +344,7 @@ export default function Budget100Off({ pemain, opsi, meta, tambah, selesai }) {
 
         <Tombol
           kecil
+          tanpaSuara
           warna="#FFE14D"
           terang={false}
           disabled={uangSekarang < (hargaBerubah ? hargaSekarang + 0.01 : (bagian?.hargaAwal ?? 1))}
@@ -344,6 +355,7 @@ export default function Budget100Off({ pemain, opsi, meta, tambah, selesai }) {
 
         <Tombol
           kecil
+          tanpaSuara
           warna="#2EE6A6"
           terang={false}
           disabled={!hargaBerubah || !penawarTerakhirId}

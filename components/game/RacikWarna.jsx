@@ -6,6 +6,7 @@ import { Kartu, Layar, Tombol, BarWaktu, Pesan } from '@/components/ui';
 import PenyetelWarna, { RACIK_AWAL } from '@/components/warna/PenyetelWarna';
 import PapanRonde from '@/components/warna/PapanRonde';
 import { hslKeHex } from '@/engine/warna.js';
+import { putarSuara } from '@/lib/efek';
 
 export default function RacikWarna({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
@@ -50,7 +51,7 @@ export default function RacikWarna({ s, meta }) {
       {!s.penonton && (
         <>
           <PenyetelWarna hsl={hsl} disabled={s.sayaKunci} onUbah={(b) => { sudahUbah.current = true; setHsl(b); }} />
-          <Tombol warna="#1A1033" disabled={s.sayaKunci} onClick={() => aksi('racik', { hex, kunci: true })}>
+          <Tombol tanpaSuara warna="#1A1033" disabled={s.sayaKunci} onClick={() => { putarSuara('takeClose', { volume: 0.8 }); aksi('racik', { hex, kunci: true }); }}>
             {s.sayaKunci ? 'Terkunci ✔ menunggu yang lain' : '🔒 Kunci jawaban'}
           </Tombol>
         </>

@@ -7,6 +7,7 @@ import { ambilFirebase } from '@/lib/firebase';
 import { tulisPengaturan, WARNA_TEMA } from '@/lib/pengaturan.js';
 import { aturIzinKategori, cekIzinSemua, usePengaturan } from '@/hooks/useIzin';
 import { usePopUp } from './index';
+import { putarSuara } from '@/lib/efek';
 
 const KUNCI_LAPORAN = 'unpiche_laporan_masukan_v1';
 
@@ -30,11 +31,11 @@ function BarisIzin({ judul, status, diizinkan, onPilih, emoji }) {
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <button onClick={() => onPilih(true)} disabled={status === 'tidakAda'}
+        <button onClick={() => { putarSuara('switchOn', { volume: 0.7 }); onPilih(true); }} disabled={status === 'tidakAda'}
           className={`min-h-[42px] rounded-xl border-2 border-[#1A1033] px-2 text-xs font-black transition ${diizinkan && status === 'diberikan' ? 'bg-[#2EE6A6] text-[#1A1033] shadow-[2px_2px_0_#1A1033]' : 'bg-[#FFF8E7] text-[#1A1033] opacity-80'} disabled:opacity-40`}>
           ✅ Diizinkan
         </button>
-        <button onClick={() => onPilih(false)}
+        <button onClick={() => { putarSuara('switchOff', { volume: 0.7 }); onPilih(false); }}
           className={`min-h-[42px] rounded-xl border-2 border-[#1A1033] px-2 text-xs font-black transition ${!diizinkan || status === 'ditolak' ? 'bg-[#FF5CA8] text-white shadow-[2px_2px_0_#1A1033]' : 'bg-[#FFF8E7] text-[#1A1033] opacity-80'}`}>
           🚫 Tidak diizinkan
         </button>
@@ -71,6 +72,7 @@ export default function Setting({ buka, onTutup }) {
 
   useEffect(() => {
     if (buka) {
+      putarSuara('hotOpen', { volume: 0.65 });
       cekIzinSemua().catch(() => {});
       try {
         const raw = JSON.parse(localStorage.getItem(KUNCI_LAPORAN) || '[]');
@@ -120,6 +122,7 @@ export default function Setting({ buka, onTutup }) {
     try { localStorage.setItem(KUNCI_LAPORAN, JSON.stringify(baru)); } catch {}
     setPesanLapor('');
     setSedangKirim(false);
+    putarSuara('takeClose', { volume: 0.75 });
     await beritahu({
       judul: tipeLapor === 'bug' ? 'Laporan bug tercatat!' : 'Saran fitur tercatat!',
       isi: entry.terkirimServer
@@ -133,7 +136,7 @@ export default function Setting({ buka, onTutup }) {
     <div style={{ background: tema.latar, color: tema.teks }} className="fixed inset-0 z-[110] flex flex-col overflow-y-auto">
       <header className="mx-auto flex w-full max-w-md items-center justify-between gap-2 px-5 pb-3 pt-[max(1.25rem,env(safe-area-inset-top))]">
         <h2 className="text-3xl font-black tracking-tight">⚙️ {id ? 'Pengaturan' : 'Settings'}</h2>
-        <button onClick={onTutup} aria-label="Tutup pengaturan"
+        <button onClick={() => { putarSuara('hotClose', { volume: 0.65 }); onTutup?.(); }} aria-label="Tutup pengaturan"
           className="grid min-h-[48px] min-w-[48px] place-items-center rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-3 text-lg font-black text-white shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]">✕</button>
       </header>
 
@@ -145,7 +148,7 @@ export default function Setting({ buka, onTutup }) {
           { id: 'lapor', nama: id ? 'Lapor' : 'Report' },
           { id: 'tentang', nama: id ? 'Tentang' : 'About' },
         ].map((t) => (
-          <button key={t.id} onClick={() => setTab(t.id)} aria-pressed={tab === t.id}
+          <button key={t.id} onClick={() => { putarSuara('panelTap', { volume: 0.65 }); setTab(t.id); }} aria-pressed={tab === t.id}
             className={`min-h-[44px] rounded-xl border-4 border-[#1A1033] px-1 text-[11px] font-black transition active:translate-y-[2px] sm:text-xs ${tab === t.id ? 'bg-[#5B2EFF] text-white shadow-[3px_3px_0_#1A1033]' : 'bg-white text-[#1A1033]'}`}>{t.nama}</button>
         ))}
       </nav>
@@ -208,7 +211,7 @@ export default function Setting({ buka, onTutup }) {
               <p className="mb-3 text-base font-black">🎨 {id ? 'Tema' : 'Theme'}</p>
               <div className="grid grid-cols-3 gap-2">
                 {TEMA_PILIHAN.map((t) => (
-                  <button key={t.id} onClick={() => set({ tema: t.id })} aria-pressed={p.tema === t.id}
+                  <button key={t.id} onClick={() => { putarSuara('panelTap1', { volume: 0.65 }); set({ tema: t.id }); }} aria-pressed={p.tema === t.id}
                     className={`flex flex-col items-center gap-1.5 rounded-xl border-4 border-[#1A1033] px-2 py-3 transition ${p.tema === t.id ? 'bg-[#FFE14D] shadow-[3px_3px_0_#1A1033]' : 'bg-[#FFF8E7]'}`}>
                     <span className="h-8 w-8 rounded-full border-2 border-[#1A1033]" style={{ background: t.warna }} />
                     <span className="text-xs font-black">{t.nama}</span>
@@ -222,7 +225,7 @@ export default function Setting({ buka, onTutup }) {
                 {[
                   { id: 'id', nama: 'Bahasa Indonesia' }, { id: 'en', nama: 'English' },
                 ].map((b) => (
-                  <button key={b.id} onClick={() => set({ bahasa: b.id })} aria-pressed={p.bahasa === b.id}
+                  <button key={b.id} onClick={() => { putarSuara('panelTap1', { volume: 0.65 }); set({ bahasa: b.id }); }} aria-pressed={p.bahasa === b.id}
                     className={`min-h-[48px] rounded-xl border-4 border-[#1A1033] px-3 text-sm font-black transition ${p.bahasa === b.id ? 'bg-[#5B2EFF] text-white shadow-[3px_3px_0_#1A1033]' : 'bg-[#FFF8E7] text-[#1A1033]'}`}>{b.nama}</button>
                 ))}
               </div>
@@ -238,14 +241,14 @@ export default function Setting({ buka, onTutup }) {
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => setTipeLapor('bug')}
+                  onClick={() => { putarSuara('panelTap1', { volume: 0.6 }); setTipeLapor('bug'); }}
                   className={`min-h-[44px] rounded-xl border-4 border-[#1A1033] px-2 text-sm font-black transition ${tipeLapor === 'bug' ? 'bg-[#FF5CA8] text-white shadow-[3px_3px_0_#1A1033]' : 'bg-[#FFF8E7]'}`}
                 >
                   🐛 Laporan Bug
                 </button>
                 <button
                   type="button"
-                  onClick={() => setTipeLapor('saran')}
+                  onClick={() => { putarSuara('panelTap1', { volume: 0.6 }); setTipeLapor('saran'); }}
                   className={`min-h-[44px] rounded-xl border-4 border-[#1A1033] px-2 text-sm font-black transition ${tipeLapor === 'saran' ? 'bg-[#2EE6A6] text-[#1A1033] shadow-[3px_3px_0_#1A1033]' : 'bg-[#FFF8E7]'}`}
                 >
                   💡 Saran Fitur
@@ -293,6 +296,7 @@ export default function Setting({ buka, onTutup }) {
                     const teks = `[${tipeLapor.toUpperCase()} - ${bagianLapor} (${p.versi})]\n${pesanLapor.trim() || '(Belum diisi)'}`;
                     try {
                       await navigator.clipboard.writeText(teks);
+                      putarSuara('ding', { volume: 0.55 });
                       await beritahu({ judul: 'Teks disalin!', isi: 'Format laporan/saran sudah disalin ke clipboard.', emoji: '📋' });
                     } catch {}
                   }}
@@ -310,6 +314,7 @@ export default function Setting({ buka, onTutup }) {
                   <button
                     type="button"
                     onClick={() => {
+                      putarSuara('reset', { volume: 0.7 });
                       setRiwayatLapor([]);
                       try { localStorage.removeItem(KUNCI_LAPORAN); } catch {}
                     }}

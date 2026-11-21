@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, BarWaktu, Pesan, Kartu, TombolJuri } from '@/components/ui';
+import { putarSuara } from '@/lib/efek';
 
 export default function SebutTiga({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
@@ -11,6 +12,12 @@ export default function SebutTiga({ s, meta }) {
   const kategori = String(s.kategori || '').replace(/^sebut\s+\d+/i, `Sebut ${n}`);
 
   useEffect(() => { setHitung(0); }, [s.giliran, s.fase]);
+
+  useEffect(() => {
+    if (s.fase === 'main') putarSuara('startTimer', { volume: 0.75 });
+    else if (s.fase === 'periksa') putarSuara('stopTimer', { volume: 0.7 });
+    else if (s.fase === 'hasil') putarSuara(s.lolos ? 'ding' : 'fart', { volume: 0.8 });
+  }, [s.fase, s.giliran, s.lolos]);
 
   if (s.fase === 'selesai') return <Layar warna={meta.warna}><Pesan emoji="🎉" judul="Semua giliran selesai!" /></Layar>;
 
@@ -45,12 +52,12 @@ export default function SebutTiga({ s, meta }) {
               <Pesan emoji="📣" judul={`Sebut ${n} jawaban sekarang!`} anim={false} />
               <button
                 type="button"
-                onClick={() => setHitung((c) => Math.min(n, c + 1))}
+                onClick={() => { putarSuara('plus', { volume: 0.65 }); setHitung((c) => Math.min(n, c + 1)); }}
                 className="mx-auto rounded-2xl border-4 border-[#1A1033] bg-white px-6 py-3 text-2xl font-black tabular-nums shadow-[4px_4px_0_#1A1033] active:translate-y-[2px]"
               >
                 ✋ Hitung: {hitung} / {n}
               </button>
-              <Tombol warna="#1A1033" onClick={() => aksi('sudah')}>Sudah {n}! ✋</Tombol>
+              <Tombol tanpaSuara warna="#1A1033" onClick={() => { putarSuara('whistle', { volume: 0.7 }); aksi('sudah'); }}>Sudah {n}! ✋</Tombol>
             </>
           ) : (
             <Pesan emoji="⏱️" judul={`${s.pemainNama} sedang menyebut…`} isi={`Hitung: harus ${n} jawaban yang sesuai kategori.`} anim={false} />

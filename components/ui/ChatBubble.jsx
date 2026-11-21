@@ -3,6 +3,7 @@
 // Dipakai di RuangTunggu & di dalam game supaya pesan baru gampang disadari.
 // Juga ada indikator "titik merah" di tombol chat bila ada pesan belum dibaca.
 import { useEffect, useRef, useState } from 'react';
+import { putarSuara } from '@/lib/efek';
 
 /** Bubble mengambang: tampilkan pesan terakhir. Hilang otomatis 10 dtk, atau geser kanan/kiri untuk langsung hilang. */
 export function ChatBubble({ chat, terakhirDilihat, onLihat }) {
@@ -21,6 +22,7 @@ export function ChatBubble({ chat, terakhirDilihat, onLihat }) {
       setDx(0);
       dxRef.current = 0;
       setTampil(terakhir);
+      putarSuara('spitOut1', { volume: 0.7 });
       onLihat?.(terakhir.t);
       const t = setTimeout(() => setTampil(null), 10000);
       return () => clearTimeout(t);
@@ -47,6 +49,7 @@ export function ChatBubble({ chat, terakhirDilihat, onLihat }) {
     awalX.current = null;
     setSeret(false);
     if (Math.abs(akhir) >= 55) {
+      putarSuara('whoosh', { volume: 0.65 });
       setTampil(null);
       setDx(0);
     } else {
@@ -92,6 +95,10 @@ export function PanelChat({ chat, idPemain, onKirim, onTutup }) {
   const daftarRef = useRef(null);
 
   useEffect(() => {
+    putarSuara('hotOpen', { volume: 0.6 });
+  }, []);
+
+  useEffect(() => {
     const scrollBawah = () => {
       const el = daftarRef.current;
       if (el) el.scrollTop = el.scrollHeight;
@@ -101,12 +108,12 @@ export function PanelChat({ chat, idPemain, onKirim, onTutup }) {
     return () => cancelAnimationFrame(raf);
   }, [chat.length]);
 
-  const kirim = () => { if (teks.trim()) { onKirim(teks); setTeks(''); } };
+  const kirim = () => { if (teks.trim()) { putarSuara('spitOut2', { volume: 0.7 }); onKirim(teks); setTeks(''); } };
   return (
     <div className="fixed inset-0 z-[100] flex flex-col bg-[#1A1033]/90 p-3" role="dialog" aria-label="Chat room">
       <div className="mb-2 flex items-center justify-between text-[#FFF8E7]">
         <h3 className="text-xl font-black">💬 Chat room</h3>
-        <button onClick={onTutup} aria-label="Tutup chat" className="min-h-[44px] rounded-xl border-4 border-[#FFF8E7] bg-[#FF5CA8] px-3 font-black text-[#1A1033]">✕</button>
+        <button onClick={() => { putarSuara('hotClose', { volume: 0.6 }); onTutup?.(); }} aria-label="Tutup chat" className="min-h-[44px] rounded-xl border-4 border-[#FFF8E7] bg-[#FF5CA8] px-3 font-black text-[#1A1033]">✕</button>
       </div>
       <div ref={daftarRef} className="flex flex-1 flex-col overflow-y-auto rounded-2xl border-4 border-[#FFF8E7] bg-white p-2 text-[#1A1033]">
         {chat.length === 0 ? <p className="m-auto p-6 text-center text-sm font-bold opacity-60">Belum ada pesan. Sapa temanmu!</p> :

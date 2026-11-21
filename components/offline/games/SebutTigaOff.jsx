@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { Layar, Tombol, Pesan } from '@/components/ui';
 import { BarSisa, OperHP, useTimer, acak, buatAntrean, tukarGiliranAntrean } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
+import { putarSuara } from '@/lib/efek';
 
 export default function SebutTigaOff({ pemain, opsi, meta, tambah, selesai }) {
   const [antrean, setAntrean] = useState(() => buatAntrean(pemain, opsi.ronde, acak));
@@ -37,7 +38,8 @@ export default function SebutTigaOff({ pemain, opsi, meta, tambah, selesai }) {
           setKategori(formatKategori(raw));
           setHitung(0);
           setFase('main');
-          t.mulai(durasi, () => setFase('nilai'));
+          putarSuara('startTimer', { volume: 0.75 });
+          t.mulai(durasi, () => { putarSuara('stopTimer', { volume: 0.7 }); setFase('nilai'); });
         }}
       />
     );
@@ -56,8 +58,8 @@ export default function SebutTigaOff({ pemain, opsi, meta, tambah, selesai }) {
         <p className="text-lg font-black">{kategori}</p>
         <Pesan emoji="🧑‍⚖️" judul={`Apakah ${pemainIni.nama} berhasil?`} isi={`Harus ${sebutan} jawaban benar & sesuai kategori.`} anim={false} />
         <div className="grid grid-cols-2 gap-3">
-          <Tombol warna="#FF5CA8" terang={false} onClick={() => { setLolos(false); setFase('hasil'); }}>👎 Tidak</Tombol>
-          <Tombol warna="#2EE6A6" terang={false} onClick={() => { tambah(pemainIni.id, 1); setLolos(true); setFase('hasil'); }}>👍 Sah</Tombol>
+          <Tombol tanpaSuara warna="#FF5CA8" terang={false} onClick={() => { putarSuara('fart', { volume: 0.75 }); setLolos(false); setFase('hasil'); }}>👎 Tidak</Tombol>
+          <Tombol tanpaSuara warna="#2EE6A6" terang={false} onClick={() => { putarSuara('ding', { volume: 0.8 }); tambah(pemainIni.id, 1); setLolos(true); setFase('hasil'); }}>👍 Sah</Tombol>
         </div>
       </Layar>
     );
@@ -71,13 +73,13 @@ export default function SebutTigaOff({ pemain, opsi, meta, tambah, selesai }) {
         <p className="text-xl font-black">Sebut {sebutan} jawaban!</p>
         <button
           type="button"
-          onClick={() => setHitung((c) => Math.min(sebutan, c + 1))}
+          onClick={() => { putarSuara('plus', { volume: 0.65 }); setHitung((c) => Math.min(sebutan, c + 1)); }}
           className="mt-1 rounded-2xl border-4 border-[#1A1033] bg-white px-6 py-3 text-2xl font-black tabular-nums shadow-[4px_4px_0_#1A1033] active:translate-y-[2px]"
         >
           ✋ Hitung: {hitung} / {sebutan}
         </button>
       </div>
-      <Tombol cepat warna="#1A1033" onClick={() => { t.henti(); setFase('nilai'); }}>Sudah {sebutan}! ✋</Tombol>
+      <Tombol cepat tanpaSuara warna="#1A1033" onClick={() => { t.henti(); putarSuara('whistle', { volume: 0.7 }); setFase('nilai'); }}>Sudah {sebutan}! ✋</Tombol>
     </Layar>
   );
 }

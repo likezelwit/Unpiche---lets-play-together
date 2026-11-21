@@ -1,8 +1,9 @@
 'use client';
 // Tebak Angka versi 1 HP: giliran tiap pemain menebak angka rahasia 1–100 sebelum waktu habis.
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
 import { BarSisa, useTimer, acak, tukarGiliranAntrean } from '../kit';
+import { putarSuara } from '@/lib/efek';
 
 const IKON = { naik: '⬆️ lebih tinggi', turun: '⬇️ lebih rendah', benar: '🎯 TEPAT!', lewat: '⏭️ lewat' };
 const DURASI_GILIRAN_MS = 20000;
@@ -25,8 +26,11 @@ export default function TebakAngkaOff({ pemain, opsi, meta, tambah, selesai }) {
   const curId = urutanIds[idx % urutanIds.length];
   const cur = useMemo(() => pemain.find((p) => p.id === curId) || pemain[0], [pemain, curId]);
 
+  useEffect(() => () => t.henti(), []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const mulaiTimerGiliran = (nextIdx, curUrutan) => {
     t.mulai(DURASI_GILIRAN_MS, () => {
+      putarSuara('clockChime', { volume: 0.65 });
       const siapaId = curUrutan[nextIdx % curUrutan.length];
       const siapa = pemain.find((p) => p.id === siapaId);
       setRiwayat((r) => [...r, { nama: siapa?.nama || 'Pemain', angka: null, petunjuk: 'lewat' }].slice(-8));
@@ -51,6 +55,7 @@ export default function TebakAngkaOff({ pemain, opsi, meta, tambah, selesai }) {
     t.henti();
 
     if (val === rahasia) {
+      putarSuara('ding', { volume: 0.85 });
       tambah(cur.id, 3);
       setPemenang(cur);
       setFase('hasil');
@@ -59,6 +64,7 @@ export default function TebakAngkaOff({ pemain, opsi, meta, tambah, selesai }) {
     }
 
     const petunjuk = val < rahasia ? 'naik' : 'turun';
+    putarSuara(petunjuk === 'naik' ? 'button1' : 'minus', { volume: 0.65 });
     const baruBatas = val < rahasia
       ? { min: Math.max(batas.min, val + 1), max: batas.max }
       : { min: batas.min, max: Math.min(batas.max, val - 1) };

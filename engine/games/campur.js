@@ -24,7 +24,17 @@ export default {
       const instance = { ref: null };
       subCtx = {
         ...ctx, ...tm,
-        pengaturan: { ...ctx.pengaturan, ...bawaan, ronde: 1, maksGiliran: 2, singkat: true, durasi: Math.min(bawaan.durasi ?? 30, 30) },
+        pengaturan: {
+          ...ctx.pengaturan,
+          ...bawaan,
+          ronde: 1,
+          maksGiliran: 2,
+          singkat: true,
+          durasi: Math.min(bawaan.durasi ?? 30, 30),
+          ...(bawaan.durasiPetunjuk ? { durasiPetunjuk: Math.min(bawaan.durasiPetunjuk, 15) } : {}),
+          ...(bawaan.durasiVoting ? { durasiVoting: Math.min(bawaan.durasiVoting, 20) } : {}),
+          ...(bawaan.durasiPeran ? { durasiPeran: Math.min(bawaan.durasiPeran, 10) } : {}),
+        },
         selesai: () => { if (sub !== instance.ref) return; tm.bersihTimer(); berikut(); },
       };
       instance.ref = subMeta.buat(subCtx);
@@ -48,6 +58,7 @@ export default {
         berikut();
       },
       tangani(id, aksi, data) { sub?.tangani(id, aksi, data); },
+      onPemainBerubah() { sub?.onPemainBerubah?.(); },
       lihat(id) {
         const info = { ke: Math.min(i, playlist.length), dari: playlist.length };
         if (sub) return { ...sub.lihat(id), jenis: subMeta.id, campur: info };

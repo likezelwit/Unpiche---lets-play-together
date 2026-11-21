@@ -6,6 +6,7 @@ import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, BarWaktu, Pesan, Kartu, Detik } from '@/components/ui';
 import { useSensorMiring } from '@/hooks/useSensorMiring';
 import PanelSensor from './PanelSensor';
+import { putarSuara } from '@/lib/efek';
 
 export default function DahiKata({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
@@ -30,12 +31,29 @@ export default function DahiKata({ s, meta }) {
   });
 
   useEffect(() => {
-    if (s.benar.length > awal.current.benar) { setKilat('#2EE6A6'); navigator.vibrate?.(80); }
-    else if (s.lewat.length > awal.current.lewat) setKilat('#FF5C5C');
+    if (s.benar.length > awal.current.benar) {
+      setKilat('#2EE6A6');
+      navigator.vibrate?.(80);
+      putarSuara('ding', { volume: 0.8 });
+    } else if (s.lewat.length > awal.current.lewat) {
+      setKilat('#FF5C5C');
+      putarSuara('poof', { volume: 0.65 });
+    }
     awal.current = { benar: s.benar.length, lewat: s.lewat.length };
     const t = setTimeout(() => setKilat(null), 450);
     return () => clearTimeout(t);
   }, [s.benar.length, s.lewat.length]);
+
+  useEffect(() => {
+    if (s.fase === 'main') putarSuara('startTimer', { volume: 0.75 });
+    else if (s.fase === 'jeda') putarSuara('whistle', { volume: 0.75 });
+  }, [s.fase, s.giliran]);
+
+  const dHitung = s.fase === 'hitung' ? Math.max(1, Math.min(3, Math.ceil((s.sisaMs || 0) / 1000))) : 0;
+  useEffect(() => {
+    if (s.fase !== 'hitung' || !dHitung) return;
+    putarSuara(dHitung === 3 ? 'tick' : dHitung === 2 ? 'tick2' : 'tick3', { volume: 0.7 });
+  }, [s.fase, dHitung]);
 
   useEffect(() => {
     if (sayaPenebak && s.fase === 'main') {
@@ -122,7 +140,7 @@ export default function DahiKata({ s, meta }) {
 
   return (
     <div
-      className="fixed z-50 flex flex-col justify-between gap-2 p-4 text-center text-[#1A1033]"
+      className="fixed z-50 flex flex-col justify-between gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] text-center text-[#1A1033]"
       style={gayaLandscape}
     >
       <div className="flex items-center gap-3">
@@ -132,7 +150,7 @@ export default function DahiKata({ s, meta }) {
         {sayaPenebak && (
           <button
             onClick={() => { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); aksi('lewat'); }}
-            className="min-h-[44px] shrink-0 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-3 text-base font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
+            className="min-h-[42px] shrink-0 whitespace-nowrap rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-3 text-sm font-black text-white shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
           >✕ Lewati</button>
         )}
       </div>

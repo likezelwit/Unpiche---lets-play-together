@@ -165,6 +165,18 @@ export default {
         if (!terbaik) return null;
         return `Karya terbaik: ${ctx.nama(terbaik[0])} (⭐ ${terbaik[1].rata}/5) untuk kata "${s.kata}"`;
       },
+
+      onPemainBerubah() {
+        const aktif = ctx.aktif();
+        if (s.fase === 'gambar' && aktif.length > 0 && aktif.every((p) => s.sudahKirim.includes(p.id))) {
+          mulaiMenilai();
+        } else if (s.fase === 'nilai') {
+          const penilaiAktif = aktif.filter((p) => p.id !== s.targetId);
+          if (penilaiAktif.length === 0 || penilaiAktif.every((p) => s.suara[p.id] !== undefined)) {
+            nilaiBerikutnya();
+          }
+        }
+      },
     };
   },
 };

@@ -7,6 +7,7 @@ import { BarSisa, OperHP, PilihPemain, useTimer, acak, tukarGiliranAntrean } fro
 import { ambilKonten } from '@/engine/konten.js';
 import { normal } from '@/engine/util.js';
 import { susunKomposisi } from '@/engine/games/penyusup.js';
+import { putarSuara } from '@/lib/efek';
 
 const EMOJI_PERAN = { warga: '👤', penyusup: '🕵️', mrwhite: '🤫' };
 
@@ -112,15 +113,28 @@ export default function PenyusupOff({ pemain, opsi, meta, tambah, selesai }) {
     ubah({ fase: 'hasilVote', diusir: { id: curG.pilihan, peran: peranTerpilih }, hidup: hidupBaru });
   }
 
-  // Timer otomatis untuk fase petunjuk (per pembicara) & fase voting
+  // Timer otomatis untuk fase petunjuk (per pembicara) & fase voting + SFX
   useEffect(() => {
     if (g.fase === 'petunjuk') {
+      putarSuara('startTimer', { volume: 0.55 });
+      const loop = putarSuara('imposterTimer', { volume: 0.35, loop: true });
       t.mulai(durasiPetunjukMs, lanjutBicara);
-      return () => t.henti();
+      return () => { loop.stop(); t.henti(); };
     }
     if (g.fase === 'vote') {
+      putarSuara('imposterVote', { volume: 0.85 });
       t.mulai(durasiVotingMs, selesaikanVote);
       return () => t.henti();
+    }
+    if (g.fase === 'hasilVote' && g.diusir) {
+      putarSuara('takeEject', { volume: 0.8 });
+      const tm = setTimeout(() => {
+        putarSuara(g.diusir.peran === 'warga' ? 'revealCivilian' : 'revealImposter', { volume: 0.85 });
+      }, 420);
+      return () => clearTimeout(tm);
+    }
+    if (g.fase === 'akhir') {
+      putarSuara(g.pemenang === 'warga' ? 'revealCivilian' : 'revealImposter', { volume: 0.9 });
     }
   }, [g.fase, g.putaran, g.idxBicara]); // eslint-disable-line react-hooks/exhaustive-deps
 

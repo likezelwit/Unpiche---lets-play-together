@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { rgbKeHex } from '@/engine/warna.js';
 
-const UKURAN = 360;      // sisi terpanjang foto yang disimpan (hemat RTDB & localStorage, tetap tajam)
+const UKURAN = 340;      // sisi terpanjang foto awal (ringan untuk RTDB & sinyal lambat)
 const BIDIK = 0.14;      // lebar kotak bidik = 14% sisi terpendek
+const MAKS_DATA_URL = 68000; // jaga ukuran foto selalu <= 68 KB agar cepat di jaringan lambat
 
 function ambilWarna(kanvas) {
   const w = kanvas.width, h = kanvas.height, k = Math.max(6, Math.round(Math.min(w, h) * BIDIK));
@@ -14,6 +15,19 @@ function ambilWarna(kanvas) {
   const kanal = [[], [], []];
   for (let i = 0; i < d.length; i += 4) { kanal[0].push(d[i]); kanal[1].push(d[i + 1]); kanal[2].push(d[i + 2]); }
   return rgbKeHex(kanal.map((a) => { a.sort((p, q) => p - q); return a[Math.floor(a.length / 2)]; }));
+}
+
+function kompresFoto(kanvas) {
+  for (const q of [0.56, 0.45, 0.36]) {
+    const out = kanvas.toDataURL('image/jpeg', q);
+    if (out.length <= MAKS_DATA_URL) return out;
+  }
+  const kecil = document.createElement('canvas');
+  const skala = Math.min(1, 240 / Math.max(kanvas.width, kanvas.height));
+  kecil.width = Math.max(1, Math.round(kanvas.width * skala));
+  kecil.height = Math.max(1, Math.round(kanvas.height * skala));
+  kecil.getContext('2d').drawImage(kanvas, 0, 0, kecil.width, kecil.height);
+  return kecil.toDataURL('image/jpeg', 0.42);
 }
 
 export function useKamera() {
@@ -54,7 +68,8 @@ export function useKamera() {
     const k = document.createElement('canvas');
     k.width = Math.round(v.videoWidth * skala); k.height = Math.round(v.videoHeight * skala);
     k.getContext('2d').drawImage(v, 0, 0, k.width, k.height);
-    return { hex: ambilWarna(k), foto: k.toDataURL('image/jpeg', 0.58) };
+    const hex = ambilWarna(k);
+    return { hex, foto: kompresFoto(k) };
   }, []);
 
   /** Cadangan bila kamera langsung tidak bisa: pilih/ambil foto lewat input file → { hex, foto } */
@@ -66,7 +81,8 @@ export function useKamera() {
       k.width = Math.round(img.width * skala); k.height = Math.round(img.height * skala);
       k.getContext('2d').drawImage(img, 0, 0, k.width, k.height);
       URL.revokeObjectURL(url);
-      res({ hex: ambilWarna(k), foto: k.toDataURL('image/jpeg', 0.58) });
+      const hex = ambilWarna(k);
+      res({ hex, foto: kompresFoto(k) });
     };
     img.onerror = () => res(null);
     img.src = url;
