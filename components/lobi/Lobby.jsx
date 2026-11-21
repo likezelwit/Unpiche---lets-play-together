@@ -55,8 +55,9 @@ function Beranda({ mode, onUbahMode }) {
     try {
       setNama(localStorage.getItem('unpiche_nama') || '');
       const dariUrl = new URLSearchParams(window.location.search).get('kode');
-      if (dariUrl) {
-        setKode(dariUrl.toUpperCase().slice(0, 6));
+      const kodeBersih = (dariUrl || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+      if (kodeBersih.length >= 4) {
+        setKode(kodeBersih);
         setModal('gabung');
         setSubGabung('kode');
       }

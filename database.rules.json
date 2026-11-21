@@ -3,101 +3,142 @@
     ".read": false,
     ".write": false,
 
+    "masukan": {
+      ".read": false,
+      "$id": {
+        ".write": "auth != null && !data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['id', 'tipe', 'bagian', 'pesan', 't']) && newData.child('id').isString() && (newData.child('tipe').val() === 'bug' || newData.child('tipe').val() === 'saran') && newData.child('bagian').isString() && newData.child('bagian').val().length <= 80 && newData.child('pesan').isString() && newData.child('pesan').val().length >= 5 && newData.child('pesan').val().length <= 800 && newData.child('t').isNumber()"
+      }
+    },
+
     "roomsPublic": {
       ".read": "auth != null",
       "$kode": {
-        ".write": "auth != null"
+        ".write": "auth != null && (root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid || (!newData.exists() && (!root.child('rooms').child($kode).child('meta').exists() || root.child('rooms').child($kode).child('meta/siapaBisaGabung').val() !== 'semua')))",
+        ".validate": "newData.hasChildren(['kode', 'mode', 'status', 'jumlahPemain', 'maksPeserta', 'dibuat']) && newData.child('kode').val() === $kode && newData.child('mode').isString() && newData.child('mode').val().length <= 40 && (newData.child('status').val() === 'LOBI' || newData.child('status').val() === 'HASIL') && newData.child('jumlahPemain').isNumber() && newData.child('maksPeserta').isNumber() && newData.child('maksPeserta').val() >= 2 && newData.child('maksPeserta').val() <= 20 && newData.child('dibuat').isNumber()"
       }
     },
 
     "rooms": {
       "$kode": {
-        ".read": "auth != null",
-        ".write": "auth != null",
-
         "meta": {
           ".read": "auth != null",
-          ".write": "auth != null",
+          ".write": "auth != null && ((!data.exists() && newData.child('idHost').val() === auth.uid) || (data.exists() && data.child('idHost').val() === auth.uid))",
           ".validate": "newData.hasChildren(['idHost', 'mode', 'status', 'pengaturan'])",
-          "idHost": { ".validate": "newData.isString()" },
-          "mode": { ".validate": "newData.isString()" },
-          "status": { ".validate": "newData.isString()" },
+          "idHost": {
+            ".write": "auth != null && (data.parent().child('idHost').val() === auth.uid || (root.child('rooms').child($kode).child('pemain').child(auth.uid).exists() && newData.val() === auth.uid && (!root.child('rooms').child($kode).child('pemain').child(data.val()).exists() || !root.child('rooms').child($kode).child('pemain').child(data.val()).child('sesi').hasChildren())))",
+            ".validate": "newData.isString() && newData.val().length >= 4 && newData.val().length <= 128 && (newData.val() === auth.uid || root.child('rooms').child($kode).child('pemain').child(newData.val()).exists())"
+          },
+          "mode": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "status": { ".validate": "newData.isString() && (newData.val() === 'LOBI' || newData.val() === 'HITUNG_MUNDUR' || newData.val() === 'BERMAIN' || newData.val() === 'HASIL')" },
           "pengaturan": { ".validate": "newData.hasChildren()" },
-          "hasil": { ".validate": "newData.isString()" },
-          "hitung": { ".validate": "newData.isNumber()" },
-          "galat": { ".validate": "newData.hasChildren(['pesan', 't'])" },
-          "maksPeserta": { ".validate": "newData.isNumber()" },
-          "siapaBisaGabung": { ".validate": "newData.isString()" },
+          "hasil": { ".validate": "newData.isString() && newData.val().length <= 262144" },
+          "hitung": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 60" },
+          "galat": { ".validate": "newData.hasChildren(['pesan', 't']) && newData.child('pesan').isString() && newData.child('t').isNumber()" },
+          "maksPeserta": { ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 20" },
+          "jumlahPemain": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 50" },
+          "siapaBisaGabung": { ".validate": "newData.isString() && (newData.val() === 'semua' || newData.val() === 'teman' || newData.val() === 'undangan')" },
           "izinViaLinkTeman": { ".validate": "newData.isBoolean()" },
           "izinkanMenonton": { ".validate": "newData.isBoolean()" },
           "perluPersetujuanHost": { ".validate": "newData.isBoolean()" },
-          "izinHost": { ".validate": "newData.isBoolean()" },
-          "izin": { ".validate": "newData.hasChildren()" },
           "dibuat": { ".validate": "newData.isNumber()" },
-          "poinLobby": { ".validate": "newData.isString()" },
-          "pindahKe": { ".validate": "newData.isString()" },
-          "$other": { ".validate": true }
+          "poinLobby": { ".validate": "newData.isString() && newData.val().length <= 16384" },
+          "pindahKe": { ".validate": "newData.isString() && newData.val().length >= 4 && newData.val().length <= 10" },
+          "$other": { ".validate": false }
         },
 
         "pemain": {
-          ".read": "auth != null",
+          ".read": "auth != null && (data.child(auth.uid).exists() || root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid)",
+          ".write": "auth != null && !newData.exists() && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
           "$id": {
-            ".write": "auth != null && (auth.uid === $id || root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid)"
+            ".read": "auth != null && (auth.uid === $id || root.child('rooms').child($kode).child('pemain').child(auth.uid).exists())",
+            ".write": "auth != null && (root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid || (auth.uid === $id && (data.exists() || !newData.exists() || (root.child('rooms').child($kode).child('meta').exists() && (!root.child('rooms').child($kode).child('meta/perluPersetujuanHost').val() || root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid) && (root.child('rooms').child($kode).child('meta/siapaBisaGabung').val() !== 'teman' || root.child('rooms').child($kode).child('teman').child(auth.uid).val() === true) && (root.child('rooms').child($kode).child('meta/status').val() === 'LOBI' || root.child('rooms').child($kode).child('meta/status').val() === 'HASIL' || root.child('rooms').child($kode).child('meta/izinkanMenonton').val() === true)))))",
+            ".validate": "newData.hasChildren(['nama', 'avatar']) && newData.child('nama').isString() && newData.child('nama').val().length >= 2 && newData.child('nama').val().length <= 16 && newData.child('avatar').isString() && newData.child('avatar').val().length >= 1 && newData.child('avatar').val().length <= 16"
           }
         },
 
         "menunggu": {
-          ".read": "auth != null",
+          ".read": "auth != null && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
+          ".write": "auth != null && !newData.exists() && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
           "$id": {
-            ".write": "auth != null && (auth.uid === $id || root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid)"
+            ".read": "auth != null && (auth.uid === $id || root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid)",
+            ".write": "auth != null && ((auth.uid === $id && (!newData.exists() || (root.child('rooms').child($kode).child('meta').exists() && (root.child('rooms').child($kode).child('meta/siapaBisaGabung').val() !== 'teman' || root.child('rooms').child($kode).child('teman').child(auth.uid).val() === true)))) || (!newData.exists() && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid))",
+            ".validate": "newData.hasChildren(['nama', 'avatar', 't']) && newData.child('nama').isString() && newData.child('nama').val().length >= 2 && newData.child('nama').val().length <= 16 && newData.child('avatar').isString() && newData.child('avatar').val().length >= 1 && newData.child('avatar').val().length <= 16 && newData.child('t').isNumber()"
           }
         },
 
         "teman": {
-          ".read": "auth != null",
-          ".write": "auth != null && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid"
+          ".read": "auth != null && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
+          ".write": "auth != null && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
+          "$id": {
+            ".read": "auth != null && (auth.uid === $id || root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid)",
+            ".validate": "newData.isBoolean()"
+          }
         },
 
         "chat": {
-          ".read": "auth != null",
-          ".write": "auth != null"
+          ".read": "auth != null && root.child('rooms').child($kode).child('pemain').child(auth.uid).exists()",
+          ".write": "auth != null && !newData.exists() && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
+          "$msgId": {
+            ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('rooms').child($kode).child('pemain').child(auth.uid).exists()) || (!newData.exists() && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid))",
+            ".validate": "newData.hasChildren(['id', 'nama', 'avatar', 'teks', 't']) && newData.child('id').val() === auth.uid && newData.child('nama').isString() && newData.child('nama').val().length <= 20 && newData.child('avatar').isString() && newData.child('avatar').val().length <= 16 && newData.child('teks').isString() && newData.child('teks').val().length >= 1 && newData.child('teks').val().length <= 200 && newData.child('t').isNumber()"
+          }
         },
 
         "reaksi": {
-          ".read": "auth != null",
-          ".write": "auth != null"
+          ".read": "auth != null && root.child('rooms').child($kode).child('pemain').child(auth.uid).exists()",
+          ".write": "auth != null && !newData.exists() && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
+          "$reaksiId": {
+            ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('rooms').child($kode).child('pemain').child(auth.uid).exists()) || (!newData.exists() && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid))",
+            ".validate": "newData.hasChildren(['id', 'nama', 'avatar', 'emoji', 't']) && newData.child('id').val() === auth.uid && newData.child('nama').isString() && newData.child('nama').val().length <= 20 && newData.child('avatar').isString() && newData.child('avatar').val().length <= 16 && newData.child('emoji').isString() && newData.child('emoji').val().length >= 1 && newData.child('emoji').val().length <= 8 && newData.child('t').isNumber()"
+          }
         },
 
         "voice": {
-          ".read": "auth != null",
+          ".read": "auth != null && root.child('rooms').child($kode).child('pemain').child(auth.uid).exists()",
+          ".write": "auth != null && !newData.exists() && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
           "$id": {
-            ".write": "auth != null && auth.uid === $id"
+            ".write": "auth != null && ((auth.uid === $id && (!newData.exists() || root.child('rooms').child($kode).child('pemain').child(auth.uid).exists())) || (!newData.exists() && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid))",
+            ".validate": "newData.hasChildren(['aktif']) && newData.child('aktif').isBoolean() && (!newData.child('mode').exists() || newData.child('mode').val() === 'buka' || newData.child('mode').val() === 'ptt' || newData.child('mode').val() === 'mati') && (!newData.child('bicara').exists() || newData.child('bicara').isBoolean())"
           }
         },
 
         "rtc": {
-          ".read": "auth != null",
+          ".write": "auth != null && !newData.exists() && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
           "$targetId": {
-            ".read": "auth != null && auth.uid === $targetId",
-            ".write": "auth != null"
+            ".read": "auth != null && auth.uid === $targetId && root.child('rooms').child($kode).child('pemain').child(auth.uid).exists()",
+            ".write": "auth != null && !newData.exists() && (auth.uid === $targetId || root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid)",
+            "$sigId": {
+              ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('rooms').child($kode).child('pemain').child(auth.uid).exists() && root.child('rooms').child($kode).child('pemain').child($targetId).exists()) || (!newData.exists() && (auth.uid === $targetId || root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid)))",
+              ".validate": "newData.hasChildren(['from', 'type', 't']) && newData.child('from').val() === auth.uid && (newData.child('type').val() === 'description' || newData.child('type').val() === 'ice') && newData.child('t').isNumber()"
+            }
           }
         },
 
         "skor": {
-          ".read": "auth != null",
-          ".write": "auth != null && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid"
+          ".read": "auth != null && root.child('rooms').child($kode).child('pemain').child(auth.uid).exists()",
+          ".write": "auth != null && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
+          "$id": {
+            ".validate": "newData.isNumber()"
+          }
         },
 
         "state": {
+          ".write": "auth != null && !newData.exists() && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
           "$id": {
-            ".read": "auth != null && auth.uid === $id",
-            ".write": "auth != null && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid"
+            ".read": "auth != null && auth.uid === $id && root.child('rooms').child($kode).child('pemain').child(auth.uid).exists()",
+            ".write": "auth != null && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
+            ".validate": "newData.isString() && newData.val().length <= 512000"
           }
         },
 
         "aksi": {
           ".read": "auth != null && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
-          ".write": "auth != null"
+          ".write": "auth != null && !newData.exists() && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
+          "$aksiId": {
+            ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('rooms').child($kode).child('pemain').child(auth.uid).exists()) || (!newData.exists() && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid))",
+            ".validate": "newData.hasChildren(['id', 'a', 'd']) && newData.child('id').val() === auth.uid && newData.child('a').isString() && newData.child('a').val().length >= 1 && newData.child('a').val().length <= 40 && newData.child('d').isString() && newData.child('d').val().length <= 160000"
+          }
         }
       }
     }

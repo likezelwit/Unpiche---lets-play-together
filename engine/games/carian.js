@@ -1,7 +1,8 @@
 // games/carian.js — Cari Barangnya!: gacha target -> hitung mundur cari -> semua foto barangnya & tunggu yang lain -> cek foto satu per satu (Sah / Tidak).
 import { sisa, hitungJuri, buatPengatur, sahkanDurasi } from '../util.js';
+import { fotoDataUrlSah } from '../../lib/validasi.js';
 
-const fotoSah = (f) => (typeof f === 'string' && f.startsWith('data:image/') && f.length <= 90000 ? f : null);
+const fotoSah = (f) => fotoDataUrlSah(f, 90000);
 
 export default function buatCarian(meta, jenisKonten) {
   return {

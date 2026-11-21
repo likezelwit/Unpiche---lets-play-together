@@ -18,11 +18,20 @@ import {
 import { ambilFirebase } from '@/lib/firebase';
 import GAME from '@/engine/games/index.js';
 import { MesinHost, pengaturanBawaan, MAKS_PEMAIN, BATAS_AFK_MS, BATAS_AFK_HOST_MS } from '@/engine/host.js';
+import { bersihTeks, kodeRoomSah, normalisasiKode, uidSah } from '@/lib/validasi.js';
 
 const KUNCI_SESI = 'unpiche_sesi';
 const KUNCI_TEMAN = 'unpiche_teman'; // daftar UID teman (localStorage)
 const ALFABET_KODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // tanpa 0/O/1/I agar tidak membingungkan
 const BATAS_GANTI_HOST_MS = 8000;
+
+async function hapusNodeRoom(db, kodeRoom) {
+  if (!db || !kodeRoom) return;
+  await remove(ref(db, `roomsPublic/${kodeRoom}`)).catch(() => {});
+  const anak = ['aksi', 'chat', 'reaksi', 'menunggu', 'teman', 'skor', 'state', 'voice', 'rtc', 'pemain'];
+  await Promise.all(anak.map((n) => remove(ref(db, `rooms/${kodeRoom}/${n}`)).catch(() => {})));
+  await remove(ref(db, `rooms/${kodeRoom}/meta`)).catch(() => {});
+}
 
 const Konteks = createContext(null);
 export const usePermainan = () => useContext(Konteks);
@@ -103,9 +112,9 @@ export function PermainanProvider({ children }) {
   // ───────────── Daftar Teman Lokal (Pojok kanan atas) ─────────────
   const tambahTemanProfil = useCallback((uid, nama = '') => {
     const cleanUid = String(uid || '').trim();
-    if (cleanUid.length < 4) return { ok: false, pesan: 'UID teman tidak valid.' };
+    if (!uidSah(cleanUid)) return { ok: false, pesan: 'UID teman tidak valid.' };
     if (cleanUid === idPemain) return { ok: false, pesan: 'Itu UID kamu sendiri.' };
-    const cleanNama = String(nama || '').trim().slice(0, 16) || `Teman-${cleanUid.slice(0, 4)}`;
+    const cleanNama = bersihTeks(nama, 16) || `Teman-${cleanUid.slice(0, 4)}`;
     setTeman((prev) => {
       const ada = prev.some((t) => t.uid === cleanUid);
       const baru = ada ? prev.map((t) => (t.uid === cleanUid ? { uid: cleanUid, nama: cleanNama } : t)) : [...prev, { uid: cleanUid, nama: cleanNama }];
@@ -183,6 +192,19 @@ export function PermainanProvider({ children }) {
     });
     return () => { stopMenunggu(); stopPemain(); };
   }, [menungguPersetujuan, idPemain]);
+
+  // ───────────── Dengarkan antrean persetujuan khusus untuk host ─────────────
+  useEffect(() => {
+    if (!kode || !idPemain || !fb.current || room?.idHost !== idPemain) {
+      setDaftarMenunggu([]);
+      return;
+    }
+    const { db } = fb.current;
+    return onValue(ref(db, `rooms/${kode}/menunggu`), (s) => {
+      const val = s.val() || {};
+      setDaftarMenunggu(Object.entries(val).map(([id, v]) => ({ id, nama: v?.nama || 'Pemain', avatar: v?.avatar || '😎', penonton: Boolean(v?.penonton), t: v?.t || 0 })));
+    }, () => {});
+  }, [kode, idPemain, room?.idHost]);
 
   // ───────────── Berlangganan ke room ─────────────
   useEffect(() => {
@@ -270,6 +292,9 @@ export function PermainanProvider({ children }) {
       mesin.current?.perbaruiPemain(daftar);
 
       if (meta.idHost === idPemain) {
+        if (meta.jumlahPemain !== daftar.length) {
+          update(ref(db, `${dasar}/meta`), { jumlahPemain: daftar.length }).catch(() => {});
+        }
         sinkronRoomsPublic(kode, meta, daftar.length);
       }
 
@@ -320,10 +345,6 @@ export function PermainanProvider({ children }) {
       onValue(ref(db, `${dasar}/meta`), (s) => { data.meta = s.val(); susun(); }, galatListener),
       onValue(ref(db, `${dasar}/pemain`), (s) => { data.pemain = s.val() || {}; susun(); }, galatListener),
       onValue(ref(db, `${dasar}/skor`), (s) => { data.skor = s.val() || {}; susun(); }, galatListener),
-      onValue(ref(db, `${dasar}/menunggu`), (s) => {
-        const val = s.val() || {};
-        setDaftarMenunggu(Object.entries(val).map(([id, v]) => ({ id, nama: v?.nama || 'Pemain', avatar: v?.avatar || '😎', penonton: Boolean(v?.penonton), t: v?.t || 0 })));
-      }, () => {}),
       onValue(ref(db, `${dasar}/state/${idPemain}`), (s) => {
         const mentah = s.val();
         if (!mentah) return setGameState(null);
@@ -351,8 +372,11 @@ export function PermainanProvider({ children }) {
           await onDisconnect(refSesi).remove();
           const pRef = ref(db, `${dasar}/pemain/${idPemain}`);
           const ada = await get(pRef);
-          if (ada.exists()) await set(refSesi, true);
-          else await set(pRef, { nama: profil.current.nama, avatar: profil.current.avatar, siap: false, penonton: false, urut: serverTimestamp(), sesi: { [sesiId]: true } });
+          if (ada.exists()) {
+            await set(refSesi, true);
+          } else if (!roomRef.current || roomRef.current.kode !== kode) {
+            await set(pRef, { nama: profil.current.nama, avatar: profil.current.avatar, siap: false, penonton: false, urut: serverTimestamp(), sesi: { [sesiId]: true } });
+          }
         } catch (e) { lapor(e); }
       }),
     ];
@@ -379,23 +403,28 @@ export function PermainanProvider({ children }) {
   const gabung = useCallback(async (kodeMasuk, nama, avatar = '😎', viaLink = false) => {
     const { db } = fb.current || {};
     if (!db || !idPemain) return { ok: false, pesan: 'Belum terhubung ke Firebase. Tunggu sebentar.' };
-    const k = String(kodeMasuk || '').trim().toUpperCase();
-    nama = String(nama || '').trim().slice(0, 16);
+    const k = normalisasiKode(kodeMasuk);
+    if (!kodeRoomSah(k)) return { ok: false, pesan: 'Kode room tidak valid (4–8 huruf/angka).' };
+    nama = bersihTeks(nama, 16);
+    avatar = bersihTeks(avatar, 16) || '😎';
     if (nama.length < 2) return { ok: false, pesan: 'Nama minimal 2 huruf.' };
     try {
-      const [metaS, pemainS] = await Promise.all([get(ref(db, `rooms/${k}/meta`)), get(ref(db, `rooms/${k}/pemain`))]);
+      const [metaS, pemainSayaS] = await Promise.all([
+        get(ref(db, `rooms/${k}/meta`)),
+        get(ref(db, `rooms/${k}/pemain/${idPemain}`)),
+      ]);
       if (!metaS.exists()) return { ok: false, pesan: 'Room tidak ditemukan. Cek lagi kodenya!' };
       const meta = metaS.val();
-      const semua = pemainS.val() || {};
       const status = meta.status;
       const sedangBermain = status !== 'LOBI' && status !== 'HASIL';
 
-      if (!semua[idPemain]) {
+      if (!pemainSayaS.exists()) {
         if (sedangBermain && !meta.izinkanMenonton) {
           return { ok: false, pesan: 'Permainan sedang berjalan dan host tidak mengizinkan menonton.' };
         }
         const maks = meta.maksPeserta || 3;
-        if (!sedangBermain && Object.keys(semua).length >= maks) {
+        const jumlahSaatIni = Number(meta.jumlahPemain) || 1;
+        if (!sedangBermain && jumlahSaatIni >= maks) {
           return { ok: false, pesan: `Room sudah penuh (maks. ${maks} pemain).` };
         }
         const siapa = meta.siapaBisaGabung || (meta.izinViaLinkTeman ? 'undangan' : 'semua');
@@ -406,8 +435,7 @@ export function PermainanProvider({ children }) {
           }
         } else if (siapa === 'teman') {
           const temanSnap = await get(ref(db, `rooms/${k}/teman/${idPemain}`));
-          const hostDiTemanku = temanRef.current.some((t) => t.uid === meta.idHost);
-          if (!temanSnap.exists() && !hostDiTemanku && idPemain !== meta.idHost) {
+          if (!temanSnap.exists() && idPemain !== meta.idHost) {
             return { ok: false, pesan: 'Room ini khusus teman host. Pastikan UID kamu sudah ditambahkan!' };
           }
         }
@@ -444,23 +472,27 @@ export function PermainanProvider({ children }) {
 
   const terimaPeserta = useCallback(async (uid, { nama, avatar, penonton }) => {
     const { db } = fb.current || {};
-    if (!db || !kode || !room || room.idHost !== idPemain) return;
+    if (!db || !kode || !room || room.idHost !== idPemain || !uidSah(uid)) return;
+    const namaBersih = bersihTeks(nama, 16);
+    const avatarBersih = bersihTeks(avatar, 16) || '😎';
+    if (namaBersih.length < 2) return;
     await set(ref(db, `rooms/${kode}/pemain/${uid}`), {
-      nama, avatar, siap: false, penonton: Boolean(penonton), urut: serverTimestamp(),
+      nama: namaBersih, avatar: avatarBersih, siap: false, penonton: Boolean(penonton), urut: serverTimestamp(),
     });
     await remove(ref(db, `rooms/${kode}/menunggu/${uid}`));
   }, [kode, idPemain, room]);
 
   const tolakPeserta = useCallback((uid) => {
     const { db } = fb.current || {};
-    if (!db || !kode || !room || room.idHost !== idPemain) return;
+    if (!db || !kode || !room || room.idHost !== idPemain || !uidSah(uid)) return;
     remove(ref(db, `rooms/${kode}/menunggu/${uid}`)).catch(() => {});
   }, [kode, idPemain, room]);
 
   const buatRoom = useCallback(async (nama, avatar = '😎', opsiRoom = {}) => {
     const { db } = fb.current || {};
     if (!db || !idPemain) return { ok: false, pesan: 'Belum terhubung ke Firebase. Tunggu sebentar.' };
-    nama = String(nama || '').trim().slice(0, 16);
+    nama = bersihTeks(nama, 16);
+    avatar = bersihTeks(avatar, 16) || '😎';
     if (nama.length < 2) return { ok: false, pesan: 'Nama minimal 2 huruf.' };
     const maks = Math.max(2, Math.min(MAKS_PEMAIN, Number(opsiRoom.maksPeserta) || 3));
     const siapaBisaGabung = ['semua', 'teman', 'undangan'].includes(opsiRoom.siapaBisaGabung)
@@ -476,6 +508,7 @@ export function PermainanProvider({ children }) {
           idHost: idPemain, mode: 'penyusup', status: 'LOBI',
           pengaturan: pengaturanBawaan('penyusup'), dibuat: Date.now(),
           maksPeserta: maks,
+          jumlahPemain: 1,
           siapaBisaGabung,
           izinViaLinkTeman: siapaBisaGabung === 'undangan',
           izinkanMenonton,
@@ -534,8 +567,7 @@ export function PermainanProvider({ children }) {
     if (!db || !r) return;
     const lain = r.pemain.filter((p) => p.id !== idPemain && p.terhubung);
     if (r.idHost === idPemain && lain.length === 0) {
-      remove(ref(db, `rooms/${r.kode}`)).catch(() => {});
-      remove(ref(db, `roomsPublic/${r.kode}`)).catch(() => {});
+      hapusNodeRoom(db, r.kode).catch(() => {});
     } else if (r.idHost === idPemain && lain.length > 0) {
       const kandidat = lain.find((p) => !p.penonton) || lain[0];
       update(ref(db, `rooms/${r.kode}/meta`), { idHost: kandidat.id }).catch(() => {});
@@ -555,13 +587,13 @@ export function PermainanProvider({ children }) {
       const entries = Object.entries(snap.val() || {})
         .sort((a, b) => (b[1]?.dibuat || 0) - (a[1]?.dibuat || 0));
 
-      for (const [k] of entries) {
-        const [metaS, pemainS] = await Promise.all([get(ref(db, `rooms/${k}/meta`)), get(ref(db, `rooms/${k}/pemain`))]);
+      for (const [k, infoPub] of entries) {
+        if (!kodeRoomSah(k)) continue;
+        const metaS = await get(ref(db, `rooms/${k}/meta`));
         if (!metaS.exists()) { remove(ref(db, `roomsPublic/${k}`)).catch(() => {}); continue; }
         const meta = metaS.val();
         const siapa = meta.siapaBisaGabung || (meta.izinViaLinkTeman ? 'undangan' : 'semua');
-        const pemainObj = pemainS.val() || {};
-        const jumlah = Object.keys(pemainObj).length;
+        const jumlah = Number(meta.jumlahPemain ?? infoPub?.jumlahPemain ?? 1);
         const maks = meta.maksPeserta || 3;
         if (siapa !== 'semua' || meta.izinViaLinkTeman) {
           remove(ref(db, `roomsPublic/${k}`)).catch(() => {});
@@ -579,8 +611,8 @@ export function PermainanProvider({ children }) {
   const cariRoom = useCallback(async (kodeMasuk) => {
     const { db } = fb.current || {};
     if (!db || !idPemain) return { ok: false, pesan: 'Belum terhubung ke Firebase.' };
-    const k = String(kodeMasuk || '').trim().toUpperCase();
-    if (k.length < 4) return { ok: false, pesan: 'Kode minimal 4 karakter.' };
+    const k = normalisasiKode(kodeMasuk);
+    if (!kodeRoomSah(k)) return { ok: false, pesan: 'Kode room tidak valid (4–8 huruf/angka).' };
     try {
       const metaS = await get(ref(db, `rooms/${k}/meta`));
       if (!metaS.exists()) return { ok: false, pesan: 'Room tidak ditemukan.' };
@@ -598,21 +630,28 @@ export function PermainanProvider({ children }) {
     const r = roomRef.current;
     if (!db || !kode || !r || r.idHost !== idPemain) return { ok: false, pesan: 'Hanya host yang bisa mengganti kode.' };
     try {
-      const lamaSnap = await get(ref(db, `rooms/${kode}`));
-      if (!lamaSnap.exists()) return { ok: false, pesan: 'Room tidak ditemukan.' };
-      const lamaData = lamaSnap.val();
+      const [metaS, pemainS, skorS, temanS] = await Promise.all([
+        get(ref(db, `rooms/${kode}/meta`)),
+        get(ref(db, `rooms/${kode}/pemain`)),
+        get(ref(db, `rooms/${kode}/skor`)),
+        get(ref(db, `rooms/${kode}/teman`)),
+      ]);
+      if (!metaS.exists()) return { ok: false, pesan: 'Room tidak ditemukan.' };
+      const metaLama = metaS.val() || {};
+      const pemainLama = pemainS.val() || {};
       for (let i = 0; i < 8; i++) {
         const kodeBaru = kodeAcak();
-        const metaBaru = { ...(lamaData.meta || {}), pindahKe: null };
+        const metaBaru = { ...metaLama, pindahKe: null };
         const tx = await runTransaction(ref(db, `rooms/${kodeBaru}/meta`), (cur) => (cur ? undefined : metaBaru));
         if (!tx.committed) continue;
-        const payload = { ...lamaData, meta: metaBaru };
-        await set(ref(db, `rooms/${kodeBaru}`), payload);
-        sinkronRoomsPublic(kodeBaru, metaBaru, Object.keys(lamaData.pemain || {}).length);
+        await set(ref(db, `rooms/${kodeBaru}/pemain`), pemainLama);
+        if (temanS.exists()) await set(ref(db, `rooms/${kodeBaru}/teman`), temanS.val()).catch(() => {});
+        if (skorS.exists()) await set(ref(db, `rooms/${kodeBaru}/skor`), skorS.val()).catch(() => {});
+        sinkronRoomsPublic(kodeBaru, metaBaru, Object.keys(pemainLama).length);
         remove(ref(db, `roomsPublic/${kode}`)).catch(() => {});
         await update(ref(db, `rooms/${kode}/meta`), { pindahKe: kodeBaru });
         const kodeLama = kode;
-        setTimeout(() => { remove(ref(db, `rooms/${kodeLama}`)).catch(() => {}); }, 2000);
+        setTimeout(() => { hapusNodeRoom(db, kodeLama).catch(() => {}); }, 2000);
         return { ok: true, kodeBaru };
       }
       return { ok: false, pesan: 'Gagal membuat kode baru.' };
@@ -623,16 +662,22 @@ export function PermainanProvider({ children }) {
   const kirimChat = useCallback((teks) => {
     const { db } = fb.current || {};
     if (!db || !kode || !idPemain) return;
-    const t = String(teks || '').trim().slice(0, 200);
+    const t = bersihTeks(teks, 200);
     if (!t) return;
-    push(ref(db, `rooms/${kode}/chat`), { id: idPemain, nama: profil.current.nama, avatar: profil.current.avatar, teks: t, t: Date.now() }).catch(() => {});
+    push(ref(db, `rooms/${kode}/chat`), {
+      id: idPemain,
+      nama: bersihTeks(profil.current.nama, 16) || 'Pemain',
+      avatar: bersihTeks(profil.current.avatar, 16) || '😎',
+      teks: t,
+      t: Date.now(),
+    }).catch(() => {});
   }, [kode, idPemain]);
 
   /** Host: kick pemain (hapus dari room). */
   const kickPemain = useCallback((idTarget) => {
     const { db } = fb.current || {};
     if (!db || !kode || !room) return;
-    if (room.idHost !== idPemain || idTarget === idPemain) return;
+    if (room.idHost !== idPemain || idTarget === idPemain || !uidSah(idTarget)) return;
     remove(ref(db, `rooms/${kode}/pemain/${idTarget}`)).catch(() => {});
   }, [kode, idPemain, room]);
 
@@ -640,7 +685,7 @@ export function PermainanProvider({ children }) {
   const transferHost = useCallback((idTarget) => {
     const { db } = fb.current || {};
     if (!db || !kode || !room) return;
-    if (room.idHost !== idPemain || idTarget === idPemain) return;
+    if (room.idHost !== idPemain || idTarget === idPemain || !uidSah(idTarget)) return;
     update(ref(db, `rooms/${kode}/meta`), { idHost: idTarget }).catch(() => {});
   }, [kode, idPemain, room]);
 
@@ -648,10 +693,12 @@ export function PermainanProvider({ children }) {
   const addTeman = useCallback((uidTeman, namaTeman = '') => {
     const { db } = fb.current || {};
     const u = String(uidTeman || '').trim();
-    if (u.length < 4) return;
+    if (!uidSah(u)) return;
     tambahTemanProfil(u, namaTeman);
-    if (db && kode) set(ref(db, `rooms/${kode}/teman/${u}`), true).catch(() => {});
-  }, [kode, tambahTemanProfil]);
+    if (db && kode && roomRef.current?.idHost === idPemain) {
+      set(ref(db, `rooms/${kode}/teman/${u}`), true).catch(() => {});
+    }
+  }, [kode, idPemain, tambahTemanProfil]);
 
   /** Host: ubah konfigurasi room. */
   const ubahKonfigurasiRoom = useCallback((perubahan) => {
@@ -680,8 +727,7 @@ export function PermainanProvider({ children }) {
     const { db } = fb.current || {};
     if (!db || !kode || !room) return;
     if (room.idHost !== idPemain) return;
-    remove(ref(db, `rooms/${kode}`)).catch(() => {});
-    remove(ref(db, `roomsPublic/${kode}`)).catch(() => {});
+    hapusNodeRoom(db, kode).catch(() => {});
   }, [kode, idPemain, room]);
 
   /** Kirim reaksi cepat pengamat ke room. */
@@ -690,9 +736,9 @@ export function PermainanProvider({ children }) {
     if (!db || !kode || !idPemain) return;
     push(ref(db, `rooms/${kode}/reaksi`), {
       id: idPemain,
-      nama: profil.current.nama || 'Pengamat',
-      avatar: profil.current.avatar || '👁️',
-      emoji: String(emoji || '👏').slice(0, 4),
+      nama: bersihTeks(profil.current.nama, 16) || 'Pengamat',
+      avatar: bersihTeks(profil.current.avatar, 16) || '👁️',
+      emoji: bersihTeks(emoji || '👏', 8) || '👏',
       t: Date.now(),
     }).catch(() => {});
   }, [kode, idPemain]);

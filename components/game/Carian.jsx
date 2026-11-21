@@ -6,6 +6,7 @@ import { Layar, Tombol, BarWaktu, Pesan, Kartu, TombolJuri } from '@/components/
 import GachaTeks from '@/components/warna/GachaTeks';
 import PengambilFoto from '@/components/warna/PengambilFoto';
 import { simpanFotoMemory } from '@/lib/memories';
+import { fotoDataUrlSah } from '@/lib/validasi';
 import { putarSuara } from '@/lib/efek';
 
 export default function Carian({ s, meta }) {
@@ -123,10 +124,10 @@ export default function Carian({ s, meta }) {
       </div>
       <Kartu className="flex flex-col gap-3 text-center">
         <h2 className="text-2xl font-black">📸 Foto {s.pemilikNama}</h2>
-        {s.fotoSaatIni && (
+        {fotoDataUrlSah(s.fotoSaatIni, 200000) && (
           <div className="mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-black">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={s.fotoSaatIni} alt={`Foto ${s.pemilikNama}`} className="h-full w-full object-contain" />
+            <img src={fotoDataUrlSah(s.fotoSaatIni, 200000)} alt={`Foto ${s.pemilikNama}`} className="h-full w-full object-contain" />
           </div>
         )}
       </Kartu>

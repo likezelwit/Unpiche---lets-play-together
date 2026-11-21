@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Kartu } from '@/components/ui';
 import { warnaTeks } from '@/engine/warna.js';
+import { fotoDataUrlSah } from '@/lib/validasi.js';
 import { putarSuara } from '@/lib/efek';
 
 const MEDALI = ['🥇', '🥈', '🥉'];
@@ -29,7 +30,7 @@ export default function PapanRonde({ targetHex, targetNama, hasil, idSaya }) {
         {hasil.map((h, i) => (
           <div key={h.id} className={`anim-naik flex items-center gap-2.5 rounded-xl border-2 border-[#1A1033] px-3 py-2 ${h.id === idSaya ? 'bg-[#FFE14D]' : 'bg-white'}`} style={{ animationDelay: `${i * 70}ms` }}>
             <span className="w-7 shrink-0 text-lg font-black tabular-nums">{MEDALI[i] ?? `${i + 1}.`}</span>
-            {h.foto && (
+            {fotoDataUrlSah(h.foto, 200000) && (
               <button
                 type="button"
                 onClick={() => { putarSuara('hotOpen', { volume: 0.6 }); setZoom(h); }}
@@ -37,7 +38,7 @@ export default function PapanRonde({ targetHex, targetNama, hasil, idSaya }) {
                 className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border-2 border-[#1A1033] bg-black"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={h.foto} alt={`Foto ${h.nama}`} className="h-full w-full object-cover" />
+                <img src={fotoDataUrlSah(h.foto, 200000)} alt={`Foto ${h.nama}`} className="h-full w-full object-cover" />
               </button>
             )}
             <span className="flex-1 truncate text-sm font-black sm:text-base">{h.nama}{h.id === idSaya ? ' (kamu)' : ''}</span>
@@ -56,7 +57,9 @@ export default function PapanRonde({ targetHex, targetNama, hasil, idSaya }) {
               <button onClick={() => { putarSuara('hotClose', { volume: 0.6 }); setZoom(null); }} className="h-9 w-9 rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] font-black text-white">✕</button>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={zoom.foto} alt={`Foto ${zoom.nama}`} className="max-h-[65dvh] w-full rounded-xl border-2 border-[#1A1033] bg-black object-contain" />
+            {fotoDataUrlSah(zoom.foto, 200000) && (
+              <img src={fotoDataUrlSah(zoom.foto, 200000)} alt={`Foto ${zoom.nama}`} className="max-h-[65dvh] w-full rounded-xl border-2 border-[#1A1033] bg-black object-contain" />
+            )}
           </div>
         </div>
       )}

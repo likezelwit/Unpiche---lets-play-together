@@ -3,10 +3,11 @@
 // Klien mengirim warna rata-rata di titik bidik foto (`hex`); persen dihitung host dengan fungsi yang sama untuk semua.
 import { pilih, sisa, buatPengatur } from '../util.js';
 import { kemiripan, hexSah, SKALA_FOTO, warnaPalet, PALET } from '../warna.js';
+import { fotoDataUrlSah } from '../../lib/validasi.js';
 
 export const MS_HITUNG = 3000, MS_GACHA = 4200, MS_CEK = 3000, MS_HASIL = 7000;
 
-const fotoSah = (f) => (typeof f === 'string' && f.startsWith('data:image/') && f.length <= 90000 ? f : null);
+const fotoSah = (f) => fotoDataUrlSah(f, 90000);
 
 export default {
   id: 'cocokkan_warna', nama: 'Cocokkan Warna', emoji: '📸', warna: '#BA68C8', butuhKamera: true,

@@ -158,7 +158,7 @@ export function VoiceProvider({ children }) {
     const db = fbRef.current?.db;
     const k = kodeRef.current;
     const saya = idPemainRef.current;
-    if (!db || !k || !saya || !targetId) return;
+    if (!db || !k || !saya || !targetId || !/^[A-Za-z0-9_-]{4,128}$/.test(String(targetId))) return;
     push(ref(db, `rooms/${k}/rtc/${targetId}`), {
       from: saya,
       ...payload,
