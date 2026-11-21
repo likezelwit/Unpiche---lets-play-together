@@ -118,12 +118,22 @@ export default function Penyusup({ s, meta }) {
         {s.penonton ? (
           <Pesan emoji="👁️" judul="Mode Menonton" isi="Menunggu para pemain menentukan siapa yang dicurigai." anim={false} />
         ) : s.sayaHidup ? (
-          <div className="grid grid-cols-2 gap-3">
-            {kandidat.map((p) => (
-              <Tombol key={p.id} warna={s.suaraSaya === p.id ? '#1A1033' : '#FFFFFF'} terang={s.suaraSaya === p.id} className="!px-2 !py-3 !text-lg" onClick={() => aksi('vote', { id: p.id })}>
-                {p.avatar} {p.nama}{s.sudahVote.includes(p.id) ? ' ✔' : ''}
-              </Tombol>
-            ))}
+          <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-2 gap-3">
+              {kandidat.map((p) => (
+                <Tombol key={p.id} warna={s.suaraSaya === p.id ? '#1A1033' : '#FFFFFF'} terang={s.suaraSaya === p.id} className="!px-2 !py-3 !text-lg" onClick={() => aksi('vote', { id: p.id })}>
+                  {p.avatar} {p.nama}{s.sudahVote.includes(p.id) ? ' ✔' : ''}
+                </Tombol>
+              ))}
+            </div>
+            <Tombol
+              warna={s.suaraSaya === '__SKIP__' ? '#1A1033' : '#FFE14D'}
+              terang={s.suaraSaya === '__SKIP__'}
+              kecil
+              onClick={() => aksi('vote', { id: '__SKIP__' })}
+            >
+              ⏭️ Skip Voting (tidak mengusir siapa pun)
+            </Tombol>
           </div>
         ) : <Pesan emoji="👻" judul="Kamu sudah tersingkir" isi="Tonton saja dulu." anim={false} />}
         <p className="text-center font-bold">{s.sudahVote.length} dari {s.hidup.length} sudah memilih</p>
@@ -133,13 +143,18 @@ export default function Penyusup({ s, meta }) {
   }
 
   if (s.fase === 'hasil_vote') {
+    const skipMenang = s.tally[0]?.id === '__SKIP__';
     return (
       <Layar warna={meta.warna}>
         {s.diusir
           ? <Pesan emoji="🚪" judul={`${s.diusir.nama} diusir!`} isi={`Ternyata dia ${namaPeran(s.diusir.peran, s.modePeran)}.`} />
-          : <Pesan emoji="🤝" judul="Suara seri" isi="Tidak ada yang diusir. Lanjut putaran berikutnya!" />}
+          : <Pesan emoji={skipMenang ? '⏭️' : '🤝'} judul={skipMenang ? 'Voting diskip' : 'Suara seri'} isi="Tidak ada yang diusir. Lanjut putaran berikutnya!" />}
         <Kartu className="flex flex-col gap-1">
-          {s.tally.map((t) => <p key={t.id} className="font-bold">{s.pemain.find((p) => p.id === t.id)?.nama}: {t.jumlah} suara</p>)}
+          {s.tally.map((t) => (
+            <p key={t.id} className="font-bold">
+              {t.id === '__SKIP__' ? '⏭️ Skip voting' : (s.pemain.find((p) => p.id === t.id)?.nama || 'Pemain')}: {t.jumlah} suara
+            </p>
+          ))}
         </Kartu>
       </Layar>
     );

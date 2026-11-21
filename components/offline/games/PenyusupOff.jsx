@@ -1,9 +1,9 @@
 'use client';
 // Siapa Dalangnya? versi 1 HP: HP dioper satu per satu untuk melihat kata/peran (kartu geser), lalu diskusi lisan & voting bersama.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
 import { KartuLayarPenuh, IsiKataBesar, LembarKata } from '@/components/ui/interaksi';
-import { OperHP, PilihPemain, acak, tukarGiliranAntrean } from '../kit';
+import { BarSisa, OperHP, PilihPemain, useTimer, acak, tukarGiliranAntrean } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
 import { normal } from '@/engine/util.js';
 import { susunKomposisi } from '@/engine/games/penyusup.js';
@@ -25,7 +25,7 @@ function bagi(pemain, opsi) {
     return {
       modePeran, fase: 'bagi', langkah: 'oper', idx: 0, urutBagi: acak(pemain.map((p) => p.id)),
       peran, kataWarga: '', kataPenyusup: '', komposisi: k,
-      hidup: [...ids], putaran: 1, urutBicara: acak(ids), pilihan: null, diusir: null, pemenang: null, alasan: '', tebakan: '', salah: false,
+      hidup: [...ids], putaran: 1, urutBicara: acak(ids), idxBicara: 0, pilihan: null, diusir: null, pemenang: null, alasan: '', tebakan: '', salah: false,
     };
   }
 
@@ -41,13 +41,17 @@ function bagi(pemain, opsi) {
   return {
     modePeran, fase: 'bagi', langkah: 'oper', idx: 0, urutBagi: acak(pemain.map((p) => p.id)),
     peran, kataWarga, kataPenyusup, komposisi: k,
-    hidup: [...ids], putaran: 1, urutBicara: acak(ids), pilihan: null, diusir: null, pemenang: null, alasan: '', tebakan: '', salah: false,
+    hidup: [...ids], putaran: 1, urutBicara: acak(ids), idxBicara: 0, pilihan: null, diusir: null, pemenang: null, alasan: '', tebakan: '', salah: false,
   };
 }
 
 export default function PenyusupOff({ pemain, opsi, meta, tambah, selesai }) {
   const [g, setG] = useState(() => bagi(pemain, opsi));
   const [cek, setCek] = useState(null);
+  const t = useTimer();
+  const gRef = useRef(g);
+  gRef.current = g;
+
   const p = (id) => pemain.find((x) => x.id === id);
   const ubah = (x) => setG((a) => ({ ...a, ...x }));
   const isAturPeran = g.modePeran === 'atur_peran';
@@ -63,9 +67,13 @@ export default function PenyusupOff({ pemain, opsi, meta, tambah, selesai }) {
   const bagianInfo = [`👤 Warga ${K.warga}`];
   if (K.penyusup > 0) bagianInfo.push(`🕵️ ${isAturPeran ? 'Impostor' : 'Penyusup'} ${K.penyusup}`);
   if (!isAturPeran && K.mrWhite > 0) bagianInfo.push(`🤫 Mr. White ${K.mrWhite}`);
-  const info = <p className="rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-center text-sm font-black">{bagianInfo.join(' · ')}</p>;
+  const info = <p className="rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-center text-sm font-black text-[#1A1033]">{bagianInfo.join(' · ')}</p>;
+
+  const durasiPetunjukMs = Math.max(10, Math.min(180, Number(opsi.durasiPetunjuk) || 25)) * 1000;
+  const durasiVotingMs = Math.max(10, Math.min(180, Number(opsi.durasiVoting) || 45)) * 1000;
 
   function akhiri(pemenang, alasan, hidup = g.hidup) {
+    t.henti();
     pemain.forEach((x) => {
       const warga = g.peran[x.id] === 'warga';
       if (pemenang === 'warga' && warga) tambah(x.id, 2);
@@ -74,11 +82,47 @@ export default function PenyusupOff({ pemain, opsi, meta, tambah, selesai }) {
     ubah({ fase: 'akhir', hidup, pemenang, alasan });
   }
   function cekMenang(hidup, putaran) {
-    const warga = hidup.filter((id) => g.peran[id] === 'warga').length, musuh = hidup.length - warga;
+    t.henti();
+    const warga = hidup.filter((id) => gRef.current.peran[id] === 'warga').length, musuh = hidup.length - warga;
     if (musuh === 0) return akhiri('warga', isAturPeran ? 'Semua Impostor berhasil ditemukan!' : 'Semua penyusup berhasil diusir!', hidup);
     if (musuh >= warga) return akhiri('musuh', isAturPeran ? 'Impostor bertahan sampai akhir!' : 'Penyusup bertahan sampai akhir!', hidup);
-    ubah({ fase: 'diskusi', hidup, putaran: putaran + 1, urutBicara: acak(hidup), pilihan: null, diusir: null });
+    ubah({ fase: 'petunjuk', hidup, putaran: putaran + 1, urutBicara: acak(hidup), idxBicara: 0, pilihan: null, diusir: null });
   }
+
+  function lanjutBicara() {
+    t.henti();
+    setCek(null);
+    const curG = gRef.current;
+    if (curG.idxBicara + 1 < curG.urutBicara.length) {
+      ubah({ idxBicara: curG.idxBicara + 1 });
+    } else {
+      ubah({ fase: 'vote', pilihan: null });
+    }
+  }
+
+  function selesaikanVote() {
+    t.henti();
+    const curG = gRef.current;
+    if (!curG.pilihan) {
+      cekMenang(curG.hidup, curG.putaran);
+      return;
+    }
+    const peranTerpilih = curG.peran[curG.pilihan];
+    const hidupBaru = curG.hidup.filter((x) => x !== curG.pilihan);
+    ubah({ fase: 'hasilVote', diusir: { id: curG.pilihan, peran: peranTerpilih }, hidup: hidupBaru });
+  }
+
+  // Timer otomatis untuk fase petunjuk (per pembicara) & fase voting
+  useEffect(() => {
+    if (g.fase === 'petunjuk') {
+      t.mulai(durasiPetunjukMs, lanjutBicara);
+      return () => t.henti();
+    }
+    if (g.fase === 'vote') {
+      t.mulai(durasiVotingMs, selesaikanVote);
+      return () => t.henti();
+    }
+  }, [g.fase, g.putaran, g.idxBicara]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ───── 1) Bagi kata/peran satu per satu
   if (g.fase === 'bagi') {
@@ -107,52 +151,104 @@ export default function PenyusupOff({ pemain, opsi, meta, tambah, selesai }) {
         petunjuk={isAturPeran ? 'Tarik kartu ke atas untuk melihat peranmu. Lepas = kartu menutup lagi.' : 'Tarik kartu ke atas untuk melihat katamu. Lepas = kartu menutup lagi.'}
         teksBacakan={bacakanDari(cur.id)}
         atas={<IsiKataBesar kata={kataDari(cur.id)} mrWhite={mr} modePeran={g.modePeran} peran={g.peran[cur.id]} />}
-        bawah={<Tombol warna="#1A1033" onClick={() => (lanjut ? ubah({ idx: g.idx + 1, langkah: 'oper' }) : ubah({ fase: 'diskusi' }))}>
-          {lanjut ? 'Sudah hafal — sembunyikan & oper ➜' : 'Sudah hafal — mulai diskusi ➜'}
+        bawah={<Tombol warna="#1A1033" onClick={() => (lanjut ? ubah({ idx: g.idx + 1, langkah: 'oper' }) : ubah({ fase: 'petunjuk', idxBicara: 0 }))}>
+          {lanjut ? 'Sudah hafal — sembunyikan & oper ➜' : 'Sudah hafal — mulai beri petunjuk ➜'}
         </Tombol>} />
     );
   }
 
-  // ───── 2) Diskusi
-  if (g.fase === 'diskusi') {
+  // ───── 2) Petunjuk satu per satu: latar hijau di belakang, hitam turun ke bawah seiring detik berkurang
+  if (g.fase === 'petunjuk') {
+    const pembicaraId = g.urutBicara[g.idxBicara] || g.hidup[0];
+    const pembicara = p(pembicaraId) || pemain[0];
+    const persenSisa = durasiPetunjukMs ? Math.max(0, Math.min(100, (t.sisa / durasiPetunjukMs) * 100)) : 0;
+    const detik = Math.ceil(t.sisa / 1000);
     return (
-      <Layar warna={meta.warna}>
-        <p className="font-bold">Putaran {g.putaran}</p>
-        <h2 className="text-3xl font-black">{isAturPeran ? 'Diskusi & tebak Impostor!' : 'Beri petunjuk satu per satu!'}</h2>
-        <p className="font-medium">
-          {isAturPeran
-            ? 'Mode Atur Peranku aktif (tanpa kata rahasia). Diskusikan & cari siapa Impostornya!'
-            : 'Tiap orang menyebut 1 kata petunjuk (lisan) sesuai urutan, lalu diskusikan siapa yang janggal.'}
-        </p>
-        {info}
-        <Kartu className="flex flex-col gap-2">
-          {g.urutBicara.map((id, i) => <p key={id} className="font-black">{i + 1}. {p(id).avatar} {p(id).nama}</p>)}
-        </Kartu>
-        <div>
-          <p className="mb-2 text-sm font-black">🔒 {isAturPeran ? 'Lupa peranmu? Ketuk namamu, lalu geser kartu:' : 'Lupa katamu? Ketuk namamu, lalu geser kartu:'}</p>
-          <div className="flex flex-wrap gap-2">
-            {g.hidup.map((id) => <button key={id} onClick={() => setCek(id)} className="rounded-full border-4 border-[#1A1033] bg-white px-3 py-1 font-black active:translate-y-[2px]">{p(id).avatar} {p(id).nama}</button>)}
+      <div className="relative flex min-h-[calc(100dvh-var(--bar))] flex-col overflow-hidden bg-[#2EE6A6] text-[#1A1033]">
+        {/* Lapisan hitam di bagian bawah yang makin lama turun ke bawah memperlihatkan hijau di belakangnya */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 bg-[#1A1033] transition-[height] duration-100 ease-linear"
+          style={{ height: `${persenSisa}%` }}
+        />
+
+        <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="rounded-xl border-4 border-[#1A1033] bg-white px-3 py-1 text-sm font-black shadow-[3px_3px_0_#1A1033]">
+              Putaran {g.putaran} · {g.idxBicara + 1}/{g.urutBicara.length}
+            </span>
+            <span className="rounded-2xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-1 text-2xl font-black tabular-nums shadow-[3px_3px_0_#1A1033]">
+              ⏱️ {detik} dtk
+            </span>
           </div>
+
+          <div className="my-auto flex flex-col items-center gap-3 rounded-3xl border-4 border-[#1A1033] bg-white/95 p-6 text-center shadow-[6px_6px_0_#1A1033]">
+            <span className="text-7xl">{pembicara.avatar}</span>
+            <h2 className="text-3xl font-black leading-tight">
+              Waktunya {pembicara.nama || 'Pemain'} memberikan petunjuk!
+            </h2>
+            <p className="text-sm font-bold opacity-80">
+              {isAturPeran
+                ? 'Ucapkan 1 petunjuk atau argumen singkat secara lisan.'
+                : 'Sebutkan 1 kata/ciri-ciri terkait katamu secara lisan.'}
+            </p>
+            <div className="mt-1 rounded-2xl border-4 border-[#1A1033] bg-[#2EE6A6] px-5 py-2 text-4xl font-black tabular-nums">
+              {detik}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border-4 border-[#1A1033] bg-white/95 p-3 shadow-[4px_4px_0_#1A1033]">
+            <p className="mb-2 text-xs font-black">
+              🔒 {isAturPeran ? 'Lupa peranmu? Ketuk namamu:' : 'Lupa katamu? Ketuk namamu:'}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {g.hidup.map((id) => (
+                <button
+                  key={id}
+                  onClick={() => setCek(id)}
+                  className="rounded-full border-2 border-[#1A1033] bg-[#FFF8E7] px-3 py-1 text-xs font-black active:translate-y-[1px]"
+                >
+                  {p(id).avatar} {p(id).nama}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {cek && (
+            <LembarKata
+              nama={p(cek).nama}
+              kata={kataDari(cek)}
+              mrWhite={!isAturPeran && g.peran[cek] === 'mrwhite'}
+              modePeran={g.modePeran}
+              peran={g.peran[cek]}
+              teksBacakan={bacakanDari(cek)}
+              onTutup={() => setCek(null)}
+            />
+          )}
+
+          <Tombol warna="#FFE14D" terang={false} onClick={lanjutBicara}>
+            ✅ Udah beri ciri-ciri
+          </Tombol>
         </div>
-        {cek && <LembarKata nama={p(cek).nama} kata={kataDari(cek)} mrWhite={!isAturPeran && g.peran[cek] === 'mrwhite'} modePeran={g.modePeran} peran={g.peran[cek]} teksBacakan={bacakanDari(cek)} onTutup={() => setCek(null)} />}
-        <Tombol warna="#1A1033" className="mt-auto" onClick={() => ubah({ fase: 'vote', pilihan: null })}>🗳️ Mulai voting</Tombol>
-      </Layar>
+      </div>
     );
   }
 
-  // ───── 3) Voting bersama
+  // ───── 3) Voting bersama (berbatas waktu sesuai durasiVoting)
   if (g.fase === 'vote') {
     return (
       <Layar warna={meta.warna}>
+        <BarSisa sisa={t.sisa} total={durasiVotingMs} />
         <h2 className="text-3xl font-black">Siapa yang diusir?</h2>
-        <p className="font-medium">Hitung suara bersama (acungkan jari serentak), lalu ketuk orang yang paling banyak dipilih.</p>
+        <p className="font-medium">Hitung suara bersama sebelum waktu habis, lalu ketuk orang yang paling banyak dipilih.</p>
         <PilihPemain daftar={g.hidup.map(p)} pilihan={g.pilihan} onPilih={(id) => ubah({ pilihan: id })} />
         <div className="mt-auto flex flex-col gap-3">
-          <Tombol warna="#FF5CA8" terang={false} disabled={!g.pilihan} onClick={() => {
-            const peran = g.peran[g.pilihan], hidup = g.hidup.filter((x) => x !== g.pilihan);
-            ubah({ fase: 'hasilVote', diusir: { id: g.pilihan, peran }, hidup });
-          }}>🚪 Usir {g.pilihan ? p(g.pilihan).nama : '…'}</Tombol>
-          <Tombol warna="#FFFFFF" terang={false} kecil onClick={() => cekMenang(g.hidup, g.putaran)}>🤝 Suara seri — tidak ada yang diusir</Tombol>
+          <Tombol warna="#FF5CA8" terang={false} disabled={!g.pilihan} onClick={selesaikanVote}>
+            🚪 Usir {g.pilihan ? p(g.pilihan).nama : '…'}
+          </Tombol>
+          <Tombol warna="#FFFFFF" terang={false} kecil onClick={() => cekMenang(g.hidup, g.putaran)}>
+            🤝 Suara seri / Skip — tidak ada yang diusir
+          </Tombol>
         </div>
       </Layar>
     );

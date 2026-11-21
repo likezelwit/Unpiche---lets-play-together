@@ -2,7 +2,7 @@
 import { acak, sisa, buatPengatur, sahkanDurasi } from '../util.js';
 
 export default {
-  id: 'tabu', nama: 'Tabu', emoji: '🚫', warna: '#FF8A5B',
+  id: 'tabu', nama: 'Tabu', emoji: '🚫', warna: '#FF8A5B', bukanOnline: true,
   deskripsi: 'Jelaskan kata tanpa menyebut kata terlarang! Tim lawan siap menekan tombol TABU. Butuh 2 tim.',
   minPemain: 4, maksPemain: 20,
   // ronde 1–5 (maks 5), durasi 10–180 dtk (90 dtk / 3 menit maks, sesuai permintaan).

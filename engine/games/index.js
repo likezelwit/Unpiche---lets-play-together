@@ -2,7 +2,6 @@
 import penyusup from './penyusup.js';
 import dahiKata from './dahiKata.js';
 import tabu from './tabu.js';
-import bomChaos from './bomChaos.js';
 import bomEstafet from './bomEstafet.js';
 import cariBarang from './cariBarang.js';
 import racikWarna from './racikWarna.js';
@@ -18,7 +17,7 @@ import budget100 from './budget100.js';
 import campur from './campur.js';
 
 const daftar = [
-  penyusup, dahiKata, tabu, bomChaos, bomEstafet, cariBarang, cocokkanWarna, racikWarna,
+  penyusup, dahiKata, tabu, bomEstafet, cariBarang, cocokkanWarna, racikWarna,
   sebutTiga, suaraTerbalik, tebakAngka, jujurBerani, memori, tebakGambar, gambarCepat, budget100, campur,
 ].map((g) => ({ ...g, gambar: g.gambar || `/images/games/${g.id}.jpg` }));
 const peta = new Map(daftar.map((g) => [g.id, g]));

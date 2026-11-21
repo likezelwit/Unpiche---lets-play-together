@@ -1,91 +1,162 @@
 'use client';
-// Cari Barangnya! versi 1 HP: target muncul (lewat gacha), siapa cepat menemukan → teman-teman menilai bersama.
-// Revisi: target ditampilkan lewat animasi gacha dulu (3 detik), baru kemudian timer cari dimulai.
+// Cari Barangnya! versi 1 HP: gacha target -> hitung mundur cari otomatis ->
+// setelah waktu habis foto satu per satu -> cek foto bertahap (Foto X -> Sah / Tidak).
 import { useRef, useState } from 'react';
-import { Layar, Tombol, Pesan } from '@/components/ui';
-import { BarSisa, PilihPemain, useTimer } from '../kit';
+import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
+import { BarSisa, useTimer } from '../kit';
 import GachaTeks from '@/components/warna/GachaTeks';
+import PengambilFoto from '@/components/warna/PengambilFoto';
 import { ambilKonten } from '@/engine/konten.js';
+import { simpanFotoMemory } from '@/lib/memories';
 
 export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
   const items = useRef(ambilKonten('cari_barang', 50));
   const kandidat = useRef(ambilKonten('cari_barang', 24));
   const [ronde, setRonde] = useState(1);
   const [target, setTarget] = useState(() => items.current.pop() ?? 'Benda berwarna biru');
-  const [fase, setFase] = useState('gacha'); // gacha | cari | pilih | nilai | hasil
-  const [penantang, setPenantang] = useState(null);
-  const [terkunci, setTerkunci] = useState([]);
-  const [info, setInfo] = useState('');
-  const sisaCari = useRef(opsi.durasi * 1000);
+  const [fase, setFase] = useState('gacha'); // gacha | cari | foto | nilai | hasil
+  const [iFoto, setIFoto] = useState(0);
+  const [fotos, setFotos] = useState([]); // { id, nama, avatar, foto }
+  const [iNilai, setINilai] = useState(0);
+  const [sahList, setSahList] = useState([]);
   const t = useTimer();
-  const durasi = opsi.durasi * 1000;
-  const p = (id) => pemain.find((x) => x.id === id);
+  const durasi = (Number(opsi.durasi) || 45) * 1000;
 
-  const mulaiCari = (ms) => { setFase('cari'); t.mulai(ms, () => hasil('Waktu habis, belum ada yang menemukan.')); };
-  const [siapMulai, setSiapMulai] = useState(false);
-  function hasil(pesan) { t.henti(); setInfo(pesan); setFase('hasil'); }
+  function mulaiCari() {
+    setFase('cari');
+    t.mulai(durasi, () => {
+      setIFoto(0);
+      setFotos([]);
+      setFase('foto');
+    });
+  }
+
+  function simpanFoto(fotoData) {
+    const cur = pemain[iFoto];
+    const baru = fotoData
+      ? [...fotos, { id: cur.id, nama: cur.nama || 'Pemain', avatar: cur.avatar, foto: fotoData }]
+      : fotos;
+    setFotos(baru);
+    if (iFoto + 1 < pemain.length) {
+      setIFoto(iFoto + 1);
+    } else if (baru.length === 0) {
+      setSahList([]);
+      setFase('hasil');
+    } else {
+      setINilai(0);
+      setSahList([]);
+      setFase('nilai');
+    }
+  }
+
+  function beriNilai(isSah) {
+    const item = fotos[iNilai];
+    if (item?.foto) {
+      simpanFotoMemory({
+        gameId: 'cari_barang',
+        gameNama: meta.nama,
+        pemainNama: item.nama,
+        avatar: item.avatar || '🔎',
+        target,
+        foto: item.foto,
+        nilai: isSah ? 'Sah (+2)' : 'Tidak sah',
+        mode: 'offline',
+      });
+    }
+    const baruSah = isSah ? [...sahList, item] : sahList;
+    if (isSah) tambah(item.id, 2);
+    setSahList(baruSah);
+    if (iNilai + 1 < fotos.length) {
+      setINilai(iNilai + 1);
+    } else {
+      setFase('hasil');
+    }
+  }
+
   function berikut() {
+    t.henti();
     if (ronde >= opsi.ronde) return selesai();
-    setRonde(ronde + 1);
+    setRonde((r) => r + 1);
     setTarget(items.current.pop() ?? 'Benda apa saja yang berwarna biru');
-    setTerkunci([]);
-    setPenantang(null);
-    setSiapMulai(false);
-    sisaCari.current = durasi;
+    setIFoto(0);
+    setFotos([]);
+    setINilai(0);
+    setSahList([]);
     setFase('gacha');
   }
 
-  // Fase GACHA: target "dikocok" memakai GachaTeks, baru kemudian timer cari dimulai.
-  if (fase === 'gacha' && !siapMulai) {
+  if (fase === 'gacha') {
     return (
       <Layar warna={meta.warna}>
         <p className="font-bold">Ronde {ronde} dari {opsi.ronde}</p>
-        <GachaTeks key={ronde} kandidat={kandidat.current} target={target} onSelesai={() => { setSiapMulai(true); mulaiCari(durasi); }} />
+        <GachaTeks key={ronde} kandidat={kandidat.current} target={target} onSelesai={mulaiCari} />
       </Layar>
     );
   }
 
-  if (fase === 'hasil') {
+  if (fase === 'cari') {
     return (
       <Layar warna={meta.warna}>
-        <Pesan emoji={info.includes('poin') ? '🏅' : '⌛'} judul={info.includes('poin') ? 'Ada pemenang!' : 'Ronde selesai'} isi={info} />
-        <Tombol warna="#1A1033" onClick={berikut}>{ronde >= opsi.ronde ? 'Lihat hasil akhir 🏆' : 'Ronde berikutnya ➜'}</Tombol>
+        <p className="font-bold">Ronde {ronde} dari {opsi.ronde}</p>
+        <BarSisa sisa={t.sisa} total={durasi} />
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+          <p className="text-lg font-black">Cari secepatnya!</p>
+          <div key={target} className="anim-pop text-4xl font-black leading-tight sm:text-5xl">{target}</div>
+          <p className="text-sm font-bold opacity-80">Setelah waktu habis, semua pemain memotret barang temuannya!</p>
+        </div>
+        <Tombol kecil warna="#FFE14D" terang={false} onClick={() => { t.henti(); setIFoto(0); setFotos([]); setFase('foto'); }}>
+          📸 Semua siap? Langsung foto
+        </Tombol>
       </Layar>
     );
   }
-  if (fase === 'pilih') {
+
+  if (fase === 'foto') {
+    const cur = pemain[iFoto] || pemain[0];
     return (
       <Layar warna={meta.warna}>
-        <h2 className="text-3xl font-black">Siapa yang menemukan?</h2>
-        <PilihPemain daftar={pemain.filter((x) => !terkunci.includes(x.id))} onPilih={(id) => { setPenantang(id); setFase('nilai'); }} />
-        <Tombol cepat warna="#FFFFFF" terang={false} kecil className="mt-auto" onClick={() => mulaiCari(Math.max(1000, sisaCari.current))}>↩ Batal, lanjut mencari</Tombol>
+        <div className="rounded-2xl border-4 border-[#1A1033] bg-white px-4 py-2 text-center">
+          <p className="text-xs font-black opacity-65">Foto {iFoto + 1} dari {pemain.length}</p>
+          <p className="text-lg font-black">{cur.avatar} {cur.nama || 'Pemain'} — Foto: {target}</p>
+        </div>
+        <PengambilFoto key={`${ronde}-${cur.id}`} tanpaBidik onKirim={(h) => simpanFoto(h.foto)} kirimLabel="Kirim foto 📸" />
+        <Tombol kecil warna="#FFFFFF" terang={false} onClick={() => simpanFoto(null)}>🚫 Tidak ketemu (lewat)</Tombol>
       </Layar>
     );
   }
+
   if (fase === 'nilai') {
+    const item = fotos[iNilai];
     return (
       <Layar warna={meta.warna}>
-        <p className="text-lg font-black">Mencari: {target}</p>
-        <Pesan emoji="🧐" judul={`${p(penantang).nama} bilang sudah ketemu`} isi="Teman-teman, lihat buktinya. Sah atau tidak?" />
-        <div className="grid grid-cols-2 gap-3">
-          <Tombol warna="#FF5CA8" terang={false} onClick={() => {
-            const k = [...terkunci, penantang]; setTerkunci(k); setPenantang(null);
-            if (sisaCari.current > 4000 && k.length < pemain.length) mulaiCari(sisaCari.current); else hasil('Tidak ada yang berhasil.');
-          }}>👎 Tidak sah</Tombol>
-          <Tombol warna="#2EE6A6" terang={false} onClick={() => { tambah(penantang, 2); hasil(`${p(penantang).nama} dapat 2 poin!`); }}>👍 Sah (+2)</Tombol>
+        <div className="flex items-center justify-between gap-2">
+          <span className="rounded-xl border-2 border-[#1A1033] bg-white px-3 py-1 text-xs font-black">Pengecekan {iNilai + 1} / {fotos.length}</span>
+          <span className="text-sm font-black">Target: {target}</span>
+        </div>
+        <Kartu className="flex flex-col gap-3 text-center">
+          <h2 className="text-2xl font-black">📸 Foto {item.avatar} {item.nama}</h2>
+          <div className="mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-black">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={item.foto} alt={`Foto ${item.nama}`} className="h-full w-full object-contain" />
+          </div>
+          <p className="text-sm font-bold opacity-80">Apakah benda di foto sesuai dengan &ldquo;{target}&rdquo;?</p>
+        </Kartu>
+        <div className="mt-auto grid grid-cols-2 gap-3">
+          <Tombol warna="#FF5CA8" terang={false} onClick={() => beriNilai(false)}>👎 Tidak</Tombol>
+          <Tombol warna="#2EE6A6" terang={false} onClick={() => beriNilai(true)}>👍 Sah (+2)</Tombol>
         </div>
       </Layar>
     );
   }
+
   return (
     <Layar warna={meta.warna}>
-      <p className="font-bold">Ronde {ronde} dari {opsi.ronde}</p>
-      <BarSisa sisa={t.sisa} total={durasi} />
-      <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
-        <p className="text-lg font-black">Cari secepatnya</p>
-        <div key={target} className="anim-pop text-5xl font-black leading-tight">{target}</div>
-      </div>
-      <Tombol cepat warna="#1A1033" className="!py-6 !text-3xl" onClick={() => { sisaCari.current = t.jeda(); navigator.vibrate?.(50); setFase('pilih'); }}>KETEMU! 🙋</Tombol>
+      <Pesan
+        emoji={sahList.length ? '🏅' : '⌛'}
+        judul={sahList.length ? `${sahList.map((s) => s.nama).join(', ')} sah!` : 'Tidak ada foto yang sah'}
+        isi={sahList.length ? 'Masing-masing mendapat +2 poin.' : 'Ayo lebih cepat di ronde berikutnya!'}
+      />
+      <Tombol warna="#1A1033" onClick={berikut}>{ronde >= opsi.ronde ? 'Lihat hasil akhir 🏆' : 'Ronde berikutnya ➜'}</Tombol>
     </Layar>
   );
 }

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { rgbKeHex } from '@/engine/warna.js';
 
-const UKURAN = 480;      // sisi terpanjang foto yang disimpan
+const UKURAN = 360;      // sisi terpanjang foto yang disimpan (hemat RTDB & localStorage, tetap tajam)
 const BIDIK = 0.14;      // lebar kotak bidik = 14% sisi terpendek
 
 function ambilWarna(kanvas) {
@@ -46,7 +46,7 @@ export function useKamera() {
 
   useEffect(() => () => { stream.current?.getTracks().forEach((t) => t.stop()); }, []);
 
-  /** Jepret dari video langsung → { hex, foto } */
+  /** Jepret seluruh frame video langsung (area di luar kotak bidik juga ikut terfoto) → { hex, foto } */
   const jepret = useCallback(() => {
     const v = video.current;
     if (!v || !v.videoWidth) return null;
@@ -54,7 +54,7 @@ export function useKamera() {
     const k = document.createElement('canvas');
     k.width = Math.round(v.videoWidth * skala); k.height = Math.round(v.videoHeight * skala);
     k.getContext('2d').drawImage(v, 0, 0, k.width, k.height);
-    return { hex: ambilWarna(k), foto: k.toDataURL('image/jpeg', 0.7) };
+    return { hex: ambilWarna(k), foto: k.toDataURL('image/jpeg', 0.58) };
   }, []);
 
   /** Cadangan bila kamera langsung tidak bisa: pilih/ambil foto lewat input file → { hex, foto } */
@@ -66,7 +66,7 @@ export function useKamera() {
       k.width = Math.round(img.width * skala); k.height = Math.round(img.height * skala);
       k.getContext('2d').drawImage(img, 0, 0, k.width, k.height);
       URL.revokeObjectURL(url);
-      res({ hex: ambilWarna(k), foto: k.toDataURL('image/jpeg', 0.7) });
+      res({ hex: ambilWarna(k), foto: k.toDataURL('image/jpeg', 0.58) });
     };
     img.onerror = () => res(null);
     img.src = url;

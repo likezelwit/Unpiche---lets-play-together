@@ -90,7 +90,7 @@ export default {
       Object.values(s.suara).forEach((x) => { t[x] = (t[x] || 0) + 1; });
       s.tally = Object.entries(t).map(([id, jumlah]) => ({ id, jumlah })).sort((a, b) => b.jumlah - a.jumlah);
       const atas = s.tally[0];
-      const seri = !atas || (s.tally[1] && s.tally[1].jumlah === atas.jumlah);
+      const seri = !atas || atas.id === '__SKIP__' || (s.tally[1] && s.tally[1].jumlah === atas.jumlah);
       s.diusir = seri ? null : { id: atas.id, peran: peran[atas.id] };
       if (s.diusir) hidup = hidup.filter((h) => h !== s.diusir.id);
       atur('hasil_vote', 6000, setelahVote);
@@ -147,7 +147,7 @@ export default {
           if (!kata) return;
           s.petunjuk.push({ id, putaran: s.putaran, kata });
           giliranBicara();
-        } else if (aksi === 'vote' && s.fase === 'voting' && hidup.includes(id) && hidup.includes(data.id) && data.id !== id) {
+        } else if (aksi === 'vote' && s.fase === 'voting' && hidup.includes(id) && (data.id === '__SKIP__' || (hidup.includes(data.id) && data.id !== id))) {
           s.suara[id] = data.id;
           // Semua sudah vote → hitung segera (tak tunggu timer).
           if (hidup.every((h) => s.suara[h])) hitungVote();

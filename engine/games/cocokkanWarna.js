@@ -6,6 +6,8 @@ import { kemiripan, hexSah, SKALA_FOTO, warnaPalet, PALET } from '../warna.js';
 
 export const MS_HITUNG = 3000, MS_GACHA = 4200, MS_CEK = 3000, MS_HASIL = 7000;
 
+const fotoSah = (f) => (typeof f === 'string' && f.startsWith('data:image/') && f.length <= 90000 ? f : null);
+
 export default {
   id: 'cocokkan_warna', nama: 'Cocokkan Warna', emoji: '📸', warna: '#BA68C8', butuhKamera: true,
   deskripsi: 'Sistem mengacak satu warna dari palet pilihanmu. Cari benda berwarna sama, foto, lalu sistem mengecek berapa persen cocoknya!',
@@ -14,7 +16,7 @@ export default {
 
   buat(ctx) {
     let daftar = [], rondeKe = 0;
-    const s = { fase: 'hitung', target: null, berakhir: 0, kirim: {}, hasil: [] };
+    const s = { fase: 'hitung', target: null, berakhir: 0, kirim: {}, foto: {}, hasil: [] };
     const { atur, batal } = buatPengatur(ctx, s);
 
     function mulaiRonde() {
@@ -24,7 +26,7 @@ export default {
         return ctx.timer(2500, () => ctx.selesai());
       }
       if (!daftar.length) daftar = warnaPalet(ctx.pengaturan.palet).sort(() => Math.random() - 0.5);
-      s.target = daftar.pop(); s.kirim = {}; s.hasil = [];
+      s.target = daftar.pop(); s.kirim = {}; s.foto = {}; s.hasil = [];
       atur('hitung', MS_HITUNG, () => atur('gacha', MS_GACHA, () => atur('foto', ctx.pengaturan.durasi * 1000, mulaiCek)));
     }
     function mulaiCek() {
@@ -35,7 +37,7 @@ export default {
         const hex = s.kirim[p.id] ?? null;
         const pct = hex ? kemiripan(hex, s.target.hex, SKALA_FOTO) : 0;
         ctx.tambahSkor(p.id, Math.round(pct / 10)); // 0–10 poin per ronde
-        return { id: p.id, nama: p.nama, hex, pct };
+        return { id: p.id, nama: p.nama, hex, pct, foto: s.foto[p.id] || null };
       }).sort((a, b) => b.pct - a.pct);
       atur('hasil', MS_HASIL, mulaiRonde);
     }
@@ -45,6 +47,8 @@ export default {
       tangani(id, aksi, data) {
         if (aksi !== 'foto' || s.fase !== 'foto' || s.kirim[id] || !hexSah(data.hex)) return;
         s.kirim[id] = data.hex.toUpperCase();
+        const f = fotoSah(data.foto);
+        if (f) s.foto[id] = f;
         if (ctx.aktif().every((p) => s.kirim[p.id])) mulaiCek(); // semua sudah foto → sistem mengecek
       },
       lihat(id) {
@@ -53,7 +57,7 @@ export default {
           fase: s.fase, sisaMs: sisa(s.berakhir), durasi: ctx.pengaturan.durasi,
           target: ['gacha', 'foto', 'cek', 'hasil'].includes(s.fase) ? s.target : null,
           palet: paletWarna.map((c) => ({ nama: c.nama, hex: c.hex })),
-          warnaPalet: paletWarna[0]?.hex ?? meta.warna, // warna pertama palet → dipakai komponen sebagai latar (ikut palet)
+          warnaPalet: paletWarna[0]?.hex ?? '#BA68C8',
           sayaSudah: Boolean(s.kirim[id]), sudahKirim: Object.keys(s.kirim).length, jumlah: ctx.aktif().length,
           progresPemain: ctx.aktif().map((p) => ({
             id: p.id, nama: p.nama, avatar: p.avatar, sudah: Boolean(s.kirim[p.id]),

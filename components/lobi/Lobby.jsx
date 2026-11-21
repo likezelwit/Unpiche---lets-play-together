@@ -10,6 +10,7 @@ import { LABEL_OPSI, tampilOpsi } from '@/components/ui/label';
 import { batasMusuh } from '@/engine/games/penyusup.js';
 import { MAKS_PEMAIN } from '@/engine/host.js';
 import { MAKS_DURASI_DETIK, MAKS_RONDE } from '@/engine/util.js';
+import MemoriesCard from '@/components/ui/MemoriesCard';
 
 const AVATAR = ['😎', '🤠', '🥳', '🤪', '😈', '🐱', '🦊', '🐸', '🐼', '👽', '🤖', '🦄'];
 
@@ -193,6 +194,7 @@ function Beranda({ mode, onUbahMode }) {
 
       {!terhubung && <p className="font-bold">🔌 Menghubungkan ke Firebase…</p>}
       {(pesan || galat) && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-4 py-3 font-bold">{pesan || galat}</p>}
+      <MemoriesCard />
 
       {/* ───── Modal Tambah Teman & UID Saya ───── */}
       {modal === 'teman' && (
@@ -341,7 +343,7 @@ function Beranda({ mode, onUbahMode }) {
 function RuangTunggu() {
   const {
     room, idPemain, daftarGame, pilihMode, ubahPengaturan, siap, mulai, keluar, galat, setGalat,
-    kirimChat, chat, kickPemain, transferHost, addTeman, ubahKonfigurasiRoom, gantiKodeRoom,
+    kirimChat, chat, voteGame, togglePengamat, kickPemain, transferHost, addTeman, ubahKonfigurasiRoom, gantiKodeRoom,
     daftarMenunggu, terimaPeserta, tolakPeserta,
   } = usePermainan();
   const { beritahu } = usePopUp();
@@ -352,8 +354,9 @@ function RuangTunggu() {
   const [uidTeman, setUidTeman] = useState('');
   const [panelKelola, setPanelKelola] = useState(false);
   const [gantiKodeMuat, setGantiKodeMuat] = useState(false);
+  const [autoMulaiDetik, setAutoMulaiDetik] = useState(null);
 
-  const daftarOnline = useMemo(() => daftarGame.filter((g) => g.id !== 'dahi_kata'), [daftarGame]);
+  const daftarOnline = useMemo(() => daftarGame.filter((g) => !g.bukanOnline && g.id !== 'dahi_kata'), [daftarGame]);
   const meta = daftarOnline.find((g) => g.id === room.mode);
   const sayaHost = room.idHost === idPemain;
   const saya = room.pemain.find((p) => p.id === idPemain);
@@ -363,6 +366,68 @@ function RuangTunggu() {
   const semuaSiap = aktif.every((p) => p.siap || p.id === room.idHost);
   const masalah = meta?.validasi?.(room.pengaturan, aktif.length) ?? null;
   const poinLobby = room.poinLobby || {};
+
+  // Rekap Vote Game dari pemain aktif (non-pengamat)
+  const rekapVote = useMemo(() => {
+    const hitung = {};
+    let sudahVote = 0;
+    aktif.forEach((p) => {
+      if (p.voteGame && daftarOnline.some((g) => g.id === p.voteGame)) {
+        hitung[p.voteGame] = (hitung[p.voteGame] || 0) + 1;
+        sudahVote++;
+      }
+    });
+    const urut = Object.entries(hitung).sort((a, b) => {
+      if (b[1] !== a[1]) return b[1] - a[1];
+      if (a[0] === room.mode) return -1;
+      if (b[0] === room.mode) return 1;
+      return 0;
+    });
+    const topId = urut[0]?.[0] || null;
+    const topJumlah = urut[0]?.[1] || 0;
+    return { hitung, sudahVote, topId, topJumlah };
+  }, [aktif, daftarOnline, room.mode]);
+
+  const topMeta = daftarOnline.find((g) => g.id === rekapVote.topId) || null;
+  const semuaSepakatVote = Boolean(
+    topMeta &&
+    aktif.length >= 2 &&
+    rekapVote.sudahVote === aktif.length &&
+    aktif.length >= topMeta.minPemain &&
+    (!topMeta.maksPemain || aktif.length <= topMeta.maksPemain) &&
+    !(topMeta.validasi?.(room.pengaturan, aktif.length))
+  );
+
+  // Host otomatis menyelaraskan mode terpilih ke hasil vote terbanyak
+  useEffect(() => {
+    if (!sayaHost || !rekapVote.topId || rekapVote.topJumlah < 1) return;
+    if (rekapVote.topId !== room.mode) {
+      pilihMode(rekapVote.topId);
+    }
+  }, [sayaHost, rekapVote.topId, rekapVote.topJumlah, room.mode, pilihMode]);
+
+  // Jika semua pemain aktif sudah voting dan game valid -> hitung mundur 3 detik lalu otomatis mulai
+  useEffect(() => {
+    if (!semuaSepakatVote || room.status !== 'LOBI') {
+      setAutoMulaiDetik(null);
+      return;
+    }
+    setAutoMulaiDetik(3);
+    const iv = setInterval(() => {
+      setAutoMulaiDetik((d) => {
+        if (d === null) return null;
+        if (d <= 1) {
+          clearInterval(iv);
+          if (sayaHost) {
+            mulai().then((b) => { if (b && !b.ok) setGalat(b.pesan); });
+          }
+          return 0;
+        }
+        return d - 1;
+      });
+    }, 1000);
+    return () => clearInterval(iv);
+  }, [semuaSepakatVote, rekapVote.topId, room.status, sayaHost]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const terakhirChat = chat[chat.length - 1];
   const adaChatBaru = Boolean(terakhirChat && !tampilkanChat && terakhirChat.t > terakhirBaca && terakhirChat.id !== idPemain);
@@ -479,15 +544,24 @@ function RuangTunggu() {
         </ul>
       </section>
 
-      {/* ───── 2. TOMBOL SIAP / MULAI (Langsung di bawah pemain) ───── */}
+      {/* ───── 2. TOMBOL SIAP / MULAI & MODE PENGAMAT (Langsung di bawah pemain) ───── */}
       <div className="flex flex-col gap-2">
         {masalah && sayaHost && cukup && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-3 font-bold">⚠️ {masalah}</p>}
         {galat && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-4 py-3 font-bold">{galat}</p>}
+        {autoMulaiDetik !== null && autoMulaiDetik > 0 && topMeta && (
+          <p className="anim-pop rounded-xl border-4 border-[#1A1033] bg-[#2EE6A6] px-4 py-2.5 text-center text-sm font-black text-[#1A1033]">
+            🗳️ Semua sudah vote! <b>{topMeta.nama}</b> otomatis dimulai dalam {autoMulaiDetik} dtk…
+          </p>
+        )}
         <div className="flex items-stretch gap-2.5">
           {sayaHost ? (
             <Tombol muat className="min-w-0 flex-1" onClick={aksiMulai} disabled={!cukup || kelebihan || !semuaSiap || mengajukan || Boolean(masalah)}>
               {!cukup ? `Butuh minimal ${meta?.minPemain} pemain` : kelebihan ? `Maksimal ${meta?.maksPemain} pemain` : masalah ? 'Periksa aturan pemain dulu' : !semuaSiap ? 'Menunggu yang lain siap' : '🚀 Mulai main!'}
             </Tombol>
+          ) : saya?.penonton ? (
+            <div className="flex min-w-0 flex-1 items-center justify-center rounded-2xl border-4 border-[#1A1033] bg-[#B39DFF] px-4 py-3 text-center text-sm font-black text-[#1A1033] shadow-[5px_5px_0_#1A1033]">
+              👁️ Mode Pengamat aktif — menonton saat game mulai
+            </div>
           ) : (
             <Tombol warna={saya?.siap ? '#FFFFFF' : '#2EE6A6'} terang={false} className="min-w-0 flex-1" onClick={() => siap(!saya?.siap)}>
               {saya?.siap ? 'Batal siap' : 'Aku siap! ✅'}
@@ -501,32 +575,72 @@ function RuangTunggu() {
             className="grid min-h-[64px] w-16 shrink-0 place-items-center rounded-2xl border-4 border-[#1A1033] bg-[#FFE14D] text-3xl font-black text-[#1A1033] shadow-[5px_5px_0_#1A1033] transition active:translate-x-[3px] active:translate-y-[3px] active:shadow-[2px_2px_0_#1A1033]"
           >?</button>
         </div>
+
+        {/* Toggle Pengamat (Tahap 3) */}
+        {!sayaHost && (
+          <button
+            type="button"
+            onClick={() => togglePengamat(!saya?.penonton)}
+            className={`self-start rounded-xl border-2 border-[#1A1033] px-3 py-1.5 text-xs font-black shadow-[2px_2px_0_#1A1033] active:translate-y-[1px] ${saya?.penonton ? 'bg-[#FFE14D] text-[#1A1033]' : 'bg-white text-[#1A1033]'}`}
+          >
+            {saya?.penonton ? '🎮 Ikut bermain lagi' : '👁️ Masuk Mode Pengamat'}
+          </button>
+        )}
       </div>
 
-      {/* ───── 3. PILIH GAME (Di bawah tombol siap) ───── */}
-      <section aria-label="Pilih game">
-        <h2 className="mb-2 text-lg font-black">🎮 Pilih game {!sayaHost && <span className="text-sm font-medium">(host yang memilih)</span>}</h2>
+      {/* ───── 3. PILIH & VOTE GAME ───── */}
+      <section aria-label="Pilih dan vote game">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 className="text-lg font-black">🎮 Pilih / Vote Game</h2>
+          <span className="rounded-full border-2 border-[#1A1033] bg-[#FFE14D] px-2.5 py-0.5 text-xs font-black">
+            🗳️ {rekapVote.sudahVote}/{aktif.length} vote
+          </span>
+        </div>
+        <p className="mb-2 text-xs font-bold opacity-75">
+          Vote terbanyak otomatis dipilih & langsung dimulai saat semua pemain aktif sudah voting!
+        </p>
         <div className="grid grid-cols-2 gap-2.5">
           {daftarOnline.map((g) => {
             const terpilih = g.id === room.mode;
+            const jumlahVote = rekapVote.hitung[g.id] || 0;
+            const sayaVoteIni = saya?.voteGame === g.id;
             return (
-              <button key={g.id} onClick={() => sayaHost && pilihMode(g.id)} disabled={!sayaHost} aria-pressed={terpilih}
+              <div
+                key={g.id}
                 style={{ background: g.warna }}
-                className={`group flex flex-col overflow-hidden rounded-2xl border-4 border-[#1A1033] text-left transition ${terpilih ? 'shadow-[5px_5px_0_#1A1033] ring-4 ring-[#1A1033]/25' : 'opacity-60'} ${sayaHost ? 'active:translate-y-[2px]' : 'cursor-default'}`}>
-                <div className="aspect-[4/3] w-full overflow-hidden border-b-4 border-[#1A1033] bg-white">
+                onClick={() => sayaHost && pilihMode(g.id)}
+                className={`group flex flex-col overflow-hidden rounded-2xl border-4 border-[#1A1033] text-left transition ${terpilih ? 'shadow-[5px_5px_0_#1A1033] ring-4 ring-[#1A1033]/25' : 'opacity-75'} ${sayaHost ? 'cursor-pointer' : ''}`}
+              >
+                <div className="relative aspect-[4/3] w-full overflow-hidden border-b-4 border-[#1A1033] bg-white">
                   <img src={g.gambar} alt={g.nama} className="h-full w-full object-cover" loading="lazy" />
+                  {jumlahVote > 0 && (
+                    <span className="absolute right-1.5 top-1.5 rounded-lg border-2 border-[#1A1033] bg-[#FFE14D] px-2 py-0.5 text-xs font-black text-[#1A1033] shadow-[2px_2px_0_#1A1033]">
+                      🗳️ {jumlahVote}
+                    </span>
+                  )}
                 </div>
-                <div className="flex flex-col gap-0.5 px-2.5 py-2">
-                  <span className="text-sm font-black leading-tight text-[#1A1033]">{g.nama}</span>
-                  <span className="text-[11px] font-bold text-[#1A1033]/75">
-                    {g.maksPemain === g.minPemain ? `Tepat ${g.minPemain} pemain` : `Min. ${g.minPemain} pemain`}
-                  </span>
+                <div className="flex flex-1 flex-col justify-between gap-1.5 px-2.5 py-2">
+                  <div>
+                    <span className="block text-sm font-black leading-tight text-[#1A1033]">{g.nama}</span>
+                    <span className="text-[11px] font-bold text-[#1A1033]/75">
+                      {g.maksPemain === g.minPemain ? `Tepat ${g.minPemain} pemain` : `Min. ${g.minPemain} pemain`}
+                    </span>
+                  </div>
+                  {!saya?.penonton && (
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); voteGame(sayaVoteIni ? null : g.id); }}
+                      className={`w-full rounded-lg border-2 border-[#1A1033] px-2 py-1 text-xs font-black transition active:translate-y-[1px] ${sayaVoteIni ? 'bg-[#1A1033] text-white' : 'bg-white text-[#1A1033]'}`}
+                    >
+                      {sayaVoteIni ? '✔ Divote' : '🗳️ Vote'}
+                    </button>
+                  )}
                 </div>
-              </button>
+              </div>
             );
           })}
         </div>
-        <p className="mt-1 text-center text-xs font-bold opacity-70">🤳 Kata di dahi tersedia di mode 1 HP rame-rame.</p>
+        <p className="mt-1.5 text-center text-xs font-bold opacity-70">🤳 Kata di dahi, Tabu & Bom Estafet tersedia di mode 1 HP rame-rame.</p>
       </section>
 
       {meta && (

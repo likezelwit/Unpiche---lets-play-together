@@ -63,6 +63,7 @@ export function PermainanProvider({ children }) {
   const [gameState, setGameState] = useState(null);
   const [galat, setGalat] = useState('');
   const [chat, setChat] = useState([]); // pesan chat room: [{ id, nama, avatar, teks, t }]
+  const [reaksi, setReaksi] = useState([]); // reaksi pengamat real-time
   const [teman, setTeman] = useState([]); // daftar teman lokal: [{ uid, nama }]
   const [daftarMenunggu, setDaftarMenunggu] = useState([]); // antrean peserta menunggu persetujuan host
   const [menungguPersetujuan, setMenungguPersetujuan] = useState(null); // { kode, nama, avatar } saat user menunggu ACC host
@@ -248,7 +249,8 @@ export function PermainanProvider({ children }) {
       }
 
       const daftar = Object.entries(data.pemain).map(([id, p]) => ({
-        id, nama: p.nama || '—', avatar: p.avatar || '😎', siap: Boolean(p.siap), penonton: Boolean(p.penonton), urut: p.urut || 0,
+        id, nama: p.nama || '—', avatar: p.avatar || '😎', siap: Boolean(p.siap), penonton: Boolean(p.penonton),
+        voteGame: p.voteGame || null, urut: p.urut || 0,
         terhubung: Boolean(p.sesi) && Object.keys(p.sesi).length > 0, skor: data.skor[id] ?? 0,
       })).sort((a, b) => a.urut - b.urut || (a.id < b.id ? -1 : 1));
 
@@ -311,7 +313,9 @@ export function PermainanProvider({ children }) {
 
     const galatListener = (e) => setGalat(pesanGalat(e));
     setChat([]);
+    setReaksi([]);
     setDaftarMenunggu([]);
+    const masukSejak = Date.now() - 3000;
     const stop = [
       onValue(ref(db, `${dasar}/meta`), (s) => { data.meta = s.val(); susun(); }, galatListener),
       onValue(ref(db, `${dasar}/pemain`), (s) => { data.pemain = s.val() || {}; susun(); }, galatListener),
@@ -334,6 +338,13 @@ export function PermainanProvider({ children }) {
         if (!v) return;
         setChat((c) => [...c, { id: v.id, nama: v.nama, avatar: v.avatar, teks: v.teks, t: v.t }].slice(-100));
       }, galatListener),
+      onChildAdded(ref(db, `${dasar}/reaksi`), (s) => {
+        const v = s.val();
+        if (!v || (v.t && v.t < masukSejak)) return;
+        const key = s.key || `${v.id}_${v.t}`;
+        setReaksi((prev) => [...prev.slice(-10), { key, id: v.id, nama: v.nama, avatar: v.avatar, emoji: v.emoji, t: v.t }]);
+        setTimeout(() => { setReaksi((prev) => prev.filter((item) => item.key !== key)); }, 3200);
+      }, () => {}),
       onValue(ref(db, '.info/connected'), async (s) => {
         if (s.val() !== true) return;
         try {
@@ -673,27 +684,80 @@ export function PermainanProvider({ children }) {
     remove(ref(db, `roomsPublic/${kode}`)).catch(() => {});
   }, [kode, idPemain, room]);
 
+  /** Kirim reaksi cepat pengamat ke room. */
+  const kirimReaksi = useCallback((emoji) => {
+    const { db } = fb.current || {};
+    if (!db || !kode || !idPemain) return;
+    push(ref(db, `rooms/${kode}/reaksi`), {
+      id: idPemain,
+      nama: profil.current.nama || 'Pengamat',
+      avatar: profil.current.avatar || '👁️',
+      emoji: String(emoji || '👏').slice(0, 4),
+      t: Date.now(),
+    }).catch(() => {});
+  }, [kode, idPemain]);
+
+  /** Vote game pilihan di lobi (otomatis menandai siap kecuali batal vote). */
+  const voteGame = useCallback((modeId) => {
+    const { db } = fb.current || {};
+    if (!db || !kode || !idPemain) return;
+    update(ref(db, `rooms/${kode}/pemain/${idPemain}`), {
+      voteGame: modeId || null,
+      ...(modeId ? { siap: true } : {}),
+    }).catch(() => {});
+  }, [kode, idPemain]);
+
+  /** Aktif/nonaktifkan mode pengamat sebelum atau sesudah game. */
+  const togglePengamat = useCallback((penonton) => {
+    const { db } = fb.current || {};
+    if (!db || !kode || !idPemain) return;
+    const p = Boolean(penonton);
+    update(ref(db, `rooms/${kode}/pemain/${idPemain}`), {
+      penonton: p,
+      ...(p ? { siap: false, voteGame: null } : {}),
+    }).catch(() => {});
+  }, [kode, idPemain]);
+
   const nilai = useMemo(() => ({
-    idPemain, terhubung, room, gameState, hitungMundur: room?.hitung ?? null, galat, daftarGame, chat, teman,
+    idPemain, terhubung, room, gameState, hitungMundur: room?.hitung ?? null, galat, daftarGame, chat, reaksi, teman,
     daftarMenunggu, menungguPersetujuan,
     setGalat, gabung, buatRoom, keluar, cariRoom, cariRoomMatch, gantiKodeRoom,
-    kirimChat, kickPemain, transferHost, addTeman, tambahTemanProfil, hapusTemanProfil,
+    kirimChat, kirimReaksi, voteGame, togglePengamat, kickPemain, transferHost, addTeman, tambahTemanProfil, hapusTemanProfil,
     ubahKonfigurasiRoom, hapusRoom, terimaPeserta, tolakPeserta, batalkanMenunggu,
     siap: (v) => { const { db } = fb.current; if (kode) update(ref(db, `rooms/${kode}/pemain/${idPemain}`), { siap: Boolean(v) }).catch(() => {}); },
     pilihMode: (mode) => mesin.current?.pilihMode(mode),
     ubahPengaturan: (kunci, nilaiBaru) => mesin.current?.ubahPengaturan(kunci, nilaiBaru),
-    mulai: async () => (mesin.current ? mesin.current.mulai() : { ok: false, pesan: 'Hanya host yang boleh memulai.' }),
+    mulai: async () => {
+      if (!mesin.current) return { ok: false, pesan: 'Hanya host yang boleh memulai.' };
+      const res = mesin.current.mulai();
+      if (res?.ok && fb.current?.db && kode && roomRef.current?.pemain) {
+        const bersihVote = {};
+        roomRef.current.pemain.forEach((p) => { bersihVote[`${p.id}/voteGame`] = null; });
+        update(ref(fb.current.db, `rooms/${kode}/pemain`), bersihVote).catch(() => {});
+      }
+      return res;
+    },
     aksi: (aksi, data = {}) => {
       if (mesin.current) return mesin.current.aksi(idPemain, aksi, data);
       const { db } = fb.current || {};
       if (!db || !kode) return;
       push(ref(db, `rooms/${kode}/aksi`), { id: idPemain, a: String(aksi), d: JSON.stringify(data) }).catch(() => {});
     },
-    kembaliLobi: () => mesin.current?.kembaliKeLobi(),
+    kembaliLobi: () => {
+      if (fb.current?.db && kode && roomRef.current?.pemain) {
+        const patch = {};
+        roomRef.current.pemain.forEach((p) => {
+          patch[`${p.id}/voteGame`] = null;
+          patch[`${p.id}/penonton`] = false;
+        });
+        update(ref(fb.current.db, `rooms/${kode}/pemain`), patch).catch(() => {});
+      }
+      mesin.current?.kembaliKeLobi();
+    },
   }), [
-    idPemain, terhubung, room, gameState, galat, daftarGame, chat, teman, daftarMenunggu, menungguPersetujuan,
+    idPemain, terhubung, room, gameState, galat, daftarGame, chat, reaksi, teman, daftarMenunggu, menungguPersetujuan,
     gabung, buatRoom, keluar, kode, cariRoom, cariRoomMatch, gantiKodeRoom,
-    kirimChat, kickPemain, transferHost, addTeman, tambahTemanProfil, hapusTemanProfil,
+    kirimChat, kirimReaksi, voteGame, togglePengamat, kickPemain, transferHost, addTeman, tambahTemanProfil, hapusTemanProfil,
     ubahKonfigurasiRoom, hapusRoom, terimaPeserta, tolakPeserta, batalkanMenunggu,
   ]);
 

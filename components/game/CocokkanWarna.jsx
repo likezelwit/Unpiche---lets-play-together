@@ -9,12 +9,33 @@ import Gacha from '@/components/warna/Gacha';
 import TangkiWarna from '@/components/warna/TangkiWarna';
 import Mengecek from '@/components/warna/Mengecek';
 import { nada, getar } from '@/lib/efek';
+import { simpanFotoMemory } from '@/lib/memories';
 
 export default function CocokkanWarna({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
   const warnaLatar = s.warnaPalet ?? meta.warna;
   const detik = Math.ceil(s.sisaMs / 1000);
   useEffect(() => { if (s.fase === 'hitung' && detik > 0) { nada(440 + (3 - detik) * 110, 150, 'square', 0.15); getar(25); } }, [detik, s.fase, s.rondeKe]);
+
+  useEffect(() => {
+    if (s.fase !== 'hasil' || !Array.isArray(s.hasil)) return;
+    s.hasil.forEach((h) => {
+      if (h.foto) {
+        simpanFotoMemory({
+          id: `cw_${s.rondeKe}_${h.id}_${s.target?.hex || ''}`,
+          gameId: 'cocokkan_warna',
+          gameNama: meta?.nama || 'Cocokkan Warna',
+          pemainNama: h.nama,
+          avatar: '📸',
+          target: s.target?.nama?.toUpperCase() || '',
+          foto: h.foto,
+          hex: h.hex,
+          nilai: `${h.pct}%`,
+          mode: 'online',
+        });
+      }
+    });
+  }, [s.fase, s.rondeKe, s.hasil, s.target, meta?.nama]);
 
   if (s.fase === 'selesai') return <Layar warna={warnaLatar}><Pesan emoji="🎉" judul="Semua ronde selesai!" isi="Papan poin muncul sebentar lagi." /></Layar>;
 
@@ -64,7 +85,7 @@ export default function CocokkanWarna({ s, meta }) {
     <Layar warna={warnaLatar}>
       {tangki}
       <p className="font-bold">Ronde {s.rondeKe} dari {s.total} · {s.sudahKirim}/{s.jumlah} sudah kirim</p>
-      <PengambilFoto key={s.rondeKe} onKirim={(h) => aksi('foto', { hex: h.hex })} warnaTarget={s.target?.hex} />
+      <PengambilFoto key={s.rondeKe} onKirim={(h) => aksi('foto', { hex: h.hex, foto: h.foto })} warnaTarget={s.target?.hex} />
     </Layar>
   );
 }

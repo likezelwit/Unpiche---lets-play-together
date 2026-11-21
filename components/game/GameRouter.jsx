@@ -8,7 +8,6 @@ import { ChatBubble, PanelChat, TitikMerah } from '@/components/ui/ChatBubble';
 import DahiKata from './DahiKata';
 import Tabu from './Tabu';
 import Penyusup from './Penyusup';
-import BomChaos from './BomChaos';
 import BomEstafet from './BomEstafet';
 import Carian from './Carian';
 import SebutTiga from './SebutTiga';
@@ -24,14 +23,16 @@ import Budget100 from './Budget100';
 import Campur from './Campur';
 
 const KOMPONEN = {
-  dahi_kata: DahiKata, tabu: Tabu, penyusup: Penyusup, bom_chaos: BomChaos, bom_estafet: BomEstafet,
+  dahi_kata: DahiKata, tabu: Tabu, penyusup: Penyusup, bom_estafet: BomEstafet,
   cari_barang: Carian, sebut_3: SebutTiga, suara_terbalik: SuaraTerbalik,
   tebak_angka: TebakAngka, cocokkan_warna: CocokkanWarna, racik_warna: RacikWarna, jujur_berani: JujurBerani, memori: Memori,
   tebak_gambar: TebakGambar, gambar_cepat: GambarCepat, budget_100: Budget100, campur: Campur,
 };
 
+const REAKSI_PENGAMAT = ['👏', '🔥', '😂', '😱', '👀'];
+
 export default function GameRouter() {
-  const { gameState: s, idPemain, daftarGame, chat, kirimChat, keluar } = usePermainan();
+  const { gameState: s, idPemain, daftarGame, chat, reaksi, kirimChat, kirimReaksi, keluar } = usePermainan();
   const { tanya, beritahu } = usePopUp();
   const [bukaChat, setBukaChat] = useState(false);
   const [bukaTonton, setBukaTonton] = useState(false);
@@ -147,6 +148,37 @@ export default function GameRouter() {
         {Komponen ? <Komponen s={s} meta={meta} /> : <Layar><Pesan emoji="🤔" judul="Game tidak dikenal" /></Layar>}
       </div>
 
+      {/* Floating reaksi pengamat */}
+      {reaksi.length > 0 && (
+        <div className="pointer-events-none fixed bottom-20 right-3 z-[92] flex flex-col items-end gap-1.5">
+          {reaksi.slice(-4).map((r) => (
+            <div key={r.key} className="anim-naik flex items-center gap-1.5 rounded-full border-2 border-[#1A1033] bg-white/95 px-3 py-1 text-xs font-black text-[#1A1033] shadow-[3px_3px_0_#1A1033]">
+              <span className="text-base">{r.emoji}</span>
+              <span>{r.nama}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Bar reaksi cepat khusus pengamat */}
+      {s.penonton && (
+        <div className="mx-auto flex w-full max-w-md shrink-0 items-center justify-between gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <span className="text-xs font-black text-[#1A1033]">👁️ Reaksi Pengamat:</span>
+          <div className="flex gap-1.5">
+            {REAKSI_PENGAMAT.map((em) => (
+              <button
+                key={em}
+                type="button"
+                onClick={() => kirimReaksi(em)}
+                className="grid h-10 w-10 place-items-center rounded-xl border-2 border-[#1A1033] bg-white text-lg shadow-[2px_2px_0_#1A1033] active:translate-y-[1px]"
+              >
+                {em}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {bukaTonton && (
         <div className="fixed inset-0 z-[98] flex items-end justify-center bg-[#1A1033]/80 p-3 sm:items-center" role="dialog" aria-label="Tonton pemain lain">
           <div className="anim-pop flex w-full max-w-md flex-col gap-3 rounded-3xl border-4 border-[#1A1033] bg-[#FFF8E7] p-4 text-[#1A1033] shadow-[6px_6px_0_#1A1033]">
@@ -155,12 +187,17 @@ export default function GameRouter() {
               <button onClick={() => setBukaTonton(false)} aria-label="Tutup pantauan"
                 className="min-h-[40px] rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-3 font-black text-white">✕</button>
             </div>
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-[#1A1033] bg-white px-3 py-2 text-xs font-black">
+              <span>🎮 {meta?.nama || s.jenis}</span>
+              <span>· Fase: {s.fase}</span>
+              {s.rondeKe ? <span>· Ronde {s.rondeKe}/{s.total}</span> : s.giliran ? <span>· Giliran {s.giliran}/{s.total}</span> : null}
+            </div>
             <p className="text-xs font-bold opacity-75">
               {s.penonton
-                ? 'Kamu sedang dalam mode menonton.'
+                ? 'Kamu sedang dalam mode pengamat. Pantau status pemain & kirim reaksi langsung!'
                 : 'Kamu sudah mengunci / menyelesaikan giliranmu. Lihat progres pemain lainnya:'}
             </p>
-            <div className="flex max-h-[55dvh] flex-col gap-2 overflow-y-auto">
+            <div className="flex max-h-[48dvh] flex-col gap-2 overflow-y-auto">
               {daftarTonton.map((p) => (
                 <Kartu key={p.id} className="flex items-center justify-between !p-2.5">
                   <div className="flex min-w-0 items-center gap-2">
@@ -176,11 +213,26 @@ export default function GameRouter() {
                     <span className="h-8 w-12 shrink-0 rounded-lg border-2 border-[#1A1033]" style={{ background: p.hex }} title={p.hex} />
                   ) : (
                     <span className="shrink-0 rounded-full border-2 border-[#1A1033] bg-[#FFE14D] px-2.5 py-0.5 text-xs font-black">
-                      {p.sudah ? '✔ Siap' : '…'}
+                      {p.sudah ? '✔ Siap' : `${p.skor ?? 0} pts`}
                     </span>
                   )}
                 </Kartu>
               ))}
+            </div>
+            <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#1A1033] bg-white px-3 py-2">
+              <span className="text-xs font-black">Kirim Reaksi:</span>
+              <div className="flex gap-1.5">
+                {REAKSI_PENGAMAT.map((em) => (
+                  <button
+                    key={em}
+                    type="button"
+                    onClick={() => kirimReaksi(em)}
+                    className="grid h-9 w-9 place-items-center rounded-lg border-2 border-[#1A1033] bg-[#FFE14D] text-base active:translate-y-[1px]"
+                  >
+                    {em}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>

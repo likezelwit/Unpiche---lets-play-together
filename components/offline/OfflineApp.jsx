@@ -9,7 +9,9 @@ import PapanHasil from '@/components/efek/PapanHasil';
 import { LABEL_OPSI, tampilOpsi } from '@/components/ui/label';
 import { batasMusuh } from '@/engine/games/penyusup.js';
 import { MAKS_RONDE, MIN_DURASI_DETIK, MAKS_DURASI_DETIK } from '@/engine/util.js';
-import { DAFTAR_OFFLINE, SAJA_ONLINE, MAKS_PEMAIN_OFFLINE } from './daftar';
+import { DAFTAR_OFFLINE, MAKS_PEMAIN_OFFLINE } from './daftar';
+import MemoriesCard from '@/components/ui/MemoriesCard';
+import { simpanMatchMemory } from '@/lib/memories';
 
 const AVATAR = ['😎', '🤠', '🥳', '🤪', '😈', '🐱', '🦊', '🐸', '🐼', '👽', '🤖', '🦄', '🐯', '🐵', '🦁', '🐙', '🐧', '🦖', '🍉', '🌵'];
 const KUNCI = 'unpiche_pemain_1hp';
@@ -57,8 +59,19 @@ export default function OfflineApp({ mode, onUbahMode }) {
   const mulai = () => { setSkor(Object.fromEntries(pemain.map((p) => [p.id, 0]))); setRingkasan(null); setUlang((u) => u + 1); setLayar('hitung'); };
   const tambah = (id, n) => setSkor((s) => ({ ...s, [id]: (s[id] ?? 0) + n }));
   const selesai = (r) => {
-    setRingkasan(typeof r === 'string' ? r : null);
+    const teksRingkas = typeof r === 'string' ? r : '';
+    setRingkasan(teksRingkas || null);
     simpanTotal(Object.fromEntries(pemain.map((p) => [p.id, (total[p.id] || 0) + (skor[p.id] || 0)])));
+    if (game) {
+      simpanMatchMemory({
+        gameId: game.id,
+        gameNama: game.nama,
+        warna: game.warna,
+        ringkasan: teksRingkas,
+        papan: pemain.map((p, i) => ({ nama: p.nama || `Pemain ${i + 1}`, avatar: p.avatar, skor: skor[p.id] ?? 0 })),
+        mode: 'offline',
+      });
+    }
     setLayar('hasil');
   };
 
@@ -138,7 +151,10 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTo
       </div>
       <Setting buka={bukaSetting} onTutup={() => setBukaSetting(false)} />
       <header>
-        <h1 className="text-6xl font-black tracking-tight">Unpic<span className="text-[#5B2EFF]">He</span> <span className="text-2xl">📱</span></h1>
+        <h1 className="flex flex-wrap items-center gap-1.5 text-5xl font-black tracking-tight text-[#1A1033] [text-shadow:3px_3px_0_#FFE14D] sm:text-6xl">
+          Unpic<span className="inline-block -rotate-3 rounded-2xl border-4 border-[#1A1033] bg-[#5B2EFF] px-2.5 py-0.5 text-white shadow-[4px_4px_0_#1A1033] [text-shadow:none]">He</span>
+          <span className="ml-1 inline-flex items-center gap-1 rounded-xl border-[3px] border-[#1A1033] bg-[#FFE14D] px-2.5 py-1 text-xs font-black uppercase tracking-wider text-[#1A1033] shadow-[3px_3px_0_#1A1033] [text-shadow:none]">📱 1 HP</span>
+        </h1>
         <p className="text-lg font-medium">1 HP rame-rame: oper-operan satu HP, tanpa room & tanpa daftar. Pilih game!</p>
       </header>
 
@@ -193,13 +209,13 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTo
               </div>
               <div className="flex flex-1 flex-col justify-between gap-1 p-2.5">
                 <span className="text-base font-black leading-tight text-[#1A1033]">{g.nama}</span>
-                <span className="text-[11px] font-black text-[#1A1033]/80">{kurang ? `Butuh ${g.minPemain}+ pemain` : `Min. ${g.minPemain} pemain`}</span>
+                <span className="text-[11px] font-black text-[#1A1033]/80">{kurang ? `Butuh ${g.minPemain}+ pemain` : (g.maksPemain === g.minPemain ? `Khusus ${g.minPemain} pemain` : `Min. ${g.minPemain} pemain`)}</span>
               </div>
             </button>
           );
         })}
       </section>
-      {SAJA_ONLINE.length > 0 && <p className="text-center text-sm font-bold">🌐 {SAJA_ONLINE.join(', ')} hanya ada di mode online.</p>}
+      <MemoriesCard />
     </Layar>
   );
 }
@@ -261,12 +277,14 @@ function Atur({ game, opsi, setOpsi, pemain, total, kembali, mulai }) {
                 : o.maks;
           const min = isPeran && game.id === 'penyusup' && opsi.modePeran === 'atur_peran' && kunci === 'penyusup' ? 1 : o.min;
           const label = (game.id === 'penyusup' && kunci === 'penyusup' && opsi.modePeran === 'atur_peran') ? 'Impostor' : (LABEL_OPSI[kunci] ?? kunci);
+          const langkah = o.langkah ?? 1;
           const val = Math.max(min, Math.min(maks, Number(opsi[kunci] ?? o.min) || 0));
           return (
             <div key={kunci} className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-black">{label}:</span>
-              <Stepper label={label} nilai={val} min={min} maks={maks} onUbah={(v) => setOpsi({ ...opsi, [kunci]: v })} />
+              <Stepper label={label} nilai={val} min={min} maks={maks} langkah={langkah} onUbah={(v) => setOpsi({ ...opsi, [kunci]: v })} />
               {isDurasi && <span className="text-xs font-bold opacity-70">detik ({min}–{maks})</span>}
+              {langkah > 1 && <span className="text-xs font-bold opacity-70">kelipatan {langkah} ({min.toLocaleString('id-ID')}–{maks.toLocaleString('id-ID')})</span>}
             </div>
           );
         })}

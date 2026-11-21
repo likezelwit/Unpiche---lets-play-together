@@ -44,7 +44,8 @@ export class MesinHost {
   constructor({ kode, idHost, transport, waktuServer = Date.now, awal = {} }) {
     this.t = transport;
     this.waktu = waktuServer;
-    const mode = GAME.ambil(awal.mode) ? awal.mode : 'penyusup';
+    const metaAwal = GAME.ambil(awal.mode);
+    const mode = metaAwal && !metaAwal.bukanOnline ? awal.mode : 'penyusup';
     this.room = {
       kode, idHost, mode,
       status: awal.status || 'LOBI',
@@ -166,7 +167,8 @@ export class MesinHost {
 
   // ───────────── Aksi host di lobi ─────────────
   pilihMode(mode) {
-    if (this.room.status !== 'LOBI' || !GAME.ambil(mode)) return;
+    const m = GAME.ambil(mode);
+    if (this.room.status !== 'LOBI' || !m || m.bukanOnline) return;
     this.room.mode = mode;
     this.room.pengaturan = pengaturanBawaan(mode);
     this.siarkanMeta();
@@ -207,6 +209,7 @@ export class MesinHost {
     const r = this.room;
     if (r.status !== 'LOBI' && r.status !== 'HASIL') return { ok: false, pesan: 'Permainan sudah berjalan.' };
     const meta = GAME.ambil(r.mode);
+    if (!meta || meta.bukanOnline) return { ok: false, pesan: 'Mode game tidak tersedia di mode online.' };
     const aktif = r.pemain.filter((p) => p.terhubung && !p.penonton);
     if (aktif.length < meta.minPemain) return { ok: false, pesan: `${meta.nama} butuh minimal ${meta.minPemain} pemain.` };
     if (meta.maksPemain && aktif.length > meta.maksPemain) return { ok: false, pesan: `${meta.nama} maksimal ${meta.maksPemain} pemain.` };

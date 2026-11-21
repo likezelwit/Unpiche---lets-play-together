@@ -1,17 +1,18 @@
 'use client';
-// Cocokkan Warna 1 HP: 3-2-1 → gacha warna → tiap pemain bergiliran memotret (warna target turun seiring waktu) →
-// setelah SEMUA selesai, sistem mengecek → baru hasil muncul.
+// Cocokkan Warna 1 HP: 3-2-1 → gacha warna → hitung mundur cari dimulai otomatis tanpa klik →
+// setelah waktu habis, foto satu per satu (seluruh gambar ikut terfoto) → sistem mengecek → hasil + simpan Memories.
 import { useMemo, useRef, useState } from 'react';
-import { Layar, Tombol, Pesan } from '@/components/ui';
+import { Layar, Tombol } from '@/components/ui';
 import PengambilFoto from '@/components/warna/PengambilFoto';
 import PapanRonde from '@/components/warna/PapanRonde';
 import Gacha from '@/components/warna/Gacha';
 import TangkiWarna from '@/components/warna/TangkiWarna';
 import Mengecek from '@/components/warna/Mengecek';
 import HitungMundur3 from '@/components/efek/HitungMundur3';
-import { OperHP, useTimer, acak, tukarGiliranAntrean } from '../kit';
+import { useTimer, acak, tukarGiliranAntrean } from '../kit';
 import { kemiripan, warnaPalet, SKALA_FOTO } from '@/engine/warna.js';
 import { MS_CEK } from '@/engine/games/cocokkanWarna.js';
+import { simpanFotoMemory } from '@/lib/memories';
 
 export default function CocokkanWarnaOff({ pemain, opsi, meta, tambah, selesai }) {
   const [urutanIds, setUrutanIds] = useState(() => acak(pemain).map((p) => p.id));
@@ -21,35 +22,102 @@ export default function CocokkanWarnaOff({ pemain, opsi, meta, tambah, selesai }
   const [ronde, setRonde] = useState(1);
   const [target, setTarget] = useState(() => daftar.current.pop());
   const [i, setI] = useState(0);
-  const [fase, setFase] = useState('hitung'); // hitung | gacha | oper | foto | cek | papan
-  const [fotos, setFotos] = useState([]);     // { id, nama, hex } — tanpa persen sampai dicek
+  const [fase, setFase] = useState('hitung'); // hitung | gacha | cari | foto | cek | papan
+  const [fotos, setFotos] = useState([]);     // { id, nama, hex, foto }
   const [hasil, setHasil] = useState([]);
   const t = useTimer();
-  const durasi = opsi.durasi * 1000;
-  const cur = urutan[i];
-  // Latar ikut warna palet (warna pertama palet) supaya tema layar konsisten dengan palet pilihan.
+  const durasi = (Number(opsi.durasi) || 45) * 1000;
+  const cur = urutan[i] || pemain[0];
   const warnaLatar = palet[0]?.hex ?? meta.warna;
+  const dxRef = useRef(0);
+  const awalX = useRef(null);
 
-  function simpan(hex) {
-    t.henti();
-    const baru = [...fotos, { id: cur.id, nama: cur.nama, hex }];
-    setFotos(baru);
-    if (i + 1 < urutan.length) { setI(i + 1); setFase('oper'); } else mulaiCek(baru);
+  function mulaiCari() {
+    setFase('cari');
+    t.mulai(durasi, () => {
+      setI(0);
+      setFase('foto');
+    });
   }
+
+  function simpan(data) {
+    const baru = [...fotos, { id: cur.id, nama: cur.nama || 'Pemain', avatar: cur.avatar, hex: data?.hex ?? null, foto: data?.foto ?? null }];
+    setFotos(baru);
+    if (i + 1 < urutan.length) {
+      setI(i + 1);
+    } else {
+      mulaiCek(baru);
+    }
+  }
+
   function mulaiCek(daftarFoto) {
+    t.henti();
     setFase('cek');
     setTimeout(() => {
-      const h = daftarFoto.map((f) => { const pct = f.hex ? kemiripan(f.hex, target.hex, SKALA_FOTO) : 0; tambah(f.id, Math.round(pct / 10)); return { ...f, pct }; }).sort((a, b) => b.pct - a.pct);
-      setHasil(h); setFase('papan');
+      const h = daftarFoto
+        .map((f) => {
+          const pct = f.hex ? kemiripan(f.hex, target.hex, SKALA_FOTO) : 0;
+          tambah(f.id, Math.round(pct / 10));
+          if (f.foto) {
+            simpanFotoMemory({
+              gameId: 'cocokkan_warna',
+              gameNama: meta.nama,
+              pemainNama: f.nama,
+              avatar: f.avatar || '📸',
+              target: target.nama.toUpperCase(),
+              foto: f.foto,
+              hex: f.hex,
+              nilai: `${pct}%`,
+              mode: 'offline',
+            });
+          }
+          return { ...f, pct };
+        })
+        .sort((a, b) => b.pct - a.pct);
+      setHasil(h);
+      setFase('papan');
     }, MS_CEK);
   }
+
   function berikut() {
+    t.henti();
     if (ronde >= opsi.ronde) return selesai();
-    setRonde(ronde + 1); setTarget(daftar.current.pop() ?? palet[0]); setI(0); setFotos([]); setHasil([]); setFase('hitung');
+    setRonde(ronde + 1);
+    setTarget(daftar.current.pop() ?? palet[0]);
+    setI(0);
+    setFotos([]);
+    setHasil([]);
+    setFase('hitung');
   }
 
-  if (fase === 'hitung') return <HitungMundur3 warna={warnaLatar} judul={`Ronde ${ronde} dari ${opsi.ronde} — sistem akan mengacak warna!`} onSelesai={() => setFase('gacha')} />;
-  if (fase === 'gacha') return <Layar warna={warnaLatar}><p className="font-bold">Ronde {ronde} dari {opsi.ronde}</p><Gacha key={ronde} palet={palet} target={target} onSelesai={() => setFase('oper')} /></Layar>;
+  if (fase === 'hitung') {
+    return <HitungMundur3 warna={warnaLatar} judul={`Ronde ${ronde} dari ${opsi.ronde} — sistem akan mengacak warna!`} onSelesai={() => setFase('gacha')} />;
+  }
+  if (fase === 'gacha') {
+    return (
+      <Layar warna={warnaLatar}>
+        <p className="font-bold">Ronde {ronde} dari {opsi.ronde}</p>
+        <Gacha key={ronde} palet={palet} target={target} onSelesai={mulaiCari} />
+      </Layar>
+    );
+  }
+  if (fase === 'cari') {
+    return (
+      <Layar warna={warnaLatar}>
+        <p className="font-bold">Ronde {ronde} dari {opsi.ronde}</p>
+        <TangkiWarna target={target} sisaMs={t.sisa} totalMs={durasi} angka={Math.ceil(t.sisa / 1000)} />
+        <div className="my-auto flex flex-col items-center gap-3 rounded-3xl border-4 border-[#1A1033] bg-white p-6 text-center shadow-[6px_6px_0_#1A1033]">
+          <p className="text-3xl font-black">🏃 Cari warna {target.nama.toUpperCase()}!</p>
+          <p className="text-base font-bold opacity-80">
+            Hitung mundur berjalan otomatis. Setelah waktu habis, setiap pemain langsung memotret bendanya satu per satu!
+          </p>
+        </div>
+        <Tombol kecil warna="#FFE14D" terang={false} onClick={() => { t.henti(); setI(0); setFase('foto'); }}>
+          📸 Semua sudah ketemu? Foto sekarang
+        </Tombol>
+      </Layar>
+    );
+  }
   if (fase === 'cek') return <Layar warna={warnaLatar}><Mengecek hex={target.hex} /></Layar>;
   if (fase === 'papan') {
     return (
@@ -60,25 +128,28 @@ export default function CocokkanWarnaOff({ pemain, opsi, meta, tambah, selesai }
       </Layar>
     );
   }
-  if (fase === 'oper') {
-    return (
-      <OperHP
-        pemain={cur}
-        warna={target.hex}
-        kecilNomor={`Ronde ${ronde} dari ${opsi.ronde} · giliran ${i + 1} dari ${urutan.length}`}
-        judul="Oper HP ke"
-        isi={`Cari benda berwarna ${target.nama.toUpperCase()}! Kamu punya ${opsi.durasi} detik setelah menekan tombol.`}
-        tombol="Aku siap — mulai cari!"
-        onGantiPemain={(arah) => setUrutanIds((u) => tukarGiliranAntrean(u, i, pemain, arah))}
-        onSiap={() => { setFase('foto'); t.mulai(durasi, () => simpan(null)); }}
-      />
-    );
-  }
+
   return (
     <Layar warna={warnaLatar}>
-      <TangkiWarna target={target} sisaMs={t.sisa} totalMs={durasi} angka={Math.ceil(t.sisa / 1000)} />
-      <p className="font-bold">{cur.avatar} {cur.nama} · ronde {ronde} dari {opsi.ronde}</p>
-      <PengambilFoto key={`${ronde}-${cur.id}`} onKirim={(h) => simpan(h.hex)} kirimLabel="Kunci foto ✅" warnaTarget={target.hex} />
+      <div
+        onPointerDown={(e) => { awalX.current = e.clientX ?? null; dxRef.current = 0; }}
+        onPointerMove={(e) => { if (awalX.current !== null && e.clientX != null) dxRef.current = e.clientX - awalX.current; }}
+        onPointerUp={() => {
+          const d = dxRef.current;
+          awalX.current = null; dxRef.current = 0;
+          if (Math.abs(d) >= 40) setUrutanIds((u) => tukarGiliranAntrean(u, i, pemain, d > 0 ? 1 : -1));
+        }}
+        style={{ touchAction: 'pan-y' }}
+        className="flex cursor-grab items-center justify-between gap-2 rounded-2xl border-4 border-[#1A1033] bg-white px-3 py-2 active:cursor-grabbing"
+      >
+        <div className="min-w-0">
+          <p className="text-xs font-black opacity-60">Foto {i + 1}/{urutan.length} · ↔ geser ganti giliran</p>
+          <p className="truncate text-lg font-black">{cur.avatar} {cur.nama || 'Pemain'} — Target: {target.nama.toUpperCase()}</p>
+        </div>
+        <span className="h-9 w-9 shrink-0 rounded-xl border-2 border-[#1A1033]" style={{ background: target.hex }} />
+      </div>
+      <PengambilFoto key={`${ronde}-${cur.id}`} onKirim={(h) => simpan(h)} kirimLabel="Kunci & lanjut ✅" warnaTarget={target.hex} />
+      <Tombol kecil warna="#FFFFFF" terang={false} onClick={() => simpan(null)}>🚫 Lewati pemain ini</Tombol>
     </Layar>
   );
 }

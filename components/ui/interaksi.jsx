@@ -298,14 +298,14 @@ export function KartuLayarPenuh({ atas, bawah, judul = 'KARTU RAHASIA', petunjuk
         <div className="mt-2 h-2 w-24 rounded-full bg-white/60" aria-hidden />
       </div>
 
-      {/* Tombol Bacakan (TTS) di kanan bawah — membantu pemain yang tidak bisa membaca */}
+      {/* Tombol Bacakan (TTS) di kanan tengah — membantu pemain yang tidak bisa membaca */}
       {teksBacakan && (
         <button
           type="button"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => bacakanTeks(teksBacakan)}
           aria-label="Bacakan kata"
-          className="fixed bottom-[max(6.25rem,calc(env(safe-area-inset-bottom)+5.25rem))] right-4 z-30 flex min-h-[52px] items-center gap-2 rounded-2xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-2 text-base font-black text-[#1A1033] shadow-[4px_4px_0_#1A1033] active:translate-y-[2px]"
+          className="fixed right-4 top-1/2 z-30 flex min-h-[52px] -translate-y-1/2 items-center gap-2 rounded-2xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-2 text-base font-black text-[#1A1033] shadow-[4px_4px_0_#1A1033] active:translate-y-[calc(-50%+2px)]"
         >
           🔊 Bacakan
         </button>

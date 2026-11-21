@@ -2,7 +2,7 @@
 import { acak, antara, pilih, sisa } from '../util.js';
 
 export default {
-  id: 'bom_estafet', nama: 'Bom Estafet', emoji: '🧨', warna: '#FF7043',
+  id: 'bom_estafet', nama: 'Bom Estafet', emoji: '🧨', warna: '#FF7043', bukanOnline: true,
   deskripsi: 'Sebut sesuatu dari kategori, lalu oper bom ke siapa saja (tidak boleh balik ke pengoper). Yang kena ledakan tersingkir!',
   minPemain: 3, maksPemain: 20, opsi: {}, bawaan: {},
 

@@ -16,6 +16,7 @@ export default {
     const { atur, batal } = buatPengatur(ctx, s);
     const juri = () => ctx.aktif().filter((p) => p.id !== s.pemainId).map((p) => p.id);
     const jumlahSebutan = () => Math.max(1, Math.min(50, Number(ctx.pengaturan.sebutan) || 3));
+    const formatKategori = (teks, n) => String(teks || '').replace(/^sebut\s+\d+/i, `Sebut ${n}`);
 
     function berikut() {
       gi++;
@@ -23,7 +24,9 @@ export default {
         batal(); s.fase = 'selesai'; ctx.sinkron();
         return ctx.timer(2500, () => ctx.selesai());
       }
-      s.pemainId = urutan[gi % urutan.length]; s.kategori = daftar.pop() ?? `Sebut ${jumlahSebutan()} benda di sekitarmu`;
+      const n = jumlahSebutan();
+      const raw = daftar.pop() ?? `Sebut ${n} benda di sekitarmu`;
+      s.pemainId = urutan[gi % urutan.length]; s.kategori = formatKategori(raw, n);
       s.suara = {}; s.lolos = null;
       atur('bersiap', 10000, mulaiMain);
     }

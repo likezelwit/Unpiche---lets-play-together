@@ -11,7 +11,7 @@ import { useKamera } from '@/hooks/useKamera';
 import { Tombol } from '@/components/ui';
 import { nada, getar } from '@/lib/efek';
 
-export default function PengambilFoto({ onKirim, kirimLabel = 'Kirim foto ✅', batas, warnaTarget }) {
+export default function PengambilFoto({ onKirim, kirimLabel = 'Kirim foto ✅', batas, warnaTarget, tanpaBidik = false }) {
   const kamera = useKamera();
   const [hasil, setHasil] = useState(null); // { hex, foto }
   const [kilat, setKilat] = useState(false);
@@ -30,14 +30,19 @@ export default function PengambilFoto({ onKirim, kirimLabel = 'Kirim foto ✅', 
   if (hasil) {
     return (
       <div className="flex flex-1 flex-col gap-3">
-        {/* Kotak foto jadi square, perbesar; border ikut warna target */}
+        {/* Foto utuh termasuk area di luar kotak putih ikut terfoto & terlihat */}
         <div className="relative mx-auto aspect-square w-full max-w-sm items-center justify-center overflow-hidden rounded-2xl border-4 bg-black" style={{ borderColor: warnaBorder, boxShadow: `0 0 0 3px ${warnaTarget ? warnaTarget + '40' : '#1A1033'}` }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={hasil.foto} alt="Hasil foto" className="mx-auto max-h-full w-full object-contain" />
-          {/* Kotak putih (titik warna yang diukur) — lebih besar (h-24 w-24) + border warna target */}
-          <div className="absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 border-4 shadow-[0_0_0_3px_rgba(0,0,0,0.5)]" style={{ borderColor: warnaBorder }} aria-hidden />
+          <img src={hasil.foto} alt="Hasil foto" className="h-full w-full object-contain" />
+          {!tanpaBidik && (
+            <div className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-md border-4 shadow-[0_0_0_3px_rgba(0,0,0,0.5)]" style={{ borderColor: warnaBorder }} aria-hidden />
+          )}
         </div>
-        <p className="text-center font-bold">Kotak = titik warna yang diukur. Hasilnya dirahasiakan sampai semua pemain selesai.</p>
+        <p className="text-center text-sm font-bold">
+          {tanpaBidik
+            ? 'Foto barang sudah siap dikirim untuk dinilai teman-teman.'
+            : 'Seluruh gambar ikut terfoto! Kotak tengah = titik warna yang diukur.'}
+        </p>
         <div className="grid grid-cols-2 gap-3">
           <Tombol cepat warna="#FFFFFF" terang={false} className="!py-4 !text-xl" onClick={() => setHasil(null)}>🔄 Ulangi</Tombol>
           <Tombol cepat warna="#1A1033" className="!py-4 !text-xl" onClick={() => onKirim(hasil)}>{kirimLabel}</Tombol>
@@ -49,15 +54,17 @@ export default function PengambilFoto({ onKirim, kirimLabel = 'Kirim foto ✅', 
 
   return (
     <div className="flex flex-1 flex-col gap-3">
-      {/* Jendela kamera: KOTAK (aspect-square), sebelumnya memanjang (min-h-[38dvh]). */}
       <div className="relative mx-auto aspect-square w-full max-w-sm items-center justify-center overflow-hidden rounded-2xl border-4 bg-black" style={{ borderColor: warnaBorder }}>
         <video ref={kamera.pasangVideo} playsInline muted autoPlay className={`h-full w-full object-cover ${kamera.status === 'siap' ? '' : 'hidden'}`} />
         {kilat && <div className="absolute inset-0 bg-white" />}
         {kamera.status === 'siap' && (
           <>
-            {/* Kotak putih lebih besar (h-24 w-24 = 96px) + border ikut warna target + glow */}
-            <div className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-md border-4 shadow-[0_0_0_3px_rgba(0,0,0,0.5)]" style={{ borderColor: warnaBorder }} aria-hidden />
-            <p className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-sm font-black [text-shadow:0_1px_3px_#000]" style={{ color: teksGelap ? '#1A1033' : '#fff' }}>Arahkan kotak ke bendanya</p>
+            {!tanpaBidik && (
+              <div className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-md border-4 shadow-[0_0_0_3px_rgba(0,0,0,0.5)]" style={{ borderColor: warnaBorder }} aria-hidden />
+            )}
+            <p className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-sm font-black [text-shadow:0_1px_3px_#000]" style={{ color: teksGelap ? '#1A1033' : '#fff' }}>
+              {tanpaBidik ? 'Arahkan kamera ke barangnya' : 'Arahkan kotak ke bendanya'}
+            </p>
           </>
         )}
         {kamera.status === 'minta' && <p className="p-6 text-center font-bold text-white">Menyiapkan kamera…</p>}

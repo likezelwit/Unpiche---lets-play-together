@@ -13,12 +13,14 @@ export default function SebutTigaOff({ pemain, opsi, meta, tambah, selesai }) {
   const [fase, setFase] = useState('oper'); // oper | main | nilai | hasil
   const [kategori, setKategori] = useState('');
   const [lolos, setLolos] = useState(false);
+  const [hitung, setHitung] = useState(0);
   const t = useTimer();
   const pemainIni = pemain.find((p) => p.id === antrean[gi]);
   const durasi = Math.max(10, Math.min(180, opsi.durasi)) * 1000;
   const sebutan = Math.max(1, Math.min(50, Number(opsi.sebutan) || 3));
+  const formatKategori = (teks) => String(teks || '').replace(/^sebut\s+\d+/i, `Sebut ${sebutan}`);
 
-  function berikut() { if (gi + 1 >= antrean.length) return selesai(); setGi(gi + 1); setFase('oper'); }
+  function berikut() { if (gi + 1 >= antrean.length) return selesai(); setGi(gi + 1); setHitung(0); setFase('oper'); }
 
   if (fase === 'oper') {
     return (
@@ -30,7 +32,13 @@ export default function SebutTigaOff({ pemain, opsi, meta, tambah, selesai }) {
         isi={`Kamu punya ${opsi.durasi} detik untuk menyebut ${sebutan} hal.`}
         tombol="Aku siap — tampilkan kategori"
         onGantiPemain={(arah) => setAntrean((a) => tukarGiliranAntrean(a, gi, pemain, arah))}
-        onSiap={() => { setKategori(daftar.current.pop() ?? `Sebut ${sebutan} benda di sekitarmu`); setFase('main'); t.mulai(durasi, () => setFase('nilai')); }}
+        onSiap={() => {
+          const raw = daftar.current.pop() ?? `Sebut ${sebutan} benda di sekitarmu`;
+          setKategori(formatKategori(raw));
+          setHitung(0);
+          setFase('main');
+          t.mulai(durasi, () => setFase('nilai'));
+        }}
       />
     );
   }
@@ -59,10 +67,17 @@ export default function SebutTigaOff({ pemain, opsi, meta, tambah, selesai }) {
       <BarSisa sisa={t.sisa} total={durasi} />
       <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
         <p className="text-lg font-bold">{pemainIni.avatar} {pemainIni.nama}</p>
-        <div key={kategori} className="anim-pop text-5xl font-black leading-tight">{kategori}</div>
+        <div key={kategori} className="anim-pop text-4xl font-black leading-tight">{kategori}</div>
         <p className="text-xl font-black">Sebut {sebutan} jawaban!</p>
+        <button
+          type="button"
+          onClick={() => setHitung((c) => Math.min(sebutan, c + 1))}
+          className="mt-1 rounded-2xl border-4 border-[#1A1033] bg-white px-6 py-3 text-2xl font-black tabular-nums shadow-[4px_4px_0_#1A1033] active:translate-y-[2px]"
+        >
+          ✋ Hitung: {hitung} / {sebutan}
+        </button>
       </div>
-      <Tombol cepat warna="#1A1033" onClick={() => { t.henti(); setFase("nilai"); }}>Sudah {sebutan}! ✋</Tombol>
+      <Tombol cepat warna="#1A1033" onClick={() => { t.henti(); setFase('nilai'); }}>Sudah {sebutan}! ✋</Tombol>
     </Layar>
   );
 }

@@ -2,9 +2,13 @@
 // components/ui/Setting.jsx — Panel pengaturan global: perizinan (kamera/mikrofon/sensor/notif),
 // volume (master/musik/sfx/voice), kredit (zelwit like x VowViwEntertainment), versi, tema, bahasa.
 import { useEffect, useState } from 'react';
+import { ref, push } from 'firebase/database';
+import { ambilFirebase } from '@/lib/firebase';
 import { tulisPengaturan, WARNA_TEMA } from '@/lib/pengaturan.js';
 import { aturIzinKategori, cekIzinSemua, usePengaturan } from '@/hooks/useIzin';
 import { usePopUp } from './index';
+
+const KUNCI_LAPORAN = 'unpiche_laporan_masukan_v1';
 
 const LABEL_IZIN = { belum: '⏳ Belum diminta', diberikan: '✅ Diizinkan', ditolak: '❌ Tidak diizinkan', tidakAda: '— Tidak tersedia' };
 const TEMA_PILIHAN = [
@@ -55,10 +59,26 @@ function BarisVolume({ judul, nilai, onUbah, emoji }) {
 export default function Setting({ buka, onTutup }) {
   const p = usePengaturan();
   const { beritahu } = usePopUp();
-  const [tab, setTab] = useState('izin'); // izin | suara | tampilan | tentang
+  const [tab, setTab] = useState('izin'); // izin | suara | tampilan | lapor | tentang
   const [bukaKategoriIzin, setBukaKategoriIzin] = useState(true);
 
-  useEffect(() => { if (buka) cekIzinSemua().catch(() => {}); }, [buka]);
+  // State laporan bug & saran
+  const [tipeLapor, setTipeLapor] = useState('bug'); // bug | saran
+  const [bagianLapor, setBagianLapor] = useState('Umum / Tampilan');
+  const [pesanLapor, setPesanLapor] = useState('');
+  const [riwayatLapor, setRiwayatLapor] = useState([]);
+  const [sedangKirim, setSedangKirim] = useState(false);
+
+  useEffect(() => {
+    if (buka) {
+      cekIzinSemua().catch(() => {});
+      try {
+        const raw = JSON.parse(localStorage.getItem(KUNCI_LAPORAN) || '[]');
+        if (Array.isArray(raw)) setRiwayatLapor(raw);
+      } catch {}
+    }
+  }, [buka]);
+
   useEffect(() => {
     if (!buka) return;
     const onPop = () => onTutup?.();
@@ -73,6 +93,42 @@ export default function Setting({ buka, onTutup }) {
   const id = p.bahasa !== 'en';
   const tema = WARNA_TEMA[p.tema] || WARNA_TEMA.ungu;
 
+  async function kirimMasukan(e) {
+    e.preventDefault();
+    const isi = pesanLapor.trim();
+    if (isi.length < 5) {
+      await beritahu({ judul: id ? 'Pesan terlalu singkat' : 'Message too short', isi: id ? 'Jelaskan minimal 5 huruf agar mudah dipahami.' : 'Please write at least 5 characters.', emoji: '✍️' });
+      return;
+    }
+    setSedangKirim(true);
+    const entry = {
+      id: `lap_${Date.now()}`,
+      tipe: tipeLapor,
+      bagian: bagianLapor,
+      pesan: isi.slice(0, 800),
+      versi: p.versi,
+      t: Date.now(),
+      terkirimServer: false,
+    };
+    try {
+      const { db } = ambilFirebase();
+      await push(ref(db, 'masukan'), { ...entry, ua: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 120) : '' });
+      entry.terkirimServer = true;
+    } catch {}
+    const baru = [entry, ...riwayatLapor].slice(0, 20);
+    setRiwayatLapor(baru);
+    try { localStorage.setItem(KUNCI_LAPORAN, JSON.stringify(baru)); } catch {}
+    setPesanLapor('');
+    setSedangKirim(false);
+    await beritahu({
+      judul: tipeLapor === 'bug' ? 'Laporan bug tercatat!' : 'Saran fitur tercatat!',
+      isi: entry.terkirimServer
+        ? 'Terima kasih! Masukanmu sudah terkirim & disimpan di riwayat.'
+        : 'Masukanmu sudah disimpan di riwayat perangkat ini. Kamu juga bisa menyalin teksnya untuk dikirim langsung.',
+      emoji: tipeLapor === 'bug' ? '🐛' : '💡',
+    });
+  }
+
   return (
     <div style={{ background: tema.latar, color: tema.teks }} className="fixed inset-0 z-[110] flex flex-col overflow-y-auto">
       <header className="mx-auto flex w-full max-w-md items-center justify-between gap-2 px-5 pb-3 pt-[max(1.25rem,env(safe-area-inset-top))]">
@@ -81,15 +137,16 @@ export default function Setting({ buka, onTutup }) {
           className="grid min-h-[48px] min-w-[48px] place-items-center rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-3 text-lg font-black text-white shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]">✕</button>
       </header>
 
-      <nav className="mx-auto grid w-full max-w-md grid-cols-4 gap-2 px-5 pb-4">
+      <nav className="mx-auto grid w-full max-w-md grid-cols-5 gap-1.5 px-5 pb-4">
         {[
           { id: 'izin', nama: id ? 'Izin' : 'Perms' },
           { id: 'suara', nama: id ? 'Suara' : 'Audio' },
-          { id: 'tampilan', nama: id ? 'Tampilan' : 'Theme' },
+          { id: 'tampilan', nama: id ? 'Tema' : 'Theme' },
+          { id: 'lapor', nama: id ? 'Lapor' : 'Report' },
           { id: 'tentang', nama: id ? 'Tentang' : 'About' },
         ].map((t) => (
           <button key={t.id} onClick={() => setTab(t.id)} aria-pressed={tab === t.id}
-            className={`min-h-[44px] rounded-xl border-4 border-[#1A1033] px-1.5 text-xs font-black transition active:translate-y-[2px] sm:text-sm ${tab === t.id ? 'bg-[#5B2EFF] text-white shadow-[3px_3px_0_#1A1033]' : 'bg-white text-[#1A1033]'}`}>{t.nama}</button>
+            className={`min-h-[44px] rounded-xl border-4 border-[#1A1033] px-1 text-[11px] font-black transition active:translate-y-[2px] sm:text-xs ${tab === t.id ? 'bg-[#5B2EFF] text-white shadow-[3px_3px_0_#1A1033]' : 'bg-white text-[#1A1033]'}`}>{t.nama}</button>
         ))}
       </nav>
 
@@ -171,6 +228,109 @@ export default function Setting({ buka, onTutup }) {
               </div>
               <p className="mt-2.5 text-xs font-bold opacity-70">Bahasa mengubah teks UI & suara bacakan (TTS).</p>
             </div>
+          </div>
+        )}
+
+        {tab === 'lapor' && (
+          <div className="flex flex-col gap-4">
+            <form onSubmit={kirimMasukan} className="flex flex-col gap-3 rounded-2xl border-4 border-[#1A1033] bg-white p-4 text-[#1A1033] shadow-[5px_5px_0_#1A1033]">
+              <p className="text-base font-black">📮 {id ? 'Laporan Bug & Saran' : 'Bug Report & Suggestions'}</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setTipeLapor('bug')}
+                  className={`min-h-[44px] rounded-xl border-4 border-[#1A1033] px-2 text-sm font-black transition ${tipeLapor === 'bug' ? 'bg-[#FF5CA8] text-white shadow-[3px_3px_0_#1A1033]' : 'bg-[#FFF8E7]'}`}
+                >
+                  🐛 Laporan Bug
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTipeLapor('saran')}
+                  className={`min-h-[44px] rounded-xl border-4 border-[#1A1033] px-2 text-sm font-black transition ${tipeLapor === 'saran' ? 'bg-[#2EE6A6] text-[#1A1033] shadow-[3px_3px_0_#1A1033]' : 'bg-[#FFF8E7]'}`}
+                >
+                  💡 Saran Fitur
+                </button>
+              </div>
+
+              <label className="flex flex-col gap-1 text-xs font-black">
+                {tipeLapor === 'bug' ? 'Bagian yang bermasalah' : 'Kategori saran'}
+                <select
+                  value={bagianLapor}
+                  onChange={(e) => setBagianLapor(e.target.value)}
+                  className="min-h-[44px] rounded-xl border-2 border-[#1A1033] bg-[#FFF8E7] px-3 text-sm font-bold text-[#1A1033] outline-none"
+                >
+                  <option value="Umum / Tampilan">Umum / Tampilan</option>
+                  <option value="Game Offline (1 HP)">Game Offline (1 HP)</option>
+                  <option value="Game Online / Lobby">Game Online / Lobby</option>
+                  <option value="Kamera / Mikrofon / Kanvas">Kamera / Mikrofon / Kanvas</option>
+                  <option value="Ide Game Baru">Ide Game Baru</option>
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-1 text-xs font-black">
+                {tipeLapor === 'bug' ? 'Jelaskan bug yang terjadi' : 'Tulis saran atau ide kamu'}
+                <textarea
+                  rows={4}
+                  maxLength={800}
+                  value={pesanLapor}
+                  onChange={(e) => setPesanLapor(e.target.value)}
+                  placeholder={tipeLapor === 'bug' ? 'Contoh: saat main Tebak Gambar, layar tidak...' : 'Contoh: tolong tambahkan fitur atau kategori baru...'}
+                  className="rounded-xl border-4 border-[#1A1033] bg-[#FFF8E7] p-3 text-sm font-bold text-[#1A1033] outline-none focus-visible:ring-4 focus-visible:ring-[#5B2EFF]"
+                />
+              </label>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  type="submit"
+                  disabled={sedangKirim}
+                  className="min-h-[48px] rounded-xl border-4 border-[#1A1033] bg-[#5B2EFF] px-4 text-sm font-black text-white shadow-[3px_3px_0_#1A1033] active:translate-y-[1px] disabled:opacity-50"
+                >
+                  {sedangKirim ? 'Mengirim…' : '📨 Kirim Masukan'}
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const teks = `[${tipeLapor.toUpperCase()} - ${bagianLapor} (${p.versi})]\n${pesanLapor.trim() || '(Belum diisi)'}`;
+                    try {
+                      await navigator.clipboard.writeText(teks);
+                      await beritahu({ judul: 'Teks disalin!', isi: 'Format laporan/saran sudah disalin ke clipboard.', emoji: '📋' });
+                    } catch {}
+                  }}
+                  className="min-h-[48px] rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 text-sm font-black text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[1px]"
+                >
+                  📋 Salin Teks
+                </button>
+              </div>
+            </form>
+
+            {riwayatLapor.length > 0 && (
+              <div className="flex flex-col gap-2 rounded-2xl border-4 border-[#1A1033] bg-white p-4 text-[#1A1033] shadow-[5px_5px_0_#1A1033]">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-black">🗂️ Riwayat Terkirim ({riwayatLapor.length})</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRiwayatLapor([]);
+                      try { localStorage.removeItem(KUNCI_LAPORAN); } catch {}
+                    }}
+                    className="text-xs font-black underline opacity-70"
+                  >
+                    Bersihkan
+                  </button>
+                </div>
+                {riwayatLapor.map((item) => (
+                  <div key={item.id} className="rounded-xl border-2 border-[#1A1033] bg-[#FFF8E7] p-2.5 text-xs">
+                    <div className="flex items-center justify-between gap-2 font-black">
+                      <span>{item.tipe === 'bug' ? '🐛 Bug' : '💡 Saran'} · {item.bagian}</span>
+                      <span className="rounded-full border border-[#1A1033] bg-white px-2 py-0.5 text-[10px]">
+                        {item.terkirimServer ? '✅ Terkirim' : '💾 Tersimpan'}
+                      </span>
+                    </div>
+                    <p className="mt-1 font-bold">{item.pesan}</p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

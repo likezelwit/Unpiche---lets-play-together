@@ -36,8 +36,8 @@ export default {
     return {
       mulai() {
         const n = ctx.aktif().length;
-        // Layak: bukan campur, bukan game mandiri khusus, tak butuh kamera, cukup & tidak melebihi pemain, dan BUKAN dahi_kata.
-        const layak = ctx.registri().filter((g) => g.id !== 'campur' && g.id !== 'dahi_kata' && !g.bukanCampur && !g.butuhKamera && g.minPemain <= n && (g.maksPemain ?? 99) >= n);
+        // Layak: bukan campur, bukan game offline-only, bukan game mandiri khusus, tak butuh kamera, cukup & tidak melebihi pemain, dan BUKAN dahi_kata.
+        const layak = ctx.registri().filter((g) => g.id !== 'campur' && g.id !== 'dahi_kata' && !g.bukanOnline && !g.bukanCampur && !g.butuhKamera && g.minPemain <= n && (g.maksPemain ?? 99) >= n);
         const jumlah = ctx.pengaturan.ronde;
         const acakan = acak(layak);
         // Tiap mini-game muncul 3 kali berturut-turut (bukan 1 kali) supaya game lebih seru & tak cepat selesai.
