@@ -61,9 +61,10 @@ export function useKamera() {
   useEffect(() => () => { stream.current?.getTracks().forEach((t) => t.stop()); }, []);
 
   /** Jepret seluruh frame video langsung (area di luar kotak bidik juga ikut terfoto) → { hex, foto } */
-  const jepret = useCallback(() => {
+  const jepret = useCallback((onAmbilFrame) => {
     const v = video.current;
     if (!v || !v.videoWidth) return null;
+    onAmbilFrame?.();
     const skala = Math.min(1, UKURAN / Math.max(v.videoWidth, v.videoHeight));
     const k = document.createElement('canvas');
     k.width = Math.round(v.videoWidth * skala); k.height = Math.round(v.videoHeight * skala);

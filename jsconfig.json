@@ -1,1 +1,4 @@
-{ "compilerOptions": { "baseUrl": ".", "paths": { "@/*": ["./*"] } } }
+{
+  "compilerOptions": { "baseUrl": ".", "paths": { "@/*": ["./*"] } },
+  "exclude": ["node_modules", ".next", "public/sw.js", "public/swe-worker-*.js"]
+}

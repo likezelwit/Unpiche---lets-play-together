@@ -3,8 +3,9 @@
 // Salah = tersingkir; terakhir bertahan menang. Satu HP dipakai bersama (oper saat putar urutan).
 import { useEffect, useState } from 'react';
 import { Layar, Tombol, Pesan, Kartu } from '@/components/ui';
+import ComboStreak, { hitungKelipatanCombo } from '@/components/ui/ComboStreak';
 import { antara } from '@/engine/util.js';
-import { putarSuara } from '@/lib/efek';
+import { getar, putarSuara } from '@/lib/efek';
 
 const PAD = [
   { warna: '#E53935', nama: 'Merah' },
@@ -27,6 +28,7 @@ export default function MemoriOff({ pemain, meta, tambah, selesai }) {
   const [masukan, setMasukan] = useState([]);
   const [ronde, setRonde] = useState(1);
   const [eliminasi, setEliminasi] = useState([]);
+  const [streakMap, setStreakMap] = useState({});
   const p = (id) => pemain.find((x) => x.id === id);
   const pemainSekarang = p(hidup[giliran]);
 
@@ -55,7 +57,7 @@ export default function MemoriOff({ pemain, meta, tambah, selesai }) {
 
   function tekan(i) {
     if (fase !== 'jawab') return;
-    navigator.vibrate?.(30);
+    getar(20, 'impactLight');
     putarSuara('button2', { volume: 0.7, rate: 0.85 + i * 0.08 });
     setNyala(i); setTimeout(() => setNyala(null), 180);
     const baru = [...masukan, i];
@@ -64,7 +66,11 @@ export default function MemoriOff({ pemain, meta, tambah, selesai }) {
       const benar = baru.every((v, idx) => v === seq[idx]);
       if (benar) {
         putarSuara('ding', { volume: 0.8 });
-        tambah(pemainSekarang.id, 1);
+        const nextStreak = (streakMap[pemainSekarang.id] || 0) + 1;
+        const mult = hitungKelipatanCombo(nextStreak);
+        setStreakMap((m) => ({ ...m, [pemainSekarang.id]: nextStreak }));
+        getar(nextStreak >= 2 ? [20, 20, 40] : 25, 'impactMedium');
+        tambah(pemainSekarang.id, mult);
         const next = (giliran + 1) % hidup.length;
         if (next === 0) {
           const rondeBerikut = ronde + 1;
@@ -82,14 +88,17 @@ export default function MemoriOff({ pemain, meta, tambah, selesai }) {
         }
         setFase('tonton');
       } else {
+        setStreakMap((m) => ({ ...m, [pemainSekarang.id]: 0 }));
         setEliminasi((e) => [...e, pemainSekarang.id]);
         const hidupBaru = hidup.filter((id) => id !== pemainSekarang.id);
         if (hidupBaru.length <= 1) {
+          getar([40, 30, 80], 'impactHeavy');
           putarSuara('dingFinal', { volume: 0.85 });
           hidupBaru.forEach((id) => tambah(id, 3));
           setHidup(hidupBaru); setFase('selesai');
           return;
         }
+        getar([55, 30, 55], 'impactHeavy');
         putarSuara('fart', { volume: 0.75 });
         setHidup(hidupBaru);
         setGiliran((g) => (g >= hidupBaru.length ? 0 : g));
@@ -118,7 +127,10 @@ export default function MemoriOff({ pemain, meta, tambah, selesai }) {
       <p className="font-bold">Ronde {ronde} · {seq.length} langkah · {jumlahWarna} warna · {hidup.length} pemain bertahan</p>
       <h2 className="text-center text-3xl font-black leading-tight">{judul}</h2>
       {fase === 'jawab' && (
-        <p className="text-center font-bold">Giliran: {pemainSekarang.avatar} {pemainSekarang.nama}</p>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <p className="text-center font-bold">Giliran: {pemainSekarang.avatar} {pemainSekarang.nama}</p>
+          <ComboStreak streak={streakMap[pemainSekarang.id] || 0} compact />
+        </div>
       )}
       <div className={`grid flex-1 gap-3 ${jumlahWarna > 6 ? 'grid-cols-3' : 'grid-cols-2'}`}>
         {padsAktif.map((pad, i) => (

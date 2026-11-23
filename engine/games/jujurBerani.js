@@ -4,7 +4,7 @@ import { acak, pilih, sisa, buatPengatur } from '../util.js';
 export default {
   id: 'jujur_berani', nama: 'Jujur atau Berani', emoji: '🔥', warna: '#FFB74D',
   deskripsi: 'Pilih Jujur atau Berani! Selesaikan untuk dapat poin, lewati kehilangan poin.',
-  minPemain: 2, maksPemain: 20, opsi: { ronde: [1, 2, 3] }, bawaan: { ronde: 2 },
+  minPemain: 2, maksPemain: 20, opsi: { ronde: [1, 2, 3], kategori: ['semua', 'tongkrongan', 'keluarga', 'nostalgia', 'umum'] }, bawaan: { ronde: 2, kategori: 'semua' },
 
   buat(ctx) {
     let jujur = [], berani = [], urutan = [], gi = -1, total = 0;
@@ -37,7 +37,10 @@ export default {
 
     return {
       async mulai() {
-        [jujur, berani] = await Promise.all([ctx.konten('jujur', 100), ctx.konten('berani', 100)]);
+        [jujur, berani] = await Promise.all([
+          ctx.konten('jujur', 100, { kategori: ctx.pengaturan.kategori, kataKustom: ctx.pengaturan.kataKustom }),
+          ctx.konten('berani', 100, { kategori: ctx.pengaturan.kategori, kataKustom: ctx.pengaturan.kataKustom }),
+        ]);
         urutan = acak(ctx.aktif().map((p) => p.id));
         total = Math.min(urutan.length * ctx.pengaturan.ronde, ctx.pengaturan.maksGiliran ?? Infinity);
         berikut();

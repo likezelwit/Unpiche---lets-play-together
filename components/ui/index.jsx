@@ -5,7 +5,8 @@ import { useSisaMs } from '@/hooks/useSisaMs';
 import { usePengaturan } from '@/hooks/useIzin';
 import { WARNA_TEMA } from '@/lib/pengaturan.js';
 import { useMuat } from './Muat';
-import { getarDetikTerakhir, putarSuara } from '@/lib/efek';
+import VisualGame from './VisualGame';
+import { getar, getarDetikTerakhir, putarSuara } from '@/lib/efek';
 
 export const INK = '#1A1033';
 
@@ -31,11 +32,12 @@ export function Tombol({ warna = '#5B2EFF', terang = true, kecil = false, cepat 
   const { jalankan, otomatis, cooldown } = useMuat();
   const pakai = !cepat && (muat ?? otomatis) && typeof onClick === 'function';
   const saatKlik = (e) => {
+    getar(12, 'impactLight');
     if (!tanpaSuara) putarSuara('button', { volume: 0.55 });
     return onClick?.(e);
   };
-  const dibungkus = cooldown(typeof onClick === 'function' ? saatKlik : () => { if (!tanpaSuara) putarSuara('button', { volume: 0.55 }); });
-  const klik = pakai ? (e) => jalankan(() => { if (!tanpaSuara) putarSuara('button', { volume: 0.55 }); return onClick(e); }) : dibungkus;
+  const dibungkus = cooldown(typeof onClick === 'function' ? saatKlik : () => { getar(12, 'impactLight'); if (!tanpaSuara) putarSuara('button', { volume: 0.55 }); });
+  const klik = pakai ? (e) => jalankan(() => { getar(12, 'impactLight'); if (!tanpaSuara) putarSuara('button', { volume: 0.55 }); return onClick(e); }) : dibungkus;
   return (
     <button
       {...props}
@@ -94,7 +96,7 @@ export function Judul({ children, kecil }) {
 export function Chip({ aktif, children, onClick, ...props }) {
   return (
     <button {...props} aria-pressed={aktif}
-      onClick={(e) => { putarSuara('panelTap1', { volume: 0.6 }); onClick?.(e); }}
+      onClick={(e) => { getar(10, 'impactLight'); putarSuara('panelTap1', { volume: 0.6 }); onClick?.(e); }}
       className={`min-h-[44px] rounded-full border-4 border-[#1A1033] px-4 py-2 text-base font-black transition ${aktif ? 'bg-[#1A1033] text-white' : 'bg-white'} disabled:opacity-60`}>
       {children}
     </button>
@@ -106,8 +108,8 @@ export function TombolJuri({ suaraSaya, onNilai }) {
   const { cooldown } = useMuat();
   return (
     <div className="grid grid-cols-2 gap-3">
-      <Tombol tanpaSuara warna="#2EE6A6" terang={false} onClick={cooldown(() => { putarSuara('ding', { volume: 0.8 }); onNilai(true); })} disabled={suaraSaya !== null && suaraSaya !== undefined} className={suaraSaya === true ? 'ring-4 ring-[#1A1033]' : ''}>👍 Sah</Tombol>
-      <Tombol tanpaSuara warna="#FF5CA8" terang={false} onClick={cooldown(() => { putarSuara('fart', { volume: 0.75 }); onNilai(false); })} disabled={suaraSaya !== null && suaraSaya !== undefined} className={suaraSaya === false ? 'ring-4 ring-[#1A1033]' : ''}>👎 Tidak</Tombol>
+      <Tombol tanpaSuara warna="#2EE6A6" terang={false} onClick={cooldown(() => { getar([20, 25, 35], 'impactMedium'); putarSuara('ding', { volume: 0.8 }); onNilai(true); })} disabled={suaraSaya !== null && suaraSaya !== undefined} className={suaraSaya === true ? 'ring-4 ring-[#1A1033]' : ''}>👍 Sah</Tombol>
+      <Tombol tanpaSuara warna="#FF5CA8" terang={false} onClick={cooldown(() => { getar([45, 30, 45], 'impactMedium'); putarSuara('fart', { volume: 0.75 }); onNilai(false); })} disabled={suaraSaya !== null && suaraSaya !== undefined} className={suaraSaya === false ? 'ring-4 ring-[#1A1033]' : ''}>👎 Tidak</Tombol>
     </div>
   );
 }
@@ -124,21 +126,21 @@ export function PopUpProvider({ children }) {
   const [data, setData] = useState(null);
   useEffect(() => {
     _setPopUp = (v) => {
-      if (v) putarSuara('hotOpen', { volume: 0.6 });
+      if (v) putarSuara('panelTap', { volume: 0.6 });
       setData(v);
     };
     return () => { _setPopUp = null; };
   }, []);
-  const tutup = (hasil) => { putarSuara('hotClose', { volume: 0.55 }); data?.selesai?.(hasil); setData(null); };
+  const tutup = (hasil) => { putarSuara('panelTap1', { volume: 0.55 }); data?.selesai?.(hasil); setData(null); };
   return (
     <PopUiContext.Provider value={true}>
       {children}
       {data && (
         <div className="fixed inset-0 z-[120] grid place-items-center bg-[#1A1033]/75 p-5 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-label={data.judul}>
           <div className="anim-pop w-full max-w-sm rounded-3xl border-4 border-[#1A1033] bg-[#FFF8E7] p-6 text-center shadow-[6px_6px_0_#1A1033]">
-            {data.gambar ? (
+            {(data.gambar || data.gameId) ? (
               <div className="mx-auto mb-3 aspect-[4/3] w-36 overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-white shadow-[3px_3px_0_#1A1033]">
-                <img src={data.gambar} alt={data.judul} className="h-full w-full object-cover" />
+                <VisualGame id={data.gameId} gambar={data.gambar} nama={data.judul} eager paksaAnimasi klikUntukLihat />
               </div>
             ) : data.emoji ? <div className="mb-2 text-6xl">{data.emoji}</div> : null}
             <h2 className="text-2xl font-black leading-tight">{data.judul}</h2>
@@ -158,10 +160,10 @@ export function PopUpProvider({ children }) {
   );
 }
 export const usePopUp = () => ({
-  tanya: ({ judul, isi, emoji, gambar, tombol }) => new Promise((selesai) => {
-    _setPopUp?.({ judul, isi, emoji, gambar, tombol: tombol ?? [{ label: 'Tidak', warna: '#FFFFFF' }, { label: 'Ya', warna: '#FF5CA8' }], selesai: (v) => selesai(Boolean(v)) });
+  tanya: ({ judul, isi, emoji, gambar, gameId, tombol }) => new Promise((selesai) => {
+    _setPopUp?.({ judul, isi, emoji, gambar, gameId, tombol: tombol ?? [{ label: 'Tidak', warna: '#FFFFFF' }, { label: 'Ya', warna: '#FF5CA8' }], selesai: (v) => selesai(Boolean(v)) });
   }),
-  beritahu: ({ judul, isi, emoji, gambar, tombol }) => new Promise((selesai) => {
-    _setPopUp?.({ judul, isi, emoji, gambar, tombol: tombol ?? [{ label: 'Oke', warna: '#5B2EFF' }], selesai: () => selesai() });
+  beritahu: ({ judul, isi, emoji, gambar, gameId, tombol }) => new Promise((selesai) => {
+    _setPopUp?.({ judul, isi, emoji, gambar, gameId, tombol: tombol ?? [{ label: 'Oke', warna: '#5B2EFF' }], selesai: () => selesai() });
   }),
 });

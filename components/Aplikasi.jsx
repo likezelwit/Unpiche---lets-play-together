@@ -12,8 +12,11 @@ import PopupIzinAwal from '@/components/ui/PopupIzinAwal';
 import { GeserMode } from '@/components/ui/interaksi';
 import { MuatProvider } from '@/components/ui/Muat';
 import { OfflineBanner } from '@/components/ui/PWAStatus';
+import TombolMusikLatar from '@/components/ui/TombolMusikLatar';
+import VisualGame from '@/components/ui/VisualGame';
 import { cekOnline, useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { putarSuara } from '@/lib/efek';
+import '@/lib/musik';
 
 export default function Aplikasi() {
   const { room } = usePermainan();
@@ -32,6 +35,7 @@ export default function Aplikasi() {
     <PopUpProvider>
       <MuatProvider otomatis={mode === 'offline' && !room}>
         <PopupIzinAwal />
+        <TombolMusikLatar />
         <Isi mode={mode} setMode={setMode} />
       </MuatProvider>
     </PopUpProvider>
@@ -76,7 +80,7 @@ function Isi({ mode, setMode }) {
           <div className="flex flex-col items-center gap-4 text-center">
             {meta?.gambar && (
               <div className="aspect-[4/3] w-40 overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-white shadow-[5px_5px_0_#1A1033]">
-                <img src={meta.gambar} alt={meta.nama} className="h-full w-full object-cover" />
+                <VisualGame id={meta.id} gambar={meta.gambar} nama={meta.nama} eager paksaAnimasi />
               </div>
             )}
             {meta?.nama && <p className="px-6 text-2xl font-black [text-shadow:0_3px_0_#1A1033]">{meta.nama}</p>}

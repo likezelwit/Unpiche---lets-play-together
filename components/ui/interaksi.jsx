@@ -2,7 +2,7 @@
 // components/ui/interaksi.jsx — Kontrol sentuh khas UnpicHe: tahan layar, kartu geser, stepper, saklar mode.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { INK } from '@/components/ui';
-import { bacakanTeks, putarSuara } from '@/lib/efek';
+import { bacakanTeks, getar, putarSuara } from '@/lib/efek';
 
 /* ───────────── Tahan layar N ms ─────────────
    Seluruh area jadi tombol: tahan sampai bar penuh, baru `onSelesai` dipanggil. Lepas sebelum penuh = batal. */
@@ -18,7 +18,7 @@ export function TahanLayar({ ms = 1000, onSelesai, disabled = false, label = 'Ta
     setP(pr);
     if (pr >= 1) {
       mulai.current = 0;
-      navigator.vibrate?.(45);
+      getar(45, 'impactMedium');
       cb.current?.();
       setTimeout(() => setP(0), 120);
       return;
@@ -115,7 +115,7 @@ export function CekKata({ kata, mrWhite = false, nama, modePeran = 'klasik', per
   return (
     <>
       <button onClick={() => { putarSuara('paper', { volume: 0.65 }); setBuka(true); }} className="min-h-[56px] w-full rounded-2xl border-4 border-[#1A1033] bg-[#1A1033] px-4 py-3 text-xl font-black text-white active:scale-[0.98]">{label}</button>
-      {buka && <LembarKata kata={kata} mrWhite={mrWhite} nama={nama} modePeran={modePeran} peran={peran} teksBacakan={teksBacakan} onTutup={() => { putarSuara('hotClose', { volume: 0.6 }); setBuka(false); }} />}
+      {buka && <LembarKata kata={kata} mrWhite={mrWhite} nama={nama} modePeran={modePeran} peran={peran} teksBacakan={teksBacakan} onTutup={() => { putarSuara('paper', { volume: 0.6 }); setBuka(false); }} />}
     </>
   );
 }
@@ -150,7 +150,7 @@ export function Stepper({ nilai, min = 0, maks = 9, langkah = 1, onUbah, disable
   const btn = 'h-12 w-12 shrink-0 rounded-xl border-4 border-[#1A1033] bg-white text-2xl font-black leading-none text-[#1A1033] disabled:opacity-40 active:translate-y-[2px]';
   return (
     <div className="flex items-center gap-2" role="group" aria-label={label}>
-      <button type="button" className={btn} disabled={disabled || nilai <= min} onClick={() => { putarSuara('minus', { volume: 0.7 }); onUbah(Math.max(min, nilai - langkah)); }} aria-label="Kurangi">−</button>
+      <button type="button" className={btn} disabled={disabled || nilai <= min} onClick={() => { getar(10, 'impactLight'); putarSuara('minus', { volume: 0.7 }); onUbah(Math.max(min, nilai - langkah)); }} aria-label="Kurangi">−</button>
       {edit && !disabled ? (
         <input
           type="number"
@@ -170,14 +170,14 @@ export function Stepper({ nilai, min = 0, maks = 9, langkah = 1, onUbah, disable
         <button
           type="button"
           disabled={disabled}
-          onClick={() => { if (!disabled) { putarSuara('panelTap1', { volume: 0.5 }); setTeks(String(nilai)); setEdit(true); } }}
+          onClick={() => { if (!disabled) { getar(10, 'impactLight'); putarSuara('panelTap1', { volume: 0.5 }); setTeks(String(nilai)); setEdit(true); } }}
           title={disabled ? undefined : 'Ketuk untuk langsung isi angka'}
           className={`${besar ? 'min-w-[6rem] text-xl' : 'min-w-[3.25rem] text-2xl'} h-12 rounded-xl border-2 border-dashed border-[#1A1033]/50 bg-white/80 px-2.5 text-center font-black tabular-nums text-[#1A1033] hover:border-[#5B2EFF] disabled:border-transparent disabled:bg-transparent`}
         >
           {besar ? Number(nilai).toLocaleString('id-ID') : nilai}
         </button>
       )}
-      <button type="button" className={btn} disabled={disabled || nilai >= maks} onClick={() => { putarSuara('plus', { volume: 0.7 }); onUbah(Math.min(maks, nilai + langkah)); }} aria-label="Tambah">+</button>
+      <button type="button" className={btn} disabled={disabled || nilai >= maks} onClick={() => { getar(10, 'impactLight'); putarSuara('plus', { volume: 0.7 }); onUbah(Math.min(maks, nilai + langkah)); }} aria-label="Tambah">+</button>
     </div>
   );
 }
@@ -210,7 +210,7 @@ export function GeserMode({ mode, onUbah, isOnline = true, onTolakOffline }) {
     if (mode === 'offline') {
       if (p <= 0.04 && !mulaiTahan.current) {
         if (!isOnline) {
-          navigator.vibrate?.(40);
+          getar(40, 'impactMedium');
           putarSuara('fart', { volume: 0.55 });
           batalTahan();
           setSeret(false);
@@ -219,7 +219,7 @@ export function GeserMode({ mode, onUbah, isOnline = true, onTolakOffline }) {
           return;
         }
         mulaiTahan.current = performance.now(); raf.current = requestAnimationFrame(hitung);
-        timer.current = setTimeout(() => { navigator.vibrate?.(60); putarSuara('switchOn', { volume: 0.85 }); batalTahan(); setSeret(false); onUbah('online'); }, TAHAN_ONLINE_MS);
+        timer.current = setTimeout(() => { getar(60, 'impactHeavy'); putarSuara('switchOn', { volume: 0.85 }); batalTahan(); setSeret(false); onUbah('online'); }, TAHAN_ONLINE_MS);
       } else if (p > 0.04 && mulaiTahan.current) batalTahan();
     }
   };
@@ -227,7 +227,7 @@ export function GeserMode({ mode, onUbah, isOnline = true, onTolakOffline }) {
     if (!seret) return;
     setSeret(false);
     const p = posRef.current;
-    if (mode === 'online' && p >= 0.9) { navigator.vibrate?.(40); putarSuara('switchOff', { volume: 0.85 }); onUbah('offline'); return; }
+    if (mode === 'online' && p >= 0.9) { getar(40, 'impactMedium'); putarSuara('switchOff', { volume: 0.85 }); onUbah('offline'); return; }
     batalTahan();
     setPos(mode === 'offline' ? 1 : 0);
   };
@@ -294,6 +294,7 @@ export function KartuLayarPenuh({ atas, bawah, judul = 'KARTU RAHASIA', petunjuk
       setSudahIntip(true);
       if (!intipSaatSeret.current) {
         intipSaatSeret.current = true;
+        getar(15, 'impactLight');
         putarSuara('flickUp', { volume: 0.75 });
       }
     }

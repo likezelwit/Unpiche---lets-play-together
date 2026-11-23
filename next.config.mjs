@@ -8,7 +8,7 @@ const cspDirectives = [
   "base-uri 'self'",
   "form-action 'self'",
   "object-src 'none'",
-  "frame-ancestors 'self'",
+  "frame-ancestors 'self' https://aistudio.google.com",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://*.firebasedatabase.app https://apis.google.com`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
@@ -24,10 +24,6 @@ const securityHeaders = [
   {
     key: 'Content-Security-Policy',
     value: cspDirectives.join('; '),
-  },
-  {
-    key: 'X-Frame-Options',
-    value: 'SAMEORIGIN',
   },
   {
     key: 'X-Content-Type-Options',
@@ -46,8 +42,16 @@ const securityHeaders = [
 const withSerwist = withSerwistInit({
   swSrc: 'app/sw.js',
   swDest: 'public/sw.js',
-  cacheOnNavigation: true,
+  cacheOnNavigation: false,
   reloadOnOnline: false,
+  globPublicPatterns: [
+    'apple-touch-icon.png',
+    'favicon.ico',
+    'manifest.json',
+    'pwa-*.png',
+    'images/**/*',
+    'assets/aistudio/*.{mp3,wav,html}',
+  ],
   disable: isDev,
 });
 

@@ -9,6 +9,9 @@ export default {
     budaya: ['Reog Ponorogo', 'Wayang Kulit', 'Angklung', 'Batik', 'Tari Kecak', 'Gamelan', 'Ondel-ondel', 'Tumpeng', 'Kebaya', 'Keris', 'Rumah Gadang', 'Dangdut', 'Tari Saman', 'Tari Piring', 'Tari Merak', 'Tari Jaipong', 'Tari Bali', 'Tari Tor-tor', 'Tari Serimpi', 'Tari Bedhaya', 'Wayang Golek', 'Kuda Lumping', 'Tari Gambyong', 'Tari Remo', 'Tari Bambangan Cakil', 'Tari Lenso', 'Tari Caci', 'Tari Tujuh', 'Saman', 'Bambu Runcing', 'Sekar Muda', 'Lengger'],
     profesi: ['Dokter', 'Pilot', 'Guru', 'Polisi', 'Tentara', 'Nelayan', 'Petani', 'Pedagang', 'Programmer', 'Arsitek', 'Notaris', 'Pramugari', 'Koki', 'Sopir', 'Tukang Cukur', 'Tukang Listrik', 'Tukang Kayu', 'Penjahit', 'Masinis', 'Kurir', 'Wartawan', 'Fotografer', 'Dosen', 'Apoteker', 'Bidan', 'Psikolog', 'Akuntan', 'Desainer', 'Animator', 'ATC', 'Insinyur', 'Geolog'],
     olahraga: ['Sepak Bola', 'Bulu Tangkis', 'Bola Basket', 'Volta Renang', 'Tenis Meja', 'Panahan', 'Tinju', 'Judo', 'Karate', 'Taekwondo', 'Lari Maraton', 'Loncat Indah', 'Polo Air', 'Hoki', 'Baseball', 'Rugby', 'Golf', 'Biliar', 'Skateboard', 'Selancar', 'Panjat Tebing', 'Balap Motor', 'Balap Sepeda', 'Anggar', 'Gulat', 'Skor Lempar', 'Bola Voli Pantai', 'Cricket', 'Skeleton', 'Curling', 'Ski', 'Snowboard'],
+    tongkrongan: ['Warkop', 'Es Kopi Susu', 'Mabar', 'Overtime', 'Gajian', 'Tanggal Tua', 'Motor Beat', 'Gorengan Hangat', 'Nongkrong', 'Patungan', 'Mi Dokdok', 'Pinjol', 'Ghosting', 'Bucin', 'Healing', 'Spill The Tea', 'Bestie', 'Cie-cie', 'Traktiran', 'Karyawan Kontrak', 'Lembur', 'Helm Bogo', 'Jaket Ojol', 'Es Teh Jumbo', 'Seblak Level 5', 'Lampu Merah', 'WiFi Gratis', 'Powerbank'],
+    keluarga: ['Arisan', 'Masakan Ibu', 'Mudik Lebaran', 'Opor Ayam', 'Lebaran', 'Reuni Keluarga', 'Foto Bersama', 'Kue Nastar', 'Rumah Nenek', 'Ruang Tamu', 'Album Foto', 'Sapu Lidi', 'Kompor Gas', 'Dispenser', 'Kipas Angin', 'Sajadah', 'Piring Kaca', 'Toples Kerupuk', 'Pagar Rumah', 'Terass Santai', 'Meja Makan', 'Kulkas Dua Pintu', 'Remote AC', 'Handuk Mandi', 'Gorden Ruang Tamu', 'Bantal Guling', 'Teras Rumah', 'Kebun Belakang'],
+    nostalgia: ['Tazos', 'Tamagotchi', 'PlayStation 1', 'Wartel', 'Kaset Pita', 'Rental PS', 'Sepeda BMX', 'Lomba 17an', 'Layangan Putus', 'Kelereng', 'Congklak', 'Bentengan', 'Ular Tangga', 'Kartu Kuartet', 'Komik Doraemon', 'Es Lilin', 'Gulali', 'Permen Yosan', 'Rambut Palsu Telenovela', 'Disket', 'Walkman', 'HP Polifonik', 'SMS Reguler', 'Warnet 2 Jam', 'Sepatu Roda', 'Pensil Inul', 'Buku Diary', 'Stiker Hologram'],
   },
   pasangan_kata: {
     // Pasangan kata warga vs penyusup. Sengaja dihindari pasangan terlalu kembar (gitar/ukulele, kopi/teh yang mirip bunyi)
@@ -27,6 +30,24 @@ export default {
       ['Sepeda Motor', 'Cangkir'], ['Hair Dryer', 'Pulpen'], ['Mic', 'Sapu Lidi'], ['Bola Basket', 'Galon'],
       ['Kasur', 'Buku'], ['Sandal', 'Galon'], ['Kipas', 'Baju'], ['Cermin', 'Cangkul'], ['Vas', 'Sabun'],
     ].map(([kataWarga, kataPenyusup]) => ({ kataWarga, kataPenyusup })),
+    tongkrongan: [
+      ['Warkop', 'Bioskop'], ['Es Kopi Susu', 'Soda Gembira'], ['Seblak', 'Steak'], ['Gorengan', 'Salad'],
+      ['Motor Beat', 'Kereta Api'], ['Jaket Ojol', 'Jas Hujan'], ['WiFi', 'Kompas'], ['Powerbank', 'Korek Api'],
+      ['Gajian', 'Tanggal Tua'], ['Skripsi', 'Cuti'], ['Mabar', 'Piknik'], ['Karaoke', 'Perpustakaan'],
+      ['Kafe', 'Bengkel'], ['Billiard', 'Catur'], ['Mi Instan', 'Bubur Ayam'], ['Es Teh Jumbo', 'Jus Alpukat'],
+    ].map(([kataWarga, kataPenyusup]) => ({ kataWarga, kataPenyusup })),
+    keluarga: [
+      ['Opor Ayam', 'Pizza'], ['Kue Nastar', 'Martabak'], ['Rumah Nenek', 'Hotel'], ['Arisan', 'Rapat Kantor'],
+      ['Meja Makan', 'Kursi Lipat'], ['Ruang Tamu', 'Gudang'], ['Mudik', 'Liburan Pantai'], ['Toples Kerupuk', 'Kotak Pensil'],
+      ['Kompor Gas', 'Dispenser'], ['Sapu Lidi', 'Kemoceng'], ['Album Foto', 'Buku Gambar'], ['Teras Rumah', 'Balkon'],
+      ['Dapur', 'Kamar Mandi'], ['Piring Kaca', 'Mangkuk Plastik'], ['Lebaran', 'Ulang Tahun'], ['Masakan Ibu', 'Katering'],
+    ].map(([kataWarga, kataPenyusup]) => ({ kataWarga, kataPenyusup })),
+    nostalgia: [
+      ['Tamagotchi', 'Handphone'], ['PlayStation 1', 'Mesin Tik'], ['Kaset Pita', 'Flashdisk'], ['Wartel', 'Warnet'],
+      ['Kelereng', 'Kartu Remi'], ['Congklak', 'Monopoli'], ['Layangan', 'Layang-layang Kertas'], ['Es Lilin', 'Es Krim Cone'],
+      ['Komik', 'Koran'], ['Walkman', 'Speaker'], ['Sepeda BMX', 'Skuter'], ['Lomba 17an', 'Upacara'],
+      ['Buku Diary', 'Buku Tulis'], ['Tazos', 'Stiker'], ['Gulali', 'Cokelat Batang'], ['Rental PS', 'Bioskop'],
+    ].map(([kataWarga, kataPenyusup]) => ({ kataWarga, kataPenyusup })),
   },
   tabu: {
     umum: [
@@ -42,6 +63,25 @@ export default {
       ['Pesawat', 'terbang', 'bandara', 'langit', 'pilot', 'sayap'], ['Hantu', 'seram', 'malam', 'takut', 'setan', 'putih'],
       ['Selfie', 'foto', 'kamera', 'diri', 'HP', 'tongkat'], ['Mudik', 'pulang', 'kampung', 'Lebaran', 'keluarga', 'macet'],
       ['Gaji', 'uang', 'bulan', 'kerja', 'bos', 'tanggal'], ['Tidur', 'mimpi', 'malam', 'kasur', 'bantal', 'ngantuk'],
+    ].map(([kata, ...terlarang]) => ({ kata, terlarang })),
+    tongkrongan: [
+      ['Warkop', 'kopi', 'warung', 'mi', 'malam', 'nongkrong'], ['Ghosting', 'hilang', 'chat', 'gebetan', 'balas', 'kabur'],
+      ['Tanggal Tua', 'uang', 'habis', 'gaji', 'hemat', 'akhir'], ['Mabar', 'game', 'main', 'bareng', 'HP', 'tim'],
+      ['Seblak', 'pedas', 'kerupuk', 'kuah', 'Bandung', 'cabai'], ['Karaoke', 'nyanyi', 'mic', 'lagu', 'suara', 'ruangan'],
+      ['Traktir', 'bayar', 'makan', 'gratis', 'teman', 'ulang tahun'], ['Overtime', 'lembur', 'kerja', 'kantor', 'malam', 'pulang'],
+      ['Healing', 'liburan', 'jalan', 'stres', 'pantai', 'gunung'], ['Ojol', 'motor', 'jaket', 'antar', 'pesan', 'driver'],
+    ].map(([kata, ...terlarang]) => ({ kata, terlarang })),
+    keluarga: [
+      ['Arisan', 'kumpul', 'ibu', 'kocok', 'uang', 'keluarga'], ['Lebaran', 'mudik', 'ketupat', 'maaf', 'puasa', 'idulfitri'],
+      ['Rumah Nenek', 'kampung', 'libur', 'nenek', 'kakek', 'keluarga'], ['Kue Nastar', 'nanas', 'lebaran', 'toples', 'kue', 'kering'],
+      ['Meja Makan', 'kursi', 'makan', 'piring', 'keluarga', 'dapur'], ['Opor Ayam', 'santan', 'ketupat', 'ayam', 'lebaran', 'kuah'],
+      ['Dispenser', 'galon', 'air', 'panas', 'dingin', 'minum'], ['Album Foto', 'gambar', 'kenangan', 'cetak', 'keluarga', 'lama'],
+    ].map(([kata, ...terlarang]) => ({ kata, terlarang })),
+    nostalgia: [
+      ['Wartel', 'telepon', 'koin', 'bilik', 'warung', 'panggil'], ['Tamagotchi', 'hewan', 'main', 'kecil', 'makan', 'gantungan'],
+      ['PlayStation 1', 'game', 'stik', 'CD', 'rental', 'TV'], ['Kelereng', 'kaca', 'bulat', 'main', 'tanah', 'sentil'],
+      ['Layangan', 'benang', 'angin', 'terbang', 'putus', 'langit'], ['Kaset Pita', 'musik', 'putar', 'pensil', 'tape', 'lagu'],
+      ['Congklak', 'biji', 'lubang', 'kayu', 'main', 'tradisional'], ['Lomba 17an', 'merdeka', 'karung', 'panjat', 'pinang', 'Agustus'],
     ].map(([kata, ...terlarang]) => ({ kata, terlarang })),
   },
   tantangan_bom: {
@@ -147,6 +187,36 @@ export default {
       'Siapa teman di sini yang paling lucu menurutmu dan kenapa?', 'Apa lagu yang diam-diam kamu suka tapi malu mengakuinya?',
       'Apa kebohongan terbesarmu ke orang tua?',
     ],
+    tongkrongan: [
+      'Siapa di tongkrongan ini yang paling sering ngilang pas disuruh bayar patungan?',
+      'Pernah pura-pura ketiduran biar nggak diajak nongkrong?',
+      'Siapa orang di sini yang chat-nya paling sering kamu mute?',
+      'Apa alasan paling bohong yang pernah kamu pakai pas telat datang ke tongkrongan?',
+      'Kalau grup ini bikin usaha bareng, siapa yang bakal paling cepat bangkrut?',
+      'Pernah nge-stalk akun sosmed seseorang di ruangan ini lebih dari 10 menit?',
+      'Siapa di sini yang menurutmu paling jago pura-pura kaya pas tanggal tua?',
+      'Apa foto aib di galeri HP-mu yang paling takut tersebar?',
+    ],
+    keluarga: [
+      'Apa masakan anggota keluarga yang paling kamu kangenin tapi jarang bilang?',
+      'Siapa di keluarga/grup ini yang paling gampang ketiduran di sofa?',
+      'Waktu kecil, barang apa di rumah yang pernah kamu rusakin diam-diam?',
+      'Apa kebiasaan lucu dari orang di sebelah kananmu yang baru kamu sadari?',
+      'Hadiah sederhana apa yang paling berkesan buatmu selama ini?',
+      'Siapa yang paling lama kalau lagi di kamar mandi atau siap-siap pergi?',
+      'Kenangan liburan keluarga mana yang sampai sekarang masih bikin senyum-senyum?',
+      'Makanan apa di meja makan yang selalu jadi rebutan?',
+    ],
+    nostalgia: [
+      'Apa game masa kecil atau rental PS yang paling bikin kamu lupa waktu?',
+      'Siapa nama panggilan masa kecilmu yang paling bikin malu kalau disebut sekarang?',
+      'Pernah dihukum guru waktu sekolah? Ceritakan paling lucunya!',
+      'Apa jajan SD favoritmu yang sekarang sudah susah dicari?',
+      'Lagu jadul apa yang kalau diputar masih hafal liriknya dari awal sampai akhir?',
+      'Mainan apa waktu kecil yang dulu pengin banget kamu punya tapi nggak kesampaian?',
+      'Apa tren masa sekolah dulu yang sekarang kalau diingat bikin ketawa sendiri?',
+      'Pernah nulis diary atau status alay waktu masih pakai HP jadul?',
+    ],
   },
   berani: {
     umum: [
@@ -157,6 +227,30 @@ export default {
       'Lakukan push up 5 kali', 'Tirukan suara hewan pilihan teman-teman', 'Bikin pantun untuk semua orang di sini',
       'Berdiri satu kaki sampai giliran berikutnya', 'Ucapkan "aku paling keren sedunia" 3 kali dengan bangga',
       'Tampilkan gaya model majalah selama 5 detik', 'Bacakan kalimat terakhir di chat-mu dengan suara dramatis',
+    ],
+    tongkrongan: [
+      'Kirim chat "Lagi kangen aja" ke kontak ke-3 di WhatsApp (atau bacakan balasan chat terakhirmu)',
+      'Tirukan gaya ketawa orang di sebelah kirimu selama 5 detik',
+      'Beri rating gaya berpakaian semua orang di sini dari 1 sampai 10 dengan komentar kocak',
+      'Bicara tanpa huruf "A" selama 15 detik saat menjawab pertanyaan teman',
+      'Peragakan cara pesan minuman di kafe mewah dengan sangat lebay',
+      'Puji 3 hal tentang orang di depanmu dengan tatapan paling serius',
+    ],
+    keluarga: [
+      'Peluk atau salim orang di sebelah kananmu sambil bilang "Terima kasih sudah sabar sama aku"',
+      'Nyanyikan lagu ulang tahun atau lagu daerah dengan suara se-merdu mungkin',
+      'Peragakan iklan produk dapur menggunakan benda terdekat sebagai properti',
+      'Tirukan ekspresi senang banget saat dapat THR atau kejutan',
+      'Buat 1 pantun nasihat kocak untuk semua orang di ruangan ini',
+      'Berpose foto keluarga paling formal tapi harus tahan tawa 10 detik',
+    ],
+    nostalgia: [
+      'Nyanyikan lagu kartun Minggu pagi favoritmu dulu lengkap dengan gayanya',
+      'Peragakan gaya bermain layangan yang benangnya hampir putus',
+      'Tirukan suara ringtone atau efek bunyi game jadul (Tetris/Mario/Tamagotchi)',
+      'Ceritakan gaya foto alay tahun 2010-an sambil langsung mempraktekkannya',
+      'Peragakan gerak jalan lomba 17 Agustusan di tempat selama 8 detik',
+      'Sebutkan 5 jajanan SD sambil berjoget santai',
     ],
   },
   kata_gambar: {

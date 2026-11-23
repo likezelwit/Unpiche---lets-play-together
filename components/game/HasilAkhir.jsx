@@ -1,12 +1,11 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LogOut, MessageCircle } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, usePopUp } from '@/components/ui';
 import { ChatBubble, PanelChat, TitikMerah } from '@/components/ui/ChatBubble';
 import VoiceBar from '@/components/ui/VoiceBar';
 import PapanHasil from '@/components/efek/PapanHasil';
-import { simpanMatchMemory } from '@/lib/memories';
 
 export default function HasilAkhir() {
   const { room, idPemain, kembaliLobi, mulai, keluar, daftarGame, chat, kirimChat } = usePermainan();
@@ -14,7 +13,6 @@ export default function HasilAkhir() {
   const [galat, setGalat] = useState('');
   const [bukaChat, setBukaChat] = useState(false);
   const [terakhirBaca, setTerakhirBaca] = useState(0);
-  const tersimpanRef = useRef('');
 
   const terakhirPesan = chat[chat.length - 1];
   const adaChatBaru = Boolean(terakhirPesan && terakhirPesan.t > terakhirBaca && !bukaChat);
@@ -26,22 +24,6 @@ export default function HasilAkhir() {
   const poinLobby = room.poinLobby || {};
   const papan = (room.hasil?.papanSkor ?? []).map((p) => ({ ...p, total: poinLobby[p.id] ?? p.total ?? p.skor }));
   const sayaHost = room.idHost === idPemain;
-
-  useEffect(() => {
-    if (!meta || !papan.length) return;
-    const tanda = `${room.kode}_${room.mode}_${JSON.stringify(papan.map((x) => `${x.id}:${x.skor}`))}`;
-    if (tersimpanRef.current === tanda) return;
-    tersimpanRef.current = tanda;
-    simpanMatchMemory({
-      id: `match_on_${tanda}`,
-      gameId: meta.id,
-      gameNama: meta.nama,
-      warna: meta.warna,
-      ringkasan: room.hasil?.ringkasan || '',
-      papan,
-      mode: 'online',
-    });
-  }, [meta, papan, room.kode, room.mode, room.hasil?.ringkasan]);
 
   const mainLagi = async () => { const r = await mulai(); if (r && r.ok === false) setGalat(r.pesan || 'Tidak bisa memulai lagi.'); };
   const keluarRoom = async () => {
@@ -75,7 +57,7 @@ export default function HasilAkhir() {
 
       <VoiceBar ringkas onBukaChat={() => setBukaChat(true)} />
 
-      <PapanHasil papan={papan} idSaya={idPemain} judul={`Hasil ${meta?.nama ?? ''}`} ringkasan={room.hasil?.ringkasan} />
+      <PapanHasil papan={papan} idSaya={idPemain} judul={`Hasil ${meta?.nama ?? ''}`} ringkasan={room.hasil?.ringkasan} namaGame={meta?.nama} modeGame="online" />
       {galat && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-4 py-3 font-bold text-white">{galat}</p>}
       <div className="mt-auto">
         {sayaHost

@@ -3,6 +3,7 @@
 // setelah waktu habis, foto satu per satu (seluruh gambar ikut terfoto) → sistem mengecek → hasil + simpan Memories.
 import { useMemo, useRef, useState } from 'react';
 import { Layar, Tombol } from '@/components/ui';
+import ComboStreak, { hitungKelipatanCombo } from '@/components/ui/ComboStreak';
 import PengambilFoto from '@/components/warna/PengambilFoto';
 import PapanRonde from '@/components/warna/PapanRonde';
 import Gacha from '@/components/warna/Gacha';
@@ -13,7 +14,7 @@ import { useTimer, acak, tukarGiliranAntrean } from '../kit';
 import { kemiripan, warnaPalet, SKALA_FOTO } from '@/engine/warna.js';
 import { MS_CEK } from '@/engine/games/cocokkanWarna.js';
 import { simpanFotoMemory } from '@/lib/memories';
-import { putarSuara } from '@/lib/efek';
+import { getar, putarSuara } from '@/lib/efek';
 
 export default function CocokkanWarnaOff({ pemain, opsi, meta, tambah, selesai }) {
   const [urutanIds, setUrutanIds] = useState(() => acak(pemain).map((p) => p.id));
@@ -26,6 +27,8 @@ export default function CocokkanWarnaOff({ pemain, opsi, meta, tambah, selesai }
   const [fase, setFase] = useState('hitung'); // hitung | gacha | cari | foto | cek | papan
   const [fotos, setFotos] = useState([]);     // { id, nama, hex, foto }
   const [hasil, setHasil] = useState([]);
+  const [topCombo, setTopCombo] = useState(0);
+  const streakRef = useRef({});
   const t = useTimer();
   const durasi = (Number(opsi.durasi) || 45) * 1000;
   const cur = urutan[i] || pemain[0];
@@ -37,6 +40,7 @@ export default function CocokkanWarnaOff({ pemain, opsi, meta, tambah, selesai }
     putarSuara('startTimer', { volume: 0.7 });
     setFase('cari');
     t.mulai(durasi, () => {
+      getar([35, 25, 45], 'impactMedium');
       putarSuara('stopTimer', { volume: 0.8 });
       setI(0);
       setFase('foto');
@@ -57,10 +61,22 @@ export default function CocokkanWarnaOff({ pemain, opsi, meta, tambah, selesai }
     t.henti();
     setFase('cek');
     setTimeout(() => {
+      let maxStreakRonde = 0;
       const h = daftarFoto
         .map((f) => {
           const pct = f.hex ? kemiripan(f.hex, target.hex, SKALA_FOTO) : 0;
-          tambah(f.id, Math.round(pct / 10));
+          const base = Math.round(pct / 10);
+          let bonus = 0;
+          if (pct >= 70) {
+            const ns = (streakRef.current[f.id] || 0) + 1;
+            streakRef.current[f.id] = ns;
+            if (ns > maxStreakRonde) maxStreakRonde = ns;
+            const mult = hitungKelipatanCombo(ns);
+            if (mult > 1) bonus = mult;
+          } else {
+            streakRef.current[f.id] = 0;
+          }
+          tambah(f.id, base + bonus);
           if (f.foto) {
             simpanFotoMemory({
               gameId: 'cocokkan_warna',
@@ -77,6 +93,8 @@ export default function CocokkanWarnaOff({ pemain, opsi, meta, tambah, selesai }
           return { ...f, pct };
         })
         .sort((a, b) => b.pct - a.pct);
+      setTopCombo(maxStreakRonde);
+      getar(maxStreakRonde >= 2 ? [25, 25, 45] : 25, 'impactMedium');
       setHasil(h);
       setFase('papan');
     }, MS_CEK);
@@ -125,7 +143,10 @@ export default function CocokkanWarnaOff({ pemain, opsi, meta, tambah, selesai }
   if (fase === 'papan') {
     return (
       <Layar warna={warnaLatar}>
-        <p className="font-bold">Ronde {ronde} dari {opsi.ronde}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-bold">Ronde {ronde} dari {opsi.ronde}</p>
+          <ComboStreak streak={topCombo} compact labelBonus="Bonus" />
+        </div>
         <PapanRonde targetHex={target.hex} targetNama={target.nama} hasil={hasil} />
         <Tombol warna="#1A1033" onClick={berikut}>{ronde >= opsi.ronde ? 'Lihat poin akhir 🏆' : 'Ronde berikutnya ➜'}</Tombol>
       </Layar>

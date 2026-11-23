@@ -75,6 +75,37 @@ export function renderStrokesKeCanvas(canvas, strokes = []) {
   }
 }
 
+export function strokesKeDataUrl(strokes = [], ukuran = 512) {
+  if (typeof document === 'undefined' || !Array.isArray(strokes) || strokes.length === 0) return null;
+  const src = document.createElement('canvas');
+  src.width = LOGICAL_W;
+  src.height = LOGICAL_H;
+  renderStrokesKeCanvas(src, strokes);
+
+  const dst = document.createElement('canvas');
+  dst.width = ukuran;
+  dst.height = ukuran;
+  const dctx = dst.getContext('2d');
+  if (!dctx) return null;
+  dctx.fillStyle = '#FFFFFF';
+  dctx.fillRect(0, 0, ukuran, ukuran);
+
+  const pad = Math.round(ukuran * 0.04);
+  const avail = ukuran - pad * 2;
+  const skala = Math.min(avail / LOGICAL_W, avail / LOGICAL_H);
+  const dw = Math.round(LOGICAL_W * skala);
+  const dh = Math.round(LOGICAL_H * skala);
+  const dx = Math.round((ukuran - dw) / 2);
+  const dy = Math.round((ukuran - dh) / 2);
+  dctx.drawImage(src, dx, dy, dw, dh);
+
+  for (const q of [0.85, 0.72, 0.56]) {
+    const out = dst.toDataURL('image/jpeg', q);
+    if (out.length <= 185000) return out;
+  }
+  return dst.toDataURL('image/jpeg', 0.45);
+}
+
 export function KanvasTampil({ strokes = [], className = '' }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -191,7 +222,6 @@ export default function KanvasGambar({
       };
       strokeRef.current = baru;
       setLokalAktif(baru);
-      if (tipe !== 'penghapus') putarSuara('scribble', { volume: 0.45 });
     } else if (pointersRef.current.size >= 2) {
       // Jari kedua menyentuh → masuk mode 2-jari pan & zoom! Batalkan goresan bila baru saja menyentuh < 120ms.
       if (strokeRef.current && Date.now() - mulaiPointerMs.current < 140) {

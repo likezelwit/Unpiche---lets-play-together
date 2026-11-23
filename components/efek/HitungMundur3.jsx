@@ -1,9 +1,10 @@
 'use client';
 // Hitung mundur 3 · 2 · 1 · GAS! layar penuh dengan suara & getar. Dipakai di awal setiap permainan 1 HP.
 import { useEffect, useState } from 'react';
+import VisualGame from '@/components/ui/VisualGame';
 import { putarSuara, getar } from '@/lib/efek';
 
-export default function HitungMundur3({ warna = '#5B2EFF', judul, gambar, onSelesai, detik = 3 }) {
+export default function HitungMundur3({ warna = '#5B2EFF', judul, gambar, gameId, onSelesai, detik = 3 }) {
   const [n, setN] = useState(detik);
   useEffect(() => {
     if (n > 0) {
@@ -21,9 +22,9 @@ export default function HitungMundur3({ warna = '#5B2EFF', judul, gambar, onSele
     <div className="fixed inset-0 z-40 grid place-items-center text-white" style={{ background: warna }} aria-live="assertive">
       <div className="absolute inset-0 opacity-20" style={{ background: 'radial-gradient(circle at center, #fff 0, transparent 60%)' }} />
       <div className="relative flex flex-col items-center gap-4 text-center">
-        {gambar && (
+        {(gambar || gameId) && (
           <div className="aspect-[4/3] w-40 overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-white shadow-[5px_5px_0_#1A1033]">
-            <img src={gambar} alt={judul || 'Game'} className="h-full w-full object-cover" />
+            <VisualGame id={gameId} gambar={gambar} nama={judul || 'Game'} eager />
           </div>
         )}
         {judul && <p className="px-6 text-2xl font-black [text-shadow:0_3px_0_#1A1033]">{judul}</p>}

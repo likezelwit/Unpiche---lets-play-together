@@ -95,7 +95,7 @@ export function PanelChat({ chat, idPemain, onKirim, onTutup }) {
   const daftarRef = useRef(null);
 
   useEffect(() => {
-    putarSuara('hotOpen', { volume: 0.6 });
+    putarSuara('cassetteOpen', { volume: 0.65 });
   }, []);
 
   useEffect(() => {
@@ -113,7 +113,7 @@ export function PanelChat({ chat, idPemain, onKirim, onTutup }) {
     <div className="fixed inset-0 z-[100] flex flex-col bg-[#1A1033]/90 p-3" role="dialog" aria-label="Chat room">
       <div className="mb-2 flex items-center justify-between text-[#FFF8E7]">
         <h3 className="text-xl font-black">💬 Chat room</h3>
-        <button onClick={() => { putarSuara('hotClose', { volume: 0.6 }); onTutup?.(); }} aria-label="Tutup chat" className="min-h-[44px] rounded-xl border-4 border-[#FFF8E7] bg-[#FF5CA8] px-3 font-black text-[#1A1033]">✕</button>
+        <button onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); onTutup?.(); }} aria-label="Tutup chat" className="min-h-[44px] rounded-xl border-4 border-[#FFF8E7] bg-[#FF5CA8] px-3 font-black text-[#1A1033]">✕</button>
       </div>
       <div ref={daftarRef} className="flex flex-1 flex-col overflow-y-auto rounded-2xl border-4 border-[#FFF8E7] bg-white p-2 text-[#1A1033]">
         {chat.length === 0 ? <p className="m-auto p-6 text-center text-sm font-bold opacity-60">Belum ada pesan. Sapa temanmu!</p> :

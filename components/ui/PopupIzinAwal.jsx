@@ -26,7 +26,7 @@ export default function PopupIzinAwal() {
   }, []);
 
   const tutup = () => {
-    putarSuara('hotClose', { volume: 0.65 });
+    putarSuara('panelTap', { volume: 0.65 });
     try { localStorage.setItem(KUNCI_AWAL, '1'); } catch {}
     setTampil(false);
   };

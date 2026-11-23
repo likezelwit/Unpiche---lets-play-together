@@ -3,20 +3,23 @@
 // Saat mulai: layout LANDSCAPE + fullscreen (dengan rotasi CSS otomatis bila layar masih potret).
 import { useEffect, useRef, useState } from 'react';
 import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
+import ComboStreak, { hitungKelipatanCombo } from '@/components/ui/ComboStreak';
 import { BarSisa, OperHP, useTimer, acak, buatAntrean, tukarGiliranAntrean } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
 import { useSensorMiring } from '@/hooks/useSensorMiring';
 import PanelSensor from '@/components/game/PanelSensor';
-import { putarSuara } from '@/lib/efek';
+import { getar, putarSuara } from '@/lib/efek';
 
 export default function DahiKataOff({ pemain, opsi, meta, tambah, selesai }) {
   const [antrean, setAntrean] = useState(() => buatAntrean(pemain, opsi.ronde, acak));
-  const daftar = useRef(ambilKonten('kata_dahi', 200, { kategori: opsi.kategori }));
+  const daftar = useRef(ambilKonten('kata_dahi', 200, { kategori: opsi.kategori, kataKustom: opsi.kataKustom }));
   const [gi, setGi] = useState(0);
   const [fase, setFase] = useState('oper'); // oper | siap | hitung | main | jeda
   const [kata, setKata] = useState('');
   const [benar, setBenar] = useState([]);
   const [lewat, setLewat] = useState([]);
+  const [streak, setStreak] = useState(0);
+  const [poinGiliran, setPoinGiliran] = useState(0);
   const [kilat, setKilat] = useState(null);
   const [showFallback, setShowFallback] = useState(false);
   const [potret, setPotret] = useState(false);
@@ -35,17 +38,33 @@ export default function DahiKataOff({ pemain, opsi, meta, tambah, selesai }) {
   const jawab = (ok) => {
     if (fase !== 'main') return;
     putarSuara(ok ? 'ding' : 'poof', { volume: ok ? 0.8 : 0.65 });
-    if (ok) { setBenar((b) => [...b, kata]); setKilat('#2EE6A6'); } else { setLewat((b) => [...b, kata]); setKilat('#FF5C5C'); }
+    if (ok) {
+      const nextStreak = streak + 1;
+      const mult = hitungKelipatanCombo(nextStreak);
+      setStreak(nextStreak);
+      setPoinGiliran((p) => p + mult);
+      getar(nextStreak >= 2 ? [20, 20, 40] : 25, nextStreak >= 2 ? 'impactMedium' : 'impactLight');
+      setBenar((b) => [...b, kata]);
+      setKilat('#2EE6A6');
+    } else {
+      setStreak(0);
+      getar(35, 'impactLight');
+      setLewat((b) => [...b, kata]);
+      setKilat('#FF5C5C');
+    }
     setTimeout(() => setKilat(null), 400);
     kataBaru();
   };
   const sensor = useSensorMiring({ aktif: fase === 'main', pantau: fase === 'siap', onBawah: () => jawab(true), onAtas: () => jawab(false) });
 
   function mulaiMain() {
+    setStreak(0);
+    setPoinGiliran(0);
     kataBaru();
     setFase('main');
     putarSuara('startTimer', { volume: 0.75 });
     t.mulai(durasi, () => {
+      getar([40, 30, 50], 'impactMedium');
       putarSuara('whistle', { volume: 0.75 });
       setFase('jeda');
     });
@@ -55,16 +74,16 @@ export default function DahiKataOff({ pemain, opsi, meta, tambah, selesai }) {
     if (fase !== 'hitung' || !dHitung) return;
     putarSuara(dHitung === 3 ? 'tick' : dHitung === 2 ? 'tick2' : 'tick3', { volume: 0.7 });
   }, [fase, dHitung]);
-  const benarRef = useRef(0); benarRef.current = benar.length;
-  useEffect(() => { if (fase === 'jeda' && penebak) tambah(penebak.id, benarRef.current); }, [fase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const poinRef = useRef(0); poinRef.current = poinGiliran;
+  useEffect(() => { if (fase === 'jeda' && penebak && poinRef.current > 0) tambah(penebak.id, poinRef.current); }, [fase]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Bila sensor macet, tampilkan tombol cadangan setelah 1,5 dtk.
+  // Bila sensor macet atau tidak tersedia, langsung tampilkan tombol cadangan.
   useEffect(() => {
     if (fase === 'main') {
-      const tm = setTimeout(() => setShowFallback(sensor.macet || sensor.status === 'tidakAda' || sensor.status === 'ditolak'), 1500);
-      return () => clearTimeout(tm);
+      setShowFallback(sensor.macet || sensor.status === 'tidakAda' || sensor.status === 'ditolak');
+    } else {
+      setShowFallback(false);
     }
-    setShowFallback(false);
   }, [fase, sensor.macet, sensor.status]);
 
   // Kunci orientasi landscape + fullscreen saat main/hitung.
@@ -89,7 +108,7 @@ export default function DahiKataOff({ pemain, opsi, meta, tambah, selesai }) {
       try { screen.orientation?.unlock?.(); } catch {}
       return selesai();
     }
-    setGi(gi + 1); setBenar([]); setLewat([]); setFase('oper');
+    setGi(gi + 1); setBenar([]); setLewat([]); setStreak(0); setPoinGiliran(0); setFase('oper');
   }
 
   if (fase === 'oper') {
@@ -137,7 +156,7 @@ export default function DahiKataOff({ pemain, opsi, meta, tambah, selesai }) {
   if (fase === 'jeda') {
     return (
       <Layar warna={meta.warna}>
-        <Pesan emoji="⏰" judul="Waktu habis!" isi={`${penebak.nama} menjawab benar ${benar.length} kata`} />
+        <Pesan emoji="⏰" judul="Waktu habis!" isi={`${penebak.nama} menjawab benar ${benar.length} kata (+${poinGiliran} poin)`} />
         <Kartu className="text-center font-bold">{benar.length ? benar.join(' · ') : 'Belum ada yang benar 😅'}</Kartu>
         <Tombol warna="#1A1033" onClick={berikut}>{gi + 1 >= antrean.length ? 'Lihat hasil akhir 🏆' : 'Giliran berikutnya ➜'}</Tombol>
       </Layar>
@@ -179,7 +198,10 @@ export default function DahiKataOff({ pemain, opsi, meta, tambah, selesai }) {
       <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
         <p className="text-base font-black sm:text-lg">Beri petunjuk ke {penebak.nama}</p>
         <div key={kata} className="anim-pop break-words text-[clamp(2.5rem,10vw,6.5rem)] font-black leading-none">{kata}</div>
-        <p className="text-lg font-black">✅ {benar.length} &nbsp; ⏭️ {lewat.length}</p>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <p className="text-lg font-black">✅ {benar.length} &nbsp; ⏭️ {lewat.length} &nbsp; ⭐ {poinGiliran}</p>
+          <ComboStreak streak={streak} compact />
+        </div>
         {sensor.macet && <p className="rounded-xl bg-white px-3 py-1 text-xs font-bold">Sensor tidak aktif — ketuk di bawah untuk jawab</p>}
       </div>
 

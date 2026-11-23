@@ -19,6 +19,11 @@ const LABEL_NILAI = {
   bangunan: 'Bangunan',
   fasilitas: 'Fasilitas',
   toko: 'Toko',
+  semua: '🎲 Semua / Random',
+  tongkrongan: '🍻 Tongkrongan',
+  keluarga: '🏠 Keluarga',
+  nostalgia: '📼 Nostalgia',
+  umum: '✨ Umum',
 };
 const huruf = (v) => (typeof v === 'string' ? v.charAt(0).toUpperCase() + v.slice(1) : v);
 /** Tampilan nilai opsi pada tombol pilihan (palet memakai label khusus). */

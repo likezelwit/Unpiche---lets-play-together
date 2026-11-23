@@ -7,7 +7,7 @@ import { TahanLayar } from '@/components/ui/interaksi';
 import { PilihPemain } from '../kit';
 import { acak, antara } from '@/engine/util.js';
 import { ambilKonten } from '@/engine/konten.js';
-import { mulaiTikTik, hentiTikTik, putarSuara } from '@/lib/efek';
+import { getar, mulaiTikTik, hentiTikTik, putarSuara } from '@/lib/efek';
 
 export default function BomEstafetOff({ pemain, meta, tambah, selesai }) {
   const kat = useRef(ambilKonten('kategori_estafet', 100));
@@ -23,7 +23,7 @@ export default function BomEstafetOff({ pemain, meta, tambah, selesai }) {
   useEffect(() => { nyalakan(hidup.length); return () => clearTimeout(timerBom.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (fase === 'meledak') {
-      navigator.vibrate?.([200, 80, 200]);
+      getar([200, 80, 200], 'impactHeavy');
       putarSuara('explosion', { volume: 0.95 });
     } else if (fase === 'selesai') {
       putarSuara('whistle', { volume: 0.75 });

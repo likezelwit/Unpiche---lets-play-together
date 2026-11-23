@@ -1,20 +1,10 @@
 'use client';
 // hooks/useSensorMiring.js — Deteksi HP dimiringkan ke bawah (benar) / ke atas (lewati) untuk Dahi Kata.
-//
-// Perbaikan utama dari versi lama (sesuai keluhan pemain):
-//   • "Miring ke bawah tak terbaca" — diperbaiki dengan memakai dua sinyal:
-//       (a) komponen `z` (arah keluar layar) dari cos(beta)·cos(gamma), DAN
-//       (b) kecepatan sudut (delta) — gerakan CEPAT ke bawah dianggap jawaban "benar" walau nilai z belum mencapai ambang.
-//     Ini menutupi kasus HP yang dimiringkan ke arah lantai tapi nilai z lambat berubah.
-//   • "Sensor terlalu sensitif" — diperbaiki dengan:
-//       - ambang lebih tinggi (0,5 ≈ 30°) untuk pemicu posisi,
-//       - validasi kecepatan: gerakan harus cukup tegas (delta > AMBANG_CEPAT) dalam satu frame,
-//       - histeresis + jeda 0,9 detik antar jawaban,
-//       - netral di-kalibrasi ulang tiap sesi.
-//   • "Miring ke atas salah terbaca miring bawah" — diperbaiki dengan tanda delta: miring bawah = z turun, miring atas = z naik.
-//   • Bila sensor macet 2,5 dtk, tampilkan peringatan & pakai tombol cadangan.
+// Menggunakan sudut elevasi layar (derajat −90°..+90° dari cos(beta)·cos(gamma)) agar akurat
+// di orientasi potret maupun landscape, anti-lockout saat kalibrasi, serta mendukung deviceorientationabsolute.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { volumeSfx } from '@/lib/pengaturan.js';
+import { getar } from '@/lib/efek.js';
 
 let audio = null;
 export function bip(tinggi) {
@@ -32,20 +22,26 @@ export function bip(tinggi) {
   } catch {}
 }
 
-const AMBANG = 0.62;          // sudut miring cukup tegas (~38-40°) agar gerakan kecil tidak terpicu
-const AMBANG_CEPAT_POS = 0.48;// posisi minimal agar gerakan cepat bisa dihitung sebagai jawaban
-const AMBANG_KEMBALI = 0.22;  // harus kembali dekat posisi netral sebelum gerakan berikutnya
-const AMBANG_CEPAT = 0.24;    // kecepatan perubahan z yang benar-benar tegas (bukan goyang tangan)
-const JEDA_MS = 1100;         // jeda antar jawaban agar tidak double-trigger
+const BATAS_NETRAL_DEG = 20;    // netral dikunci di ±20° agar miring ke atas/bawah tak pernah terkunci
+const AMBANG_DEG = 26;          // selisih miring relatif dari netral untuk memicu jawaban
+const AMBANG_MUTLAK_DEG = 38;   // sudut mutlak dari posisi tegak yang pasti memicu jawaban
+const AMBANG_CEPAT_POS_DEG = 18;// posisi minimal saat gerakan cepat terdeteksi
+const AMBANG_CEPAT_VEL_DEG = 10;// perubahan sudut dalam ~75ms untuk gerakan tegas cepat
+const AMBANG_KEMBALI_DEG = 13;  // harus kembali dekat posisi tegak/netral sebelum pemicu berikutnya
+const KALIBRASI_MULAI_MS = 120;
+const KALIBRASI_AKHIR_MS = 600;
+const JEDA_MS = 850;
+
+const jepit = (v, min, max) => Math.max(min, Math.min(max, v));
 
 export function useSensorMiring({ aktif, pantau = false, onBawah, onAtas }) {
   const [status, setStatus] = useState('belum'); // belum | aktif | ditolak | tidakAda
-  const [nilai, setNilai] = useState(0);         // selisih dari netral, untuk tampilan uji (−1..1)
-  const [terakhir, setTerakhir] = useState(null); // 'bawah' | 'atas' (untuk umpan balik visual)
-  const [macet, setMacet] = useState(false); // true = aktif tapi tidak ada data sensor sama sekali
+  const [nilai, setNilai] = useState(0);         // nilai terskala −1..1 untuk indikator PanelSensor
+  const [terakhir, setTerakhir] = useState(null); // 'bawah' | 'atas'
+  const [macet, setMacet] = useState(false);     // true = aktif tapi tidak ada data sensor sama sekali
   const cb = useRef({ onBawah, onAtas });
   cb.current = { onBawah, onAtas };
-  const st = useRef({ halus: null, netral: 0, siap: false, jeda: 0, mulai: 0, sebelum: null });
+  const st = useRef({ halus: null, netral: 0, siap: false, jeda: 0, mulai: 0, sebelum: null, waktuSebelum: 0, sampelKalibrasi: [] });
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -57,57 +53,155 @@ export function useSensorMiring({ aktif, pantau = false, onBawah, onAtas }) {
     try {
       if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
         const r = await DeviceOrientationEvent.requestPermission();
+        if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+          try { await DeviceMotionEvent.requestPermission(); } catch {}
+        }
         setStatus(r === 'granted' ? 'aktif' : 'ditolak');
         return r === 'granted';
       }
       return true;
-    } catch { setStatus('ditolak'); return false; }
+    } catch {
+      setStatus('ditolak');
+      return false;
+    }
   }, []);
 
-  useEffect(() => { if (aktif) st.current = { halus: null, netral: 0, siap: false, jeda: 0, mulai: performance.now(), sebelum: null }; }, [aktif]);
+  useEffect(() => {
+    if (aktif) {
+      st.current = {
+        halus: null,
+        netral: 0,
+        siap: false,
+        jeda: 0,
+        mulai: performance.now(),
+        sebelum: null,
+        waktuSebelum: 0,
+        sampelKalibrasi: [],
+      };
+      setTerakhir(null);
+      setNilai(0);
+    }
+  }, [aktif]);
 
   useEffect(() => {
     if ((!aktif && !pantau) || status !== 'aktif') return;
-    let tampil = 0, lihatData = false;
+    let tampil = 0;
+    let lihatData = false;
+    let terimaPrimary = false;
+    let clearTerakhirTimer = null;
     setMacet(false);
-    const cek = setTimeout(() => { if (!lihatData) setMacet(true); }, 2500);
-    const tangani = (e) => {
-      if (e.beta == null || e.gamma == null) return;
-      if (!lihatData) { lihatData = true; setMacet(false); }
-      const n = Math.cos((e.beta * Math.PI) / 180) * Math.cos((e.gamma * Math.PI) / 180);
+
+    const cek = setTimeout(() => {
+      if (!lihatData) setMacet(true);
+    }, 2200);
+
+    const prosesEvent = (e, dariPrimary) => {
+      if (e.beta == null || e.gamma == null || !Number.isFinite(e.beta) || !Number.isFinite(e.gamma)) return;
+      if (dariPrimary) terimaPrimary = true;
+      else if (terimaPrimary) return;
+
+      if (!lihatData) {
+        lihatData = true;
+        setMacet(false);
+      }
+
+      // Komponen Z gravitasi (cos(beta)·cos(gamma)) diubah ke sudut elevasi layar (−90°..+90°).
+      // 0° = layar tegak menghadap teman, negatif = miring ke bawah (Benar), positif = ke atas (Lewati).
+      const cosZ = jepit(Math.cos((e.beta * Math.PI) / 180) * Math.cos((e.gamma * Math.PI) / 180), -1, 1);
+      const deg = (Math.asin(cosZ) * 180) / Math.PI;
       const s = st.current;
-      s.halus = s.halus == null ? n : s.halus + (n - s.halus) * 0.22;
+      s.halus = s.halus == null ? deg : s.halus + (deg - s.halus) * 0.34;
       const sekarang = performance.now();
 
-      if (!aktif) { setNilai(Math.max(-1, Math.min(1, s.halus))); return; }
-
-      // 1) Kalibrasi: 1000 ms pertama agar posisi di dahi stabil dulu
-      if (sekarang - s.mulai < 1000) { s.netral = s.halus; s.sebelum = s.halus; return; }
-      const d = s.halus - s.netral;
-      if (sekarang - tampil > 80) {
-        const delta = s.sebelum != null ? (s.halus - s.sebelum) : 0;
-        tampil = sekarang; setNilai(Math.max(-1, Math.min(1, d)));
-        // 2) Wajib kembali ke dekat netral dulu
-        if (Math.abs(d) < AMBANG_KEMBALI) {
-          s.siap = true;
-          s.netral += d * 0.008;
-          s.sebelum = s.halus;
-          return;
+      if (!aktif) {
+        if (sekarang - tampil > 50) {
+          tampil = sekarang;
+          setNilai(jepit(s.halus / 42, -1, 1));
         }
-        if (!s.siap || sekarang < s.jeda) { s.sebelum = s.halus; return; }
-        // 3) Validasi: harus miring jauh (>= AMBANG), atau cukup miring + gerakan sangat tegas
-        const tegas = Math.abs(d) >= AMBANG_CEPAT_POS && Math.abs(delta) >= AMBANG_CEPAT && Math.sign(delta) === Math.sign(d);
-        const posisiCukup = Math.abs(d) >= AMBANG;
-        if (!tegas && !posisiCukup) { s.sebelum = s.halus; return; }
-        if (d < 0) { s.siap = false; s.jeda = sekarang + JEDA_MS; setTerakhir('bawah'); bip(true); navigator.vibrate?.(60); cb.current.onBawah?.(); }
-        else { s.siap = false; s.jeda = sekarang + JEDA_MS; setTerakhir('atas'); bip(false); navigator.vibrate?.([30, 30]); cb.current.onAtas?.(); }
-        s.sebelum = s.halus;
-      } else {
-        s.sebelum = s.halus;
+        return;
       }
+
+      // 1) Kalibrasi netral singkat (120..600 ms) saat HP ditaruh di dahi, lalu jepit di ±20°
+      const umur = sekarang - s.mulai;
+      if (umur < KALIBRASI_AKHIR_MS) {
+        if (umur >= KALIBRASI_MULAI_MS) s.sampelKalibrasi.push(s.halus);
+        const rata = s.sampelKalibrasi.length
+          ? s.sampelKalibrasi.reduce((a, b) => a + b, 0) / s.sampelKalibrasi.length
+          : s.halus;
+        s.netral = jepit(rata, -BATAS_NETRAL_DEG, BATAS_NETRAL_DEG);
+        s.sebelum = s.halus;
+        s.waktuSebelum = sekarang;
+        return;
+      }
+
+      const d = s.halus - s.netral;
+      if (sekarang - tampil > 50) {
+        tampil = sekarang;
+        setNilai(jepit(d / 40, -1, 1));
+      }
+
+      // Hitung kecepatan sudut dalam jendela ~75 ms (tidak ditimpa tiap frame 16 ms)
+      let delta = 0;
+      const dt = sekarang - (s.waktuSebelum || sekarang);
+      if (s.sebelum != null && dt >= 75) {
+        delta = s.halus - s.sebelum;
+        s.sebelum = s.halus;
+        s.waktuSebelum = sekarang;
+      } else if (s.sebelum == null) {
+        s.sebelum = s.halus;
+        s.waktuSebelum = sekarang;
+      }
+
+      // 2) Histeresis: harus kembali dekat netral/tegak sebelum memicu lagi
+      if (Math.abs(d) <= AMBANG_KEMBALI_DEG || Math.abs(s.halus) <= 15) {
+        s.siap = true;
+        s.netral = jepit(s.netral + d * 0.015, -BATAS_NETRAL_DEG, BATAS_NETRAL_DEG);
+        return;
+      }
+
+      if (!s.siap || sekarang < s.jeda) return;
+
+      // 3) Deteksi miring ke bawah (Benar) atau ke atas (Lewati)
+      const picuBawah =
+        d <= -AMBANG_DEG ||
+        s.halus <= -AMBANG_MUTLAK_DEG ||
+        (d <= -AMBANG_CEPAT_POS_DEG && s.halus <= -14 && delta <= -AMBANG_CEPAT_VEL_DEG);
+      const picuAtas =
+        d >= AMBANG_DEG ||
+        s.halus >= AMBANG_MUTLAK_DEG ||
+        (d >= AMBANG_CEPAT_POS_DEG && s.halus >= 14 && delta >= AMBANG_CEPAT_VEL_DEG);
+
+      if (!picuBawah && !picuAtas) return;
+
+      s.siap = false;
+      s.jeda = sekarang + JEDA_MS;
+      clearTimeout(clearTerakhirTimer);
+
+      if (picuBawah) {
+        setTerakhir('bawah');
+        bip(true);
+        getar(50, 'impactMedium');
+        cb.current.onBawah?.();
+      } else {
+        setTerakhir('atas');
+        bip(false);
+        getar([30, 30], 'impactLight');
+        cb.current.onAtas?.();
+      }
+      clearTerakhirTimer = setTimeout(() => setTerakhir(null), 650);
     };
-    window.addEventListener('deviceorientation', tangani);
-    return () => { clearTimeout(cek); window.removeEventListener('deviceorientation', tangani); };
+
+    const tanganiUtama = (e) => prosesEvent(e, true);
+    const tanganiAbs = (e) => prosesEvent(e, false);
+    window.addEventListener('deviceorientation', tanganiUtama);
+    window.addEventListener('deviceorientationabsolute', tanganiAbs);
+
+    return () => {
+      clearTimeout(cek);
+      clearTimeout(clearTerakhirTimer);
+      window.removeEventListener('deviceorientation', tanganiUtama);
+      window.removeEventListener('deviceorientationabsolute', tanganiAbs);
+    };
   }, [aktif, pantau, status]);
 
   return { status, mintaIzin, nilai, terakhir, macet };

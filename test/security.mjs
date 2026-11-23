@@ -391,8 +391,8 @@ await tesAsync('HTTP Security Headers di next.config.mjs lengkap tanpa X-Powered
   const hMap = Object.fromEntries(rules[0].headers.map((h) => [h.key.toLowerCase(), h.value]));
   assert.ok(hMap['content-security-policy'], 'CSP harus ada');
   assert.ok(hMap['content-security-policy'].includes("object-src 'none'"));
-  assert.ok(hMap['content-security-policy'].includes("frame-ancestors 'self'"));
-  assert.equal(hMap['x-frame-options'], 'SAMEORIGIN');
+  assert.ok(hMap['content-security-policy'].includes("frame-ancestors 'self' https://aistudio.google.com"));
+  assert.equal(hMap['x-frame-options'], undefined);
   assert.equal(hMap['x-content-type-options'], 'nosniff');
   assert.ok(hMap['referrer-policy']);
   assert.ok(hMap['permissions-policy'] && hMap['permissions-policy'].includes('camera=(self)') && hMap['permissions-policy'].includes('microphone=(self)'));

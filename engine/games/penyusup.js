@@ -45,13 +45,14 @@ export default {
   //   durasiPeran     : durasi (detik) fase lihat kata/peran di awal (default 15)
   opsi: {
     modePeran: ['klasik', 'atur_peran'],
+    kategori: ['semua', 'tongkrongan', 'keluarga', 'nostalgia', 'umum'],
     penyusup: { min: 0, maks: 9 },
     mrWhite: { min: 0, maks: 9 },
     durasiPetunjuk: { min: 10, maks: 180 },
     durasiVoting: { min: 10, maks: 180 },
     durasiPeran: { min: 10, maks: 180 },
   },
-  bawaan: { modePeran: 'klasik', penyusup: 1, mrWhite: 0, durasiPetunjuk: 25, durasiVoting: 45, durasiPeran: 15 },
+  bawaan: { modePeran: 'klasik', kategori: 'semua', penyusup: 1, mrWhite: 0, durasiPetunjuk: 25, durasiVoting: 45, durasiPeran: 15 },
   validasi: (pengaturan, jumlah) => validasiPeran(pengaturan, jumlah),
 
   buat(ctx) {
@@ -139,8 +140,8 @@ export default {
           const nPeny = komposisi.penyusup;
           ids.forEach((id, i) => { peran[id] = i < nPeny ? 'penyusup' : 'warga'; });
         } else {
-          // Ambil pasangan kata yang belum dipakai di sesi ini (riwayat).
-          const semua = await ctx.konten('pasangan_kata', 200);
+          // Ambil pasangan kata sesuai tema & kata kustom yang belum terpakai di sesi ini.
+          const semua = await ctx.konten('pasangan_kata', 200, { kategori: ctx.pengaturan.kategori, kataKustom: ctx.pengaturan.kataKustom });
           const belumTerpakai = semua.filter((p) => !riwayat.some((r) => r.kataWarga === p.kataWarga && r.kataPenyusup === p.kataPenyusup));
           const pasangan = (belumTerpakai.length ? belumTerpakai : semua)[0] ?? { kataWarga: 'Kucing', kataPenyusup: 'Lemari' };
           riwayat.push({ kataWarga: pasangan.kataWarga, kataPenyusup: pasangan.kataPenyusup });

@@ -11,10 +11,11 @@ export const metadata = {
   },
   icons: {
     icon: [
+      { url: '/favicon.ico', sizes: 'any' },
       { url: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
       { url: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' },
     ],
-    shortcut: '/pwa-192x192.png',
+    shortcut: '/favicon.ico',
     apple: '/apple-touch-icon.png',
   },
 };

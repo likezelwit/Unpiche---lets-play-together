@@ -4,9 +4,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, BarWaktu, Pesan, Kartu, Detik } from '@/components/ui';
+import ComboStreak from '@/components/ui/ComboStreak';
 import { useSensorMiring } from '@/hooks/useSensorMiring';
 import PanelSensor from './PanelSensor';
-import { putarSuara } from '@/lib/efek';
+import { getar, putarSuara } from '@/lib/efek';
 
 export default function DahiKata({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
@@ -33,16 +34,17 @@ export default function DahiKata({ s, meta }) {
   useEffect(() => {
     if (s.benar.length > awal.current.benar) {
       setKilat('#2EE6A6');
-      navigator.vibrate?.(80);
+      getar((s.streak || 0) >= 2 ? [25, 20, 45] : 30, (s.streak || 0) >= 2 ? 'impactMedium' : 'impactLight');
       putarSuara('ding', { volume: 0.8 });
     } else if (s.lewat.length > awal.current.lewat) {
       setKilat('#FF5C5C');
+      getar(25, 'impactLight');
       putarSuara('poof', { volume: 0.65 });
     }
     awal.current = { benar: s.benar.length, lewat: s.lewat.length };
     const t = setTimeout(() => setKilat(null), 450);
     return () => clearTimeout(t);
-  }, [s.benar.length, s.lewat.length]);
+  }, [s.benar.length, s.lewat.length, s.streak]);
 
   useEffect(() => {
     if (s.fase === 'main') putarSuara('startTimer', { volume: 0.75 });
@@ -57,10 +59,10 @@ export default function DahiKata({ s, meta }) {
 
   useEffect(() => {
     if (sayaPenebak && s.fase === 'main') {
-      const t = setTimeout(() => setShowFallback(sensor.macet || sensor.status === 'tidakAda' || sensor.status === 'ditolak'), 1500);
-      return () => clearTimeout(t);
+      setShowFallback(sensor.macet || sensor.status === 'tidakAda' || sensor.status === 'ditolak');
+    } else {
+      setShowFallback(false);
     }
-    setShowFallback(false);
   }, [sayaPenebak, s.fase, sensor.macet, sensor.status]);
 
   useEffect(() => {
@@ -158,7 +160,10 @@ export default function DahiKata({ s, meta }) {
       <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
         <p className="text-base font-black sm:text-lg">{sayaPenebak ? 'Kamu menebak — layar menghadap teman!' : `Beri petunjuk ke ${s.penebakNama}`}</p>
         <div key={s.kata} className="anim-pop break-words text-[clamp(2.5rem,10vw,6.5rem)] font-black leading-none">{s.kata}</div>
-        <p className="text-lg font-black">✅ {s.benar.length} &nbsp; ⏭️ {s.lewat.length}</p>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <p className="text-lg font-black">✅ {s.benar.length} &nbsp; ⏭️ {s.lewat.length}</p>
+          <ComboStreak streak={s.streak || 0} compact />
+        </div>
         {sayaPenebak && sensor.macet && <p className="rounded-xl bg-white px-3 py-1 text-xs font-bold">Sensor tidak aktif — ketuk di bawah untuk jawab</p>}
       </div>
 

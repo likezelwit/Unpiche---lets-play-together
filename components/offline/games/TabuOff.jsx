@@ -2,41 +2,57 @@
 // Tabu versi 1 HP: pemberi petunjuk memegang HP (layar menghadap dirinya), yang lain menebak & berteriak TABU.
 import { useEffect, useRef, useState } from 'react';
 import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
+import ComboStreak, { hitungKelipatanCombo } from '@/components/ui/ComboStreak';
 import { BarSisa, OperHP, useTimer, acak, buatAntrean, tukarGiliranAntrean } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
-import { putarSuara } from '@/lib/efek';
+import { getar, putarSuara } from '@/lib/efek';
 
 export default function TabuOff({ pemain, opsi, meta, tambah, selesai }) {
   const [antrean, setAntrean] = useState(() => buatAntrean(pemain, opsi.ronde, acak));
-  const kartu = useRef(ambilKonten('tabu', 100));
+  const kartu = useRef(ambilKonten('tabu', 100, { kategori: opsi.kategori, kataKustom: opsi.kataKustom }));
   const [gi, setGi] = useState(0);
   const [fase, setFase] = useState('oper'); // oper | siap | main | jeda
   const [k, setK] = useState(null);
   const [h, setH] = useState({ benar: 0, tabu: 0, lewat: 0 });
+  const [streak, setStreak] = useState(0);
   const t = useTimer();
   const giver = pemain.find((p) => p.id === antrean[gi]);
   const durasi = opsi.durasi * 1000;
-  const hRef = useRef(h); hRef.current = h;
 
   const berikutnya = () => setK(kartu.current.pop() ?? { kata: 'Kartu habis', terlarang: [] });
   const catat = (jenis) => {
     putarSuara(jenis === 'benar' ? 'ding' : jenis === 'tabu' ? 'fart' : 'poof', { volume: 0.75 });
     setH((x) => ({ ...x, [jenis]: x[jenis] + 1 }));
-    if (jenis === 'benar') tambah(giver.id, 1); else if (jenis === 'tabu') tambah(giver.id, -1);
+    if (jenis === 'benar') {
+      const nextStreak = streak + 1;
+      const mult = hitungKelipatanCombo(nextStreak);
+      setStreak(nextStreak);
+      getar(nextStreak >= 2 ? [20, 20, 40] : 20, nextStreak >= 2 ? 'impactMedium' : 'impactLight');
+      tambah(giver.id, mult);
+    } else if (jenis === 'tabu') {
+      setStreak(0);
+      getar([50, 30, 50], 'impactHeavy');
+      tambah(giver.id, -1);
+    } else {
+      setStreak(0);
+      getar(15, 'impactLight');
+    }
     berikutnya();
   };
   function mulaiMain() {
+    setStreak(0);
     berikutnya();
     setFase('main');
     putarSuara('startTimer', { volume: 0.75 });
     t.mulai(durasi, () => {
+      getar([35, 25, 45], 'impactMedium');
       putarSuara('whistle', { volume: 0.75 });
       setFase('jeda');
     });
   }
   function berikut() {
     if (gi + 1 >= antrean.length) return selesai();
-    setGi(gi + 1); setH({ benar: 0, tabu: 0, lewat: 0 }); setFase('oper');
+    setGi(gi + 1); setH({ benar: 0, tabu: 0, lewat: 0 }); setStreak(0); setFase('oper');
   }
   useEffect(() => () => t.henti(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -73,10 +89,13 @@ export default function TabuOff({ pemain, opsi, meta, tambah, selesai }) {
           {k?.terlarang.map((x) => <li key={x} className="rounded-lg bg-[#FF5C5C] px-4 py-1 text-xl font-black text-white">🚫 {x}</li>)}
         </ul>
       </Kartu>
-      <p className="text-center font-black">✅ {h.benar} · 🚫 {h.tabu} · ⏭️ {h.lewat}</p>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <p className="text-center font-black">✅ {h.benar} · 🚫 {h.tabu} · ⏭️ {h.lewat}</p>
+        <ComboStreak streak={streak} compact />
+      </div>
       <div className="grid grid-cols-3 gap-2">
         <Tombol cepat tanpaSuara warna="#FFFFFF" terang={false} className="!px-2 !py-4 !text-lg" onClick={() => catat('lewat')}>⏭ Lewati</Tombol>
-        <Tombol cepat tanpaSuara warna="#FF3B3B" className="!px-2 !py-4 !text-lg" onClick={() => { navigator.vibrate?.(50); catat('tabu'); }}>🚫 Tabu!</Tombol>
+        <Tombol cepat tanpaSuara warna="#FF3B3B" className="!px-2 !py-4 !text-lg" onClick={() => catat('tabu')}>🚫 Tabu!</Tombol>
         <Tombol cepat tanpaSuara warna="#2EE6A6" terang={false} className="!px-2 !py-4 !text-lg" onClick={() => catat('benar')}>✅ Benar</Tombol>
       </div>
       <p className="text-center text-sm font-bold">Teman yang mendengar kata terlarang boleh teriak “TABU!” — pemberi menekan tombol 🚫 (−1 poin).</p>

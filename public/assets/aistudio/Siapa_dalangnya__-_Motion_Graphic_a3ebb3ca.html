@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Siapa dalangnya? - Motion Graphic</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@800&display=swap">
+<style>
+:root{--base:#C1121F;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;background:#5c0a12;font-family:system-ui,sans-serif}
+body{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+canvas{width:100%;max-width:min(1080px,100vh);height:auto;display:block}
+.info{color:#f2b8bd;font-size:13px;padding:0 12px 10px;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1080"></canvas>
+<div class="info">1080×1080 (1:1) · 30 fps · durasi 4 detik (120 frame) · loop</div>
+<script>
+const W=1080,H=1080,FPS=30,DUR=4,FF='Poppins,system-ui,sans-serif';
+const GOLD='#F2C14E',LX=625,LY=365,LR=108;
+const ctx=document.getElementById('c').getContext('2d');
+const cl=v=>Math.max(0,Math.min(1,v)),seg=(t,a,b)=>cl((t-a)/(b-a));
+function blink(t){ // kedip ganda lalu kedip tunggal
+  let b=0;[[1,1.18],[1.3,1.48],[3.1,3.3]].forEach(w=>{b=Math.max(b,Math.sin(Math.PI*seg(t,w[0],w[1])));});
+  return 1-.93*b;
+}
+function bg(){
+  const g=ctx.createRadialGradient(540,430,80,540,500,820);g.addColorStop(0,'#E5383B');g.addColorStop(.55,'#C1121F');g.addColorStop(1,'#6E0A12');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(90,0,12,.28)';ctx.textAlign='center';ctx.textBaseline='middle';
+  [[90,120,110,-.3],[990,140,90,.35],[60,520,80,.25],[1020,520,120,-.2],[110,820,100,.3],[980,830,90,-.35],[300,60,70,.2],[800,70,80,-.25]].forEach(q=>{
+    ctx.save();ctx.translate(q[0],q[1]);ctx.rotate(q[3]);ctx.font='800 '+q[2]+'px '+FF;ctx.fillText('?',0,0);ctx.restore();});
+  ctx.fillStyle='#6b0a12';ctx.fillRect(0,880,W,200);
+  ctx.fillStyle='#ff6b6b';ctx.fillRect(0,880,W,6);
+}
+function eye(x,y,side,bl){
+  ctx.save();ctx.translate(x,y);
+  ctx.shadowColor='rgba(255,255,255,.95)';ctx.shadowBlur=26;
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,0,38,24*bl,0,0,7);ctx.fill();
+  ctx.shadowColor='transparent';
+  if(bl>.35){ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(-side*3,2,10,Math.min(13,24*bl),0,0,7);ctx.fill();}
+  const ox=side*44,ix=-side*44; // kelopak marah: sisi dalam lebih turun
+  ctx.fillStyle='#000';ctx.beginPath();ctx.moveTo(ox,-34);ctx.lineTo(ix,-34);ctx.lineTo(ix,8);ctx.closePath();ctx.fill();
+  ctx.restore();
+}
+function character(bl){
+  // jubah
+  ctx.fillStyle='#101015';ctx.beginPath();ctx.moveTo(110,880);ctx.bezierCurveTo(130,640,290,520,380,470);ctx.lineTo(700,470);ctx.bezierCurveTo(790,520,950,640,970,880);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#22222c';ctx.lineWidth=6;ctx.lineCap='round';
+  [[250,880,300,700,360,560],[400,880,420,720,440,580],[680,880,660,720,640,580],[830,880,780,700,720,560]].forEach(f=>{ctx.beginPath();ctx.moveTo(f[0],f[1]);ctx.quadraticCurveTo(f[2],f[3],f[4],f[5]);ctx.stroke();});
+  // tudung
+  ctx.fillStyle='#17171e';ctx.strokeStyle='#2b2b36';ctx.lineWidth=7;
+  ctx.beginPath();ctx.moveTo(300,530);ctx.bezierCurveTo(240,380,290,150,540,100);ctx.bezierCurveTo(790,150,840,380,780,530);ctx.bezierCurveTo(700,575,380,575,300,530);ctx.closePath();ctx.fill();ctx.stroke();
+  // wajah gelap
+  ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(540,365,150,180,0,0,7);ctx.fill();
+  eye(480,350,-1,bl);
+  // gagang + lensa
+  ctx.save();ctx.strokeStyle='#5b3a1e';ctx.lineWidth=30;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(LX+74,LY+74);ctx.lineTo(820,565);ctx.stroke();
+  ctx.strokeStyle=GOLD;ctx.lineWidth=34;ctx.beginPath();ctx.moveTo(LX+LR*.74,LY+LR*.74);ctx.lineTo(LX+LR*.74+34,LY+LR*.74+34);ctx.stroke();ctx.restore();
+  ctx.save();ctx.beginPath();ctx.arc(LX,LY,LR-9,0,7);ctx.clip();
+  ctx.fillStyle='#050507';ctx.fillRect(LX-LR,LY-LR,LR*2,LR*2);
+  ctx.translate(LX,LY);ctx.scale(1.7,1.7);ctx.translate(-LX,-LY);eye(600,350,1,bl);
+  ctx.restore();
+  ctx.fillStyle='rgba(255,255,255,.06)';ctx.beginPath();ctx.arc(LX,LY,LR-9,0,7);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=8;ctx.beginPath();ctx.arc(LX,LY,LR-26,Math.PI*1.1,Math.PI*1.4);ctx.stroke();
+  ctx.strokeStyle=GOLD;ctx.lineWidth=18;ctx.beginPath();ctx.arc(LX,LY,LR,0,7);ctx.stroke();
+  ctx.strokeStyle='#a87b1f';ctx.lineWidth=4;ctx.beginPath();ctx.arc(LX,LY,LR+8,0,7);ctx.stroke();
+  // lengan + tangan
+  ctx.strokeStyle='#13131a';ctx.lineWidth=130;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(860,640);ctx.lineTo(910,830);ctx.stroke();
+  ctx.fillStyle='#1b1b23';ctx.strokeStyle='#2e2e3a';ctx.lineWidth=5;
+  ctx.beginPath();ctx.ellipse(822,578,50,42,.5,0,7);ctx.fill();ctx.stroke();
+  ctx.beginPath();for(let i=0;i<3;i++){ctx.moveTo(796+i*22,552+i*14);ctx.lineTo(808+i*22,578+i*14);}ctx.stroke();
+}
+function text(){
+  ctx.font='800 92px '+FF;const a='Siapa dalangnya',b='?';
+  const wa=ctx.measureText(a).width,wb=ctx.measureText(b).width,tot=wa+wb+4,s=Math.min(1,940/tot),x0=-tot/2;
+  ctx.save();ctx.translate(540,982);ctx.scale(s,s);ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineJoin='round';
+  ctx.fillStyle='#000';for(let i=10;i>0;i--){ctx.fillText(a,x0+i*.5,i);ctx.fillText(b,x0+wa+4+i*.5,i);}
+  ctx.lineWidth=16;ctx.strokeStyle='#000';ctx.strokeText(a,x0,0);ctx.strokeText(b,x0+wa+4,0);
+  ctx.fillStyle='#fff';ctx.fillText(a,x0,0);ctx.fillStyle='#FFD60A';ctx.fillText(b,x0+wa+4,0);
+  ctx.restore();
+}
+function draw(t){bg();character(blink(t));text();}
+let last=-1,start=performance.now();
+function loop(now){
+  const t=((now-start)/1000)%DUR,f=Math.floor(t*FPS);
+  if(f!==last){last=f;draw(f/FPS);}
+  requestAnimationFrame(loop);
+}
+(document.fonts?document.fonts.load('800 92px Poppins').catch(()=>{}):Promise.resolve()).then(()=>{start=performance.now();requestAnimationFrame(loop);});
+</script>
+</body>
+</html>

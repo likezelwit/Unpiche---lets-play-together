@@ -9,7 +9,8 @@ import { aturIzinKategori, cekIzinSemua, usePengaturan } from '@/hooks/useIzin';
 import { usePopUp } from './index';
 import { PWAInstallButton, StatusKoneksiChip } from './PWAStatus';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { putarSuara } from '@/lib/efek';
+import { getar, putarSuara } from '@/lib/efek';
+import { toggleMusikLatar } from '@/lib/musik';
 
 const KUNCI_LAPORAN = 'unpiche_laporan_masukan_v1';
 
@@ -75,7 +76,7 @@ export default function Setting({ buka, onTutup }) {
 
   useEffect(() => {
     if (buka) {
-      putarSuara('hotOpen', { volume: 0.65 });
+      putarSuara('cassetteOpen', { volume: 0.7 });
       cekIzinSemua().catch(() => {});
       try {
         const raw = JSON.parse(localStorage.getItem(KUNCI_LAPORAN) || '[]');
@@ -139,7 +140,7 @@ export default function Setting({ buka, onTutup }) {
     <div style={{ background: tema.latar, color: tema.teks }} className="fixed inset-0 z-[110] flex flex-col overflow-y-auto">
       <header className="mx-auto flex w-full max-w-md items-center justify-between gap-2 px-5 pb-3 pt-[max(1.25rem,env(safe-area-inset-top))]">
         <h2 className="text-3xl font-black tracking-tight">⚙️ {id ? 'Pengaturan' : 'Settings'}</h2>
-        <button onClick={() => { putarSuara('hotClose', { volume: 0.65 }); onTutup?.(); }} aria-label="Tutup pengaturan"
+        <button onClick={() => { putarSuara('cassetteClose', { volume: 0.7 }); onTutup?.(); }} aria-label="Tutup pengaturan"
           className="grid min-h-[48px] min-w-[48px] place-items-center rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-3 text-lg font-black text-white shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]">✕</button>
       </header>
 
@@ -199,12 +200,48 @@ export default function Setting({ buka, onTutup }) {
         )}
 
         {tab === 'suara' && (
-          <div className="flex flex-col gap-4 rounded-2xl border-4 border-[#1A1033] bg-white p-4 text-[#1A1033] shadow-[5px_5px_0_#1A1033]">
-            <BarisVolume judul="Master Volume" nilai={p.masterVolume ?? 1} onUbah={(v) => set({ masterVolume: v })} emoji="🔊" />
-            <BarisVolume judul="Music Volume" nilai={p.musikVolume ?? 0.6} onUbah={(v) => set({ musikVolume: v })} emoji="🎵" />
-            <BarisVolume judul="Sound Effect Volume" nilai={p.sfxVolume ?? 1} onUbah={(v) => set({ sfxVolume: v })} emoji="✨" />
-            <BarisVolume judul="Voice / Speech Volume" nilai={p.voiceVolume ?? 1} onUbah={(v) => set({ voiceVolume: v })} emoji="🗣️" />
-            <p className="text-xs font-bold opacity-70">Master mengatur semua volume. Turunkan ke 0 untuk bisu total.</p>
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-4 rounded-2xl border-4 border-[#1A1033] bg-white p-4 text-[#1A1033] shadow-[5px_5px_0_#1A1033]">
+              <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-[#1A1033] bg-[#FFF8E7] p-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-black">🎧 {id ? 'Musik Latar Lo-Fi' : 'Lo-Fi Background Music'}</p>
+                  <p className="text-xs font-bold opacity-70">{id ? 'Alunan santai & menenangkan sepanjang permainan.' : 'Calming lo-fi track throughout gameplay.'}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { getar(15, 'impactLight'); putarSuara('panelTap1', { volume: 0.6 }); toggleMusikLatar(); }}
+                  aria-pressed={p.musikAktif !== false}
+                  className={`min-h-[42px] shrink-0 rounded-xl border-2 border-[#1A1033] px-3.5 text-xs font-black transition active:translate-y-[1px] ${p.musikAktif !== false ? 'bg-[#2EE6A6] text-[#1A1033] shadow-[2px_2px_0_#1A1033]' : 'bg-white text-[#1A1033]'}`}
+                >
+                  {p.musikAktif !== false ? '🎵 Aktif' : '🔇 Mati'}
+                </button>
+              </div>
+              <BarisVolume judul="Master Volume" nilai={p.masterVolume ?? 1} onUbah={(v) => set({ masterVolume: v })} emoji="🔊" />
+              <BarisVolume judul="Music Volume (Lo-Fi)" nilai={p.musikVolume ?? 0.6} onUbah={(v) => set({ musikVolume: v })} emoji="🎵" />
+              <BarisVolume judul="Sound Effect Volume" nilai={p.sfxVolume ?? 1} onUbah={(v) => set({ sfxVolume: v })} emoji="✨" />
+              <BarisVolume judul="Voice / Speech Volume" nilai={p.voiceVolume ?? 1} onUbah={(v) => set({ voiceVolume: v })} emoji="🗣️" />
+              <p className="text-xs font-bold opacity-70">Master mengatur semua volume. Turunkan ke 0 untuk bisu total.</p>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 rounded-2xl border-4 border-[#1A1033] bg-white p-4 text-[#1A1033] shadow-[5px_5px_0_#1A1033]">
+              <div className="min-w-0">
+                <p className="text-sm font-black">📳 {id ? 'Getaran & Haptik Sentuh' : 'Haptic Vibration Feedback'}</p>
+                <p className="text-xs font-bold opacity-70">{id ? 'Getar halus saat menekan tombol, kombo, dan menang.' : 'Tactile feedback on buttons, combos, and wins.'}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const baru = p.haptikAktif === false;
+                  set({ haptikAktif: baru });
+                  putarSuara(baru ? 'switchOn' : 'switchOff', { volume: 0.65 });
+                  if (baru) getar(30, 'impactMedium');
+                }}
+                aria-pressed={p.haptikAktif !== false}
+                className={`min-h-[42px] shrink-0 rounded-xl border-2 border-[#1A1033] px-3.5 text-xs font-black transition active:translate-y-[1px] ${p.haptikAktif !== false ? 'bg-[#FFE14D] text-[#1A1033] shadow-[2px_2px_0_#1A1033]' : 'bg-white text-[#1A1033]'}`}
+              >
+                {p.haptikAktif !== false ? '📳 Aktif' : '🚫 Mati'}
+              </button>
+            </div>
           </div>
         )}
 
@@ -214,10 +251,33 @@ export default function Setting({ buka, onTutup }) {
               <p className="mb-3 text-base font-black">🎨 {id ? 'Tema' : 'Theme'}</p>
               <div className="grid grid-cols-3 gap-2">
                 {TEMA_PILIHAN.map((t) => (
-                  <button key={t.id} onClick={() => { putarSuara('panelTap1', { volume: 0.65 }); set({ tema: t.id }); }} aria-pressed={p.tema === t.id}
+                  <button key={t.id} onClick={() => { getar(12, 'impactLight'); putarSuara('panelTap1', { volume: 0.65 }); set({ tema: t.id }); }} aria-pressed={p.tema === t.id}
                     className={`flex flex-col items-center gap-1.5 rounded-xl border-4 border-[#1A1033] px-2 py-3 transition ${p.tema === t.id ? 'bg-[#FFE14D] shadow-[3px_3px_0_#1A1033]' : 'bg-[#FFF8E7]'}`}>
                     <span className="h-8 w-8 rounded-full border-2 border-[#1A1033]" style={{ background: t.warna }} />
                     <span className="text-xs font-black">{t.nama}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="rounded-2xl border-4 border-[#1A1033] bg-white p-4 text-[#1A1033] shadow-[5px_5px_0_#1A1033]">
+              <p className="mb-1 text-base font-black">⚡ {id ? 'Optimasi Animasi Grid' : 'Grid Animation Saver'}</p>
+              <p className="mb-3 text-xs font-bold opacity-70">
+                {id ? 'Hemat baterai & cegah lag di HP menengah dengan memakai poster statis pada daftar kartu beranda (pratinjau penuh tetap bergerak).' : 'Save battery on mid-range phones by using posters on the game grid.'}
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { id: 'auto', nama: id ? '🤖 Otomatis' : 'Auto' },
+                  { id: 'hemat', nama: id ? '🔋 Hemat' : 'Battery Saver' },
+                  { id: 'penuh', nama: id ? '✨ Penuh' : 'Always On' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => { getar(12, 'impactLight'); putarSuara('panelTap1', { volume: 0.65 }); set({ hematAnimasi: opt.id }); }}
+                    aria-pressed={(p.hematAnimasi || 'auto') === opt.id}
+                    className={`min-h-[44px] rounded-xl border-4 border-[#1A1033] px-1.5 py-2 text-xs font-black transition ${(p.hematAnimasi || 'auto') === opt.id ? 'bg-[#2EE6A6] text-[#1A1033] shadow-[3px_3px_0_#1A1033]' : 'bg-[#FFF8E7] text-[#1A1033]'}`}
+                  >
+                    {opt.nama}
                   </button>
                 ))}
               </div>
@@ -228,7 +288,7 @@ export default function Setting({ buka, onTutup }) {
                 {[
                   { id: 'id', nama: 'Bahasa Indonesia' }, { id: 'en', nama: 'English' },
                 ].map((b) => (
-                  <button key={b.id} onClick={() => { putarSuara('panelTap1', { volume: 0.65 }); set({ bahasa: b.id }); }} aria-pressed={p.bahasa === b.id}
+                  <button key={b.id} onClick={() => { getar(12, 'impactLight'); putarSuara('panelTap1', { volume: 0.65 }); set({ bahasa: b.id }); }} aria-pressed={p.bahasa === b.id}
                     className={`min-h-[48px] rounded-xl border-4 border-[#1A1033] px-3 text-sm font-black transition ${p.bahasa === b.id ? 'bg-[#5B2EFF] text-white shadow-[3px_3px_0_#1A1033]' : 'bg-[#FFF8E7] text-[#1A1033]'}`}>{b.nama}</button>
                 ))}
               </div>

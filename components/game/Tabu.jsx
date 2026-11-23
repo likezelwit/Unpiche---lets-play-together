@@ -1,6 +1,7 @@
 'use client';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, BarWaktu, Pesan, Kartu } from '@/components/ui';
+import { getar } from '@/lib/efek';
 
 export default function Tabu({ s, meta }) {
   const { aksi } = usePermainan();
@@ -45,7 +46,7 @@ export default function Tabu({ s, meta }) {
               <Tombol warna="#2EE6A6" terang={false} onClick={() => aksi('benar')}>Benar ✅</Tombol>
             </div>
           ) : (
-            <Tombol warna="#FF3B3B" className="!py-8 !text-4xl" onClick={() => { navigator.vibrate?.(50); aksi('tabu', { nomor: s.nomor }); }}>🚫 TABU!</Tombol>
+            <Tombol warna="#FF3B3B" className="!py-8 !text-4xl" onClick={() => { getar(45, 'impactHeavy'); aksi('tabu', { nomor: s.nomor }); }}>🚫 TABU!</Tombol>
           )}
         </>
       )}

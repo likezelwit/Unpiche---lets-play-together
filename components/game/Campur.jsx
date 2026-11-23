@@ -2,6 +2,7 @@
 // Layar jeda antar mini-game pada mode Campur (saat mini-game berjalan, GameRouter memakai layar game aslinya).
 import { useEffect } from 'react';
 import { Layar, Pesan, Kartu, Detik } from '@/components/ui';
+import VisualGame from '@/components/ui/VisualGame';
 import { putarSuara } from '@/lib/efek';
 
 export default function Campur({ s, meta }) {
@@ -24,7 +25,7 @@ export default function Campur({ s, meta }) {
       <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
         {b?.gambar && (
           <div className="aspect-[4/3] w-48 overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-white shadow-[5px_5px_0_#1A1033]">
-            <img src={b.gambar} alt={b.nama} className="h-full w-full object-cover" />
+            <VisualGame id={b.id} gambar={b.gambar} nama={b.nama} eager />
           </div>
         )}
         <h2 className="text-3xl font-black leading-tight">{b?.nama ?? 'Mengacak…'}</h2>

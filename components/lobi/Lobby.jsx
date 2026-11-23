@@ -15,6 +15,8 @@ import { MAKS_PEMAIN } from '@/engine/host.js';
 import { MAKS_DURASI_DETIK, MAKS_RONDE } from '@/engine/util.js';
 import MemoriesCard from '@/components/ui/MemoriesCard';
 import { OfflineBanner } from '@/components/ui/PWAStatus';
+import VisualGame from '@/components/ui/VisualGame';
+import EditorKataKustom from '@/components/ui/EditorKataKustom';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { putarSuara } from '@/lib/efek';
 
@@ -155,7 +157,7 @@ function Beranda({ mode, onUbahMode }) {
               {teman.map((t) => (
                 <button
                   key={t.uid}
-                  onClick={() => { putarSuara('hotOpen', { volume: 0.7 }); setModal('teman'); }}
+                  onClick={() => { putarSuara('cassetteOpen', { volume: 0.7 }); setModal('teman'); }}
                   title={`${t.nama} (${t.uid})`}
                   className="shrink-0 rounded-full border-2 border-[#1A1033] bg-[#2EE6A6] px-2.5 py-1 text-xs font-black text-[#1A1033] shadow-[2px_2px_0_#1A1033]"
                 >
@@ -165,7 +167,7 @@ function Beranda({ mode, onUbahMode }) {
             </div>
           )}
           <button
-            onClick={() => { putarSuara('hotOpen', { volume: 0.7 }); setModal('teman'); }}
+            onClick={() => { putarSuara('cassetteOpen', { volume: 0.7 }); setModal('teman'); }}
             aria-label="Tambah teman"
             title="Tambah teman (UID)"
             className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-4 border-[#1A1033] bg-[#FFE14D] text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
@@ -199,10 +201,10 @@ function Beranda({ mode, onUbahMode }) {
 
       {/* Dua tombol utama: Gabung ruangan & Buat ruangan */}
       <div className="mt-2 grid grid-cols-1 gap-3">
-        <Tombol tanpaSuara warna="#FFE14D" terang={false} disabled={!isOnline} onClick={() => { putarSuara('hotOpen', { volume: 0.7 }); setPesan(''); setSubGabung(null); setModal('gabung'); }}>
+        <Tombol tanpaSuara warna="#FFE14D" terang={false} disabled={!isOnline} onClick={() => { putarSuara('cassetteOpen', { volume: 0.7 }); setPesan(''); setSubGabung(null); setModal('gabung'); }}>
           🚪 Gabung ruangan
         </Tombol>
-        <Tombol tanpaSuara warna="#5B2EFF" disabled={!isOnline} onClick={() => { putarSuara('hotOpen', { volume: 0.7 }); setPesan(''); setModal('buat'); }}>
+        <Tombol tanpaSuara warna="#5B2EFF" disabled={!isOnline} onClick={() => { putarSuara('cassetteOpen', { volume: 0.7 }); setPesan(''); setModal('buat'); }}>
           ➕ Buat ruangan
         </Tombol>
       </div>
@@ -213,11 +215,11 @@ function Beranda({ mode, onUbahMode }) {
 
       {/* ───── Modal Tambah Teman & UID Saya ───── */}
       {modal === 'teman' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => { putarSuara('hotClose', { volume: 0.65 }); setModal(null); }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setModal(null); }}>
           <div className="anim-pop flex w-full max-w-md flex-col gap-3 rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] p-5 text-[#1A1033] shadow-[8px_8px_0_#1A1033]" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h2 className="text-2xl font-black">👥 Tambah teman</h2>
-              <button onClick={() => { putarSuara('hotClose', { volume: 0.65 }); setModal(null); }} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
+              <button onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setModal(null); }} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
             </div>
 
             {idPemain && (
@@ -264,11 +266,11 @@ function Beranda({ mode, onUbahMode }) {
 
       {/* ───── Modal Gabung Ruangan ───── */}
       {modal === 'gabung' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => { putarSuara('hotClose', { volume: 0.65 }); setModal(null); }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setModal(null); }}>
           <div className="anim-pop flex w-full max-w-md flex-col gap-3 rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] p-5 text-[#1A1033] shadow-[8px_8px_0_#1A1033]" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h2 className="text-2xl font-black">🚪 Gabung ruangan</h2>
-              <button onClick={() => { putarSuara('hotClose', { volume: 0.65 }); setModal(null); }} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
+              <button onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setModal(null); }} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
             </div>
 
             {subGabung !== 'kode' ? (
@@ -299,11 +301,11 @@ function Beranda({ mode, onUbahMode }) {
 
       {/* ───── Modal Buat Ruangan ───── */}
       {modal === 'buat' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => { putarSuara('hotClose', { volume: 0.65 }); setModal(null); }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setModal(null); }}>
           <div className="anim-pop flex max-h-[90dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] p-5 text-[#1A1033] shadow-[8px_8px_0_#1A1033]" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h2 className="text-2xl font-black">➕ Buat ruangan</h2>
-              <button onClick={() => { putarSuara('hotClose', { volume: 0.65 }); setModal(null); }} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
+              <button onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setModal(null); }} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
             </div>
 
             <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#1A1033] bg-white p-3">
@@ -517,7 +519,7 @@ function RuangTunggu() {
         </button>
 
         <button
-          onClick={() => { putarSuara('hotOpen', { volume: 0.7 }); setPanelKelola(true); }}
+          onClick={() => { putarSuara('cassetteOpen', { volume: 0.7 }); setPanelKelola(true); }}
           aria-label="Kelola ruangan"
           className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border-[3px] border-[#1A1033] bg-white px-3 text-xs font-black text-[#1A1033] shadow-[2px_2px_0_#1A1033] active:translate-y-[1px] sm:text-sm"
         >
@@ -631,7 +633,7 @@ function RuangTunggu() {
           )}
           <button
             type="button"
-            onClick={() => { putarSuara('panelTap', { volume: 0.6 }); beritahu({ gambar: meta?.gambar, judul: `Cara main ${meta?.nama || 'Game'}`, isi: meta?.deskripsi || 'Ikuti instruksi di layar saat game dimulai.' }); }}
+            onClick={() => { putarSuara('panelTap', { volume: 0.6 }); beritahu({ gameId: meta?.id, gambar: meta?.gambar, judul: `Cara main ${meta?.nama || 'Game'}`, isi: meta?.deskripsi || 'Ikuti instruksi di layar saat game dimulai.' }); }}
             aria-label={`Cara bermain ${meta?.nama || 'game'}`}
             title="Cara bermain"
             className="grid min-h-[64px] w-16 shrink-0 place-items-center rounded-2xl border-4 border-[#1A1033] bg-[#FFE14D] text-3xl font-black text-[#1A1033] shadow-[5px_5px_0_#1A1033] transition active:translate-x-[3px] active:translate-y-[3px] active:shadow-[2px_2px_0_#1A1033]"
@@ -678,7 +680,7 @@ function RuangTunggu() {
                 } ${sayaHost ? 'cursor-pointer' : ''}`}
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden border-b-[3px] border-[#1A1033] bg-white">
-                  <img src={g.gambar} alt={g.nama} className="h-full w-full object-cover" loading="lazy" />
+                  <VisualGame id={g.id} gambar={g.gambar} nama={g.nama} />
                   {terpilih && (
                     <span className="absolute left-1.5 top-1.5 rounded-lg border-2 border-[#1A1033] bg-[#2EE6A6] px-1.5 py-0.5 text-[10px] font-black text-[#1A1033]">
                       Dipilih
@@ -715,7 +717,7 @@ function RuangTunggu() {
           <div className="flex items-start gap-3">
             {meta.gambar && (
               <div className="aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-xl border-4 border-[#1A1033] bg-white shadow-[3px_3px_0_#1A1033]">
-                <img src={meta.gambar} alt={meta.nama} className="h-full w-full object-cover" />
+                <VisualGame id={meta.id} gambar={meta.gambar} nama={meta.nama} eager paksaAnimasi klikUntukLihat />
               </div>
             )}
             <div className="min-w-0 flex-1">
@@ -727,7 +729,7 @@ function RuangTunggu() {
             </div>
           </div>
           {Object.entries(meta.opsi).map(([kunci, opsi]) => {
-            if (room.mode === 'penyusup' && kunci === 'mrWhite' && room.pengaturan.modePeran === 'atur_peran') return null;
+            if (room.mode === 'penyusup' && room.pengaturan.modePeran === 'atur_peran' && (kunci === 'mrWhite' || kunci === 'kategori')) return null;
             const isPeran = kunci === 'penyusup' || kunci === 'mrWhite';
             const isDurasi = kunci === 'durasi' || kunci.startsWith('durasi');
             const maks = isPeran
@@ -760,6 +762,15 @@ function RuangTunggu() {
               {' '}· Kosongkan salah satu (0) kalau tidak mau ada Penyusup / Mr. White, tapi minimal 1 dari keduanya.
             </p>
           )}
+          {['penyusup', 'dahi_kata', 'tabu', 'jujur_berani'].includes(room.mode)
+            && !(room.mode === 'penyusup' && room.pengaturan.modePeran === 'atur_peran') && (
+              <EditorKataKustom
+                gameId={room.mode}
+                daftar={room.pengaturan.kataKustom || []}
+                disabled={!sayaHost}
+                onUbah={(list) => ubahPengaturan('kataKustom', list)}
+              />
+            )}
         </Kartu>
       )}
 
@@ -771,11 +782,11 @@ function RuangTunggu() {
 
       {/* ───── Modal Kelola Ruangan (dari pojok kanan atas) ───── */}
       {panelKelola && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => { putarSuara('hotClose', { volume: 0.65 }); setPanelKelola(false); }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setPanelKelola(false); }}>
           <div className="anim-pop flex max-h-[90dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] p-5 text-[#1A1033] shadow-[8px_8px_0_#1A1033]" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h2 className="text-2xl font-black">⚙️ Kelola ruangan</h2>
-              <button onClick={() => { putarSuara('hotClose', { volume: 0.65 }); setPanelKelola(false); }} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
+              <button onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setPanelKelola(false); }} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
             </div>
 
             {/* Akses & Pengaturan Room */}

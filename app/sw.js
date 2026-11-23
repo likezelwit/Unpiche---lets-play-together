@@ -1,3 +1,5 @@
+/* eslint-disable */
+// @ts-nocheck
 import { defaultCache } from '@serwist/next/worker';
 import { ExpirationPlugin, NetworkFirst, NetworkOnly, Serwist } from 'serwist';
 

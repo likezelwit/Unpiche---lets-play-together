@@ -3,12 +3,13 @@
 // setelah waktu habis foto satu per satu -> cek foto bertahap (Foto X -> Sah / Tidak).
 import { useRef, useState } from 'react';
 import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
+import ComboStreak, { hitungKelipatanCombo } from '@/components/ui/ComboStreak';
 import { BarSisa, useTimer } from '../kit';
 import GachaTeks from '@/components/warna/GachaTeks';
 import PengambilFoto from '@/components/warna/PengambilFoto';
 import { ambilKonten } from '@/engine/konten.js';
 import { simpanFotoMemory } from '@/lib/memories';
-import { putarSuara } from '@/lib/efek';
+import { getar, putarSuara } from '@/lib/efek';
 
 export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
   const items = useRef(ambilKonten('cari_barang', 50));
@@ -20,6 +21,8 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
   const [fotos, setFotos] = useState([]); // { id, nama, avatar, foto }
   const [iNilai, setINilai] = useState(0);
   const [sahList, setSahList] = useState([]);
+  const [topCombo, setTopCombo] = useState(0);
+  const streakRef = useRef({});
   const t = useTimer();
   const durasi = (Number(opsi.durasi) || 45) * 1000;
 
@@ -27,6 +30,7 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
     setFase('cari');
     putarSuara('startTimer', { volume: 0.75 });
     t.mulai(durasi, () => {
+      getar([35, 25, 45], 'impactMedium');
       putarSuara('stopTimer', { volume: 0.7 });
       setIFoto(0);
       setFotos([]);
@@ -48,6 +52,7 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
     } else {
       setINilai(0);
       setSahList([]);
+      setTopCombo(0);
       setFase('nilai');
     }
   }
@@ -55,6 +60,18 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
   function beriNilai(isSah) {
     putarSuara(isSah ? 'ding' : 'fart', { volume: 0.75 });
     const item = fotos[iNilai];
+    let poin = 2;
+    if (isSah) {
+      const ns = (streakRef.current[item.id] || 0) + 1;
+      streakRef.current[item.id] = ns;
+      setTopCombo((prev) => Math.max(prev, ns));
+      poin = 2 + (hitungKelipatanCombo(ns) - 1);
+      tambah(item.id, poin);
+      getar(ns >= 2 ? [25, 20, 45] : 25, 'impactMedium');
+    } else {
+      streakRef.current[item.id] = 0;
+      getar(35, 'impactLight');
+    }
     if (item?.foto) {
       simpanFotoMemory({
         gameId: 'cari_barang',
@@ -63,12 +80,11 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
         avatar: item.avatar || '🔎',
         target,
         foto: item.foto,
-        nilai: isSah ? 'Sah (+2)' : 'Tidak sah',
+        nilai: isSah ? `Sah (+${poin})` : 'Tidak sah',
         mode: 'offline',
       });
     }
     const baruSah = isSah ? [...sahList, item] : sahList;
-    if (isSah) tambah(item.id, 2);
     setSahList(baruSah);
     if (iNilai + 1 < fotos.length) {
       setINilai(iNilai + 1);
@@ -86,6 +102,7 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
     setFotos([]);
     setINilai(0);
     setSahList([]);
+    setTopCombo(0);
     setFase('gacha');
   }
 
@@ -131,6 +148,8 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
 
   if (fase === 'nilai') {
     const item = fotos[iNilai];
+    const curStreak = streakRef.current[item?.id] || 0;
+    const potensi = 2 + (hitungKelipatanCombo(curStreak + 1) - 1);
     return (
       <Layar warna={meta.warna}>
         <div className="flex items-center justify-between gap-2">
@@ -138,7 +157,10 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
           <span className="text-sm font-black">Target: {target}</span>
         </div>
         <Kartu className="flex flex-col gap-3 text-center">
-          <h2 className="text-2xl font-black">📸 Foto {item.avatar} {item.nama}</h2>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <h2 className="text-2xl font-black">📸 Foto {item.avatar} {item.nama}</h2>
+            <ComboStreak streak={curStreak} compact />
+          </div>
           <div className="mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-black">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={item.foto} alt={`Foto ${item.nama}`} className="h-full w-full object-contain" />
@@ -147,7 +169,7 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
         </Kartu>
         <div className="mt-auto grid grid-cols-2 gap-3">
           <Tombol tanpaSuara warna="#FF5CA8" terang={false} onClick={() => beriNilai(false)}>👎 Tidak</Tombol>
-          <Tombol tanpaSuara warna="#2EE6A6" terang={false} onClick={() => beriNilai(true)}>👍 Sah (+2)</Tombol>
+          <Tombol tanpaSuara warna="#2EE6A6" terang={false} onClick={() => beriNilai(true)}>👍 Sah (+{potensi})</Tombol>
         </div>
       </Layar>
     );
@@ -155,10 +177,13 @@ export default function CariBarangOff({ pemain, opsi, meta, tambah, selesai }) {
 
   return (
     <Layar warna={meta.warna}>
+      <div className="flex justify-center">
+        <ComboStreak streak={topCombo} compact labelBonus="Bonus" />
+      </div>
       <Pesan
         emoji={sahList.length ? '🏅' : '⌛'}
         judul={sahList.length ? `${sahList.map((s) => s.nama).join(', ')} sah!` : 'Tidak ada foto yang sah'}
-        isi={sahList.length ? 'Masing-masing mendapat +2 poin.' : 'Ayo lebih cepat di ronde berikutnya!'}
+        isi={sahList.length ? 'Poin +2 (ditambah bonus kombo bila beruntun).' : 'Ayo lebih cepat di ronde berikutnya!'}
       />
       <Tombol warna="#1A1033" onClick={berikut}>{ronde >= opsi.ronde ? 'Lihat hasil akhir 🏆' : 'Ronde berikutnya ➜'}</Tombol>
     </Layar>

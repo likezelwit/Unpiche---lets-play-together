@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useKamera } from '@/hooks/useKamera';
 import { Tombol } from '@/components/ui';
-import { putarSuara, getar } from '@/lib/efek';
+import { putarSuara, getar, preloadSuara } from '@/lib/efek';
 
 export default function PengambilFoto({ onKirim, kirimLabel = 'Kirim foto ✅', batas, warnaTarget, tanpaBidik = false }) {
   const kamera = useKamera();
@@ -18,9 +18,9 @@ export default function PengambilFoto({ onKirim, kirimLabel = 'Kirim foto ✅', 
   const [sedangKirim, setSedangKirim] = useState(false);
   const inputFile = useRef(null);
 
-  useEffect(() => { kamera.mulai(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const efekJepret = () => { setKilat(true); putarSuara('camera', { volume: 0.9 }); getar(35); setTimeout(() => setKilat(false), 180); };
-  const jepret = () => { const h = kamera.jepret(); if (h) { efekJepret(); setHasil(h); } };
+  useEffect(() => { preloadSuara('camera'); kamera.mulai(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const efekJepret = () => { setKilat(true); putarSuara('camera', { volume: 0.95 }); getar(35); setTimeout(() => setKilat(false), 180); };
+  const jepret = () => { const h = kamera.jepret(efekJepret); if (h) setHasil(h); };
   const dariFile = async (e) => { const f = e.target.files?.[0]; if (!f) return; const h = await kamera.dariFile(f); if (h) { efekJepret(); setHasil(h); } e.target.value = ''; };
 
   // Warna border & glow kotak bidik = warna target (bila ada). Bila tak ada, default putih.

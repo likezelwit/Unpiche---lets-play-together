@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, Pesan, Kartu } from '@/components/ui';
-import { mulaiTikTik, hentiTikTik, putarSuara } from '@/lib/efek';
+import { getar, mulaiTikTik, hentiTikTik, putarSuara } from '@/lib/efek';
 
 export default function BomEstafet({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
@@ -47,7 +47,7 @@ export default function BomEstafet({ s, meta }) {
       {sayaPegang && sayaHidup ? (
         <div className="grid grid-cols-2 gap-3">
           {s.hidup.filter((h) => h.id !== idPemain).map((h) => (
-            <Tombol tanpaSuara key={h.id} warna="#1A1033" className="!px-2 !py-4 !text-xl" disabled={h.id === s.pengoperId && s.hidup.length > 2} onClick={() => { navigator.vibrate?.(40); putarSuara('whoosh', { volume: 0.8 }); aksi('oper', { id: h.id }); }}>
+            <Tombol tanpaSuara key={h.id} warna="#1A1033" className="!px-2 !py-4 !text-xl" disabled={h.id === s.pengoperId && s.hidup.length > 2} onClick={() => { getar(30, 'impactMedium'); putarSuara('whoosh', { volume: 0.8 }); aksi('oper', { id: h.id }); }}>
               ➜ {h.nama}
             </Tombol>
           ))}

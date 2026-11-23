@@ -7,7 +7,7 @@ import { BarSisa, OperHP, PilihPemain, useTimer, acak, tukarGiliranAntrean } fro
 import { ambilKonten } from '@/engine/konten.js';
 import { normal } from '@/engine/util.js';
 import { susunKomposisi } from '@/engine/games/penyusup.js';
-import { putarSuara } from '@/lib/efek';
+import { getar, putarSuara } from '@/lib/efek';
 
 const EMOJI_PERAN = { warga: '👤', penyusup: '🕵️', mrwhite: '🤫' };
 
@@ -31,7 +31,7 @@ function bagi(pemain, opsi) {
   }
 
   // Mode Klasik: ambil pasangan kata yang belum terpakai di riwayat.
-  const kandidat = ambilKonten('pasangan_kata', 200);
+  const kandidat = ambilKonten('pasangan_kata', 200, { kategori: opsi.kategori, kataKustom: opsi.kataKustom });
   const belumTerpakai = kandidat.filter((p) => !riwayatPasangan.has(kunciPasangan(p.kataWarga, p.kataPenyusup)));
   const pas = (belumTerpakai.length ? belumTerpakai : kandidat)[0] ?? { kataWarga: 'Kucing', kataPenyusup: 'Lemari' };
   riwayatPasangan.add(kunciPasangan(pas.kataWarga, pas.kataPenyusup));
@@ -75,6 +75,7 @@ export default function PenyusupOff({ pemain, opsi, meta, tambah, selesai }) {
 
   function akhiri(pemenang, alasan, hidup = g.hidup) {
     t.henti();
+    getar([40, 30, 75], 'impactHeavy');
     pemain.forEach((x) => {
       const warga = g.peran[x.id] === 'warga';
       if (pemenang === 'warga' && warga) tambah(x.id, 2);
@@ -122,11 +123,13 @@ export default function PenyusupOff({ pemain, opsi, meta, tambah, selesai }) {
       return () => { loop.stop(); t.henti(); };
     }
     if (g.fase === 'vote') {
+      getar(30, 'impactMedium');
       putarSuara('imposterVote', { volume: 0.85 });
       t.mulai(durasiVotingMs, selesaikanVote);
       return () => t.henti();
     }
     if (g.fase === 'hasilVote' && g.diusir) {
+      getar([30, 25, 45], 'impactMedium');
       putarSuara('takeEject', { volume: 0.8 });
       const tm = setTimeout(() => {
         putarSuara(g.diusir.peran === 'warga' ? 'revealCivilian' : 'revealImposter', { volume: 0.85 });

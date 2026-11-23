@@ -184,6 +184,17 @@ export class MesinHost {
 
   ubahPengaturan(kunci, nilai) {
     if (this.room.status !== 'LOBI') return;
+    if (kunci === 'kataKustom') {
+      if (!Array.isArray(nilai)) return;
+      const bersih = nilai
+        .slice(0, 25)
+        .map((v) => String(v ?? '').replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 90))
+        .filter(Boolean);
+      this.room.pengaturan.kataKustom = bersih;
+      this.simpanTotal();
+      this.siarkanMeta();
+      return;
+    }
     const opsi = GAME.ambil(this.room.mode).opsi[kunci];
     let sah;
     if (Array.isArray(opsi)) {

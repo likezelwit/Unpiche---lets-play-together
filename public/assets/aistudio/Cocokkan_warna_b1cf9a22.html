@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gacha Warna ke Kamera - Motion Graphic</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@800&display=swap">
+<style>
+:root{--base:#6D28D9;--accent:#14B8A6;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;background:#1e0a42;font-family:system-ui,sans-serif}
+body{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+canvas{width:100%;max-width:min(1080px,100vh);height:auto;display:block}
+.info{color:#b9a3e8;font-size:13px;padding:0 12px 10px;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1080"></canvas>
+<div class="info">1080×1080 (1:1) · 30 fps · durasi 10 detik (300 frame) · loop</div>
+<script>
+const W=1080,H=1080,FPS=30,DUR=10;
+const PURD='#2E1065',TEAL='#14B8A6',FF='Poppins,system-ui,sans-serif';
+const COL=['#EF4444','#F97316','#FACC15','#3B82F6','#EC4899','#A855F7','#22C55E'];
+const cx=540,cy=560,PW=400,PH=760,SW=356,SH=716,SX=cx-SW/2,SY=cy-SH/2;
+const ctx=document.getElementById('c').getContext('2d');
+const cl=v=>Math.max(0,Math.min(1,v)),seg=(t,a,b)=>cl((t-a)/(b-a));
+const eo3=x=>1-Math.pow(1-x,3),eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const eb=x=>{const c=1.70158,d=c+1;return 1+d*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+
+function cactus(){
+  ctx.fillStyle='#166534';
+  [[-36,-330,72,230,36],[-84,-260,30,110,15],[-84,-180,60,30,15],[54,-240,30,90,15],[24,-165,60,28,14]]
+    .forEach(a=>{ctx.beginPath();ctx.roundRect(a[0],a[1],a[2],a[3],a[4]);ctx.fill();});
+  ctx.strokeStyle='rgba(74,222,128,.75)';ctx.lineWidth=4;ctx.lineCap='round';
+  [-12,12].forEach(x=>{ctx.beginPath();ctx.moveTo(x,-300);ctx.lineTo(x,-125);ctx.stroke();});
+  ctx.strokeStyle='#fff';ctx.lineWidth=3;
+  [[-36,-250,-46,-254],[36,-220,46,-224],[-36,-190,-46,-186],[36,-160,46,-156],[-84,-220,-94,-224],[84,-200,94,-204]]
+    .forEach(l=>{ctx.beginPath();ctx.moveTo(l[0],l[1]);ctx.lineTo(l[2],l[3]);ctx.stroke();});
+  ctx.fillStyle='#EA7A4B';
+  ctx.beginPath();ctx.moveTo(-62,-92);ctx.lineTo(62,-92);ctx.lineTo(48,0);ctx.lineTo(-48,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#C45F32';ctx.beginPath();ctx.roundRect(-70,-118,140,32,10);ctx.fill();
+  ctx.fillStyle='#EC4899';ctx.beginPath();ctx.arc(0,-338,15,0,7);ctx.fill();
+  ctx.fillStyle='#FACC15';ctx.beginPath();ctx.arc(0,-338,6,0,7);ctx.fill();
+}
+function scene(s){ // titik asal = pusat layar
+  ctx.fillStyle='#22C55E';ctx.fillRect(-SW/2,-SH/2,SW,SH);
+  const g=ctx.createRadialGradient(0,-80,20,0,-80,420);
+  g.addColorStop(0,'rgba(255,255,255,.28)');g.addColorStop(1,'rgba(0,0,0,.18)');
+  ctx.fillStyle=g;ctx.fillRect(-SW/2,-SH/2,SW,SH);
+  ctx.fillStyle='#FDE9C8';ctx.fillRect(-SW/2,170,SW,SH/2-170);
+  ctx.fillStyle='rgba(0,0,0,.12)';ctx.fillRect(-SW/2,170,SW,6);
+  ctx.beginPath();ctx.ellipse(0,237,78,11,0,0,7);ctx.fill();
+  ctx.save();ctx.translate(0,235);ctx.scale(s,s);cactus();ctx.restore();
+}
+function reel(t){
+  const k=seg(t,.4,3.4),p=20*eo3(k),b=Math.floor(p),f=p-b;
+  for(let i=0;i<2;i++){ctx.fillStyle=COL[(b+i)%7];ctx.fillRect(SX,SY+(f-i)*SH,SW,SH+1);}
+  const s=Math.min(1,k*8)*Math.pow(1-k,2);
+  ctx.fillStyle='rgba(255,255,255,'+(.28*s)+')';
+  for(let i=0;i<8;i++)ctx.fillRect(SX+(i*53+20)%(SW-40),SY+((t*1500+i*97)%SH),36,130*s);
+}
+function camUI(t){
+  const a=seg(t,4.6,5.2);if(a<=0)return;
+  ctx.save();ctx.translate(cx,cy);ctx.globalAlpha=a;
+  // braket viewfinder
+  ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=6;ctx.lineCap='round';ctx.lineJoin='round';
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(c=>{
+    const x=c[0]*148,y=c[1]>0?168:-268;
+    ctx.beginPath();ctx.moveTo(x,y-c[1]*34);ctx.lineTo(x,y);ctx.lineTo(x-c[0]*34,y);ctx.stroke();});
+  // bar atas
+  ctx.lineWidth=3;ctx.beginPath();ctx.arc(-SW/2+50,-SH/2+62,14,0,7);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.25)';ctx.beginPath();ctx.roundRect(SW/2-92,-SH/2+46,60,32,16);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='800 20px '+FF;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('1x',SW/2-62,-SH/2+63);
+  // bar bawah
+  ctx.fillStyle='rgba(30,10,70,.55)';ctx.fillRect(-SW/2,SH/2-170,SW,170);
+  ctx.fillStyle='rgba(255,255,255,.2)';ctx.beginPath();ctx.arc(110,273,26,0,7);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(-142,241,64,64,12);ctx.stroke();
+  // fokus
+  const fk=seg(t,5,5.6),fa=(fk>0?1:0)*(1-seg(t,6.4,6.6));
+  if(fa>0){
+    let sc=1.35-.35*eo3(fk);if(fk>=1&&t<6.2)sc+=.02*Math.sin(t*14);
+    ctx.save();ctx.globalAlpha=a*fa;ctx.translate(0,40);ctx.scale(sc,sc);
+    ctx.strokeStyle=TEAL;ctx.lineWidth=5;ctx.beginPath();ctx.roundRect(-115,-150,230,300,22);ctx.stroke();ctx.restore();
+  }
+  // tombol jepret
+  const press=1-.18*(seg(t,6.3,6.42)-seg(t,6.6,6.8));
+  ctx.save();ctx.translate(0,273);ctx.scale(press,press);
+  ctx.strokeStyle='#fff';ctx.lineWidth=8;ctx.beginPath();ctx.arc(0,0,48,0,7);ctx.stroke();
+  ctx.fillStyle=TEAL;ctx.beginPath();ctx.arc(0,0,36,0,7);ctx.fill();ctx.restore();
+  // jari + riak
+  const fp=eio(seg(t,6,6.4)),fo=1-seg(t,6.75,7.05);
+  if(t>6&&fo>0){
+    ctx.fillStyle='rgba(255,255,255,'+(.8*fo)+')';ctx.beginPath();ctx.arc(70-70*fp,420-147*fp,32,0,7);ctx.fill();
+    ctx.strokeStyle='rgba(20,184,166,'+fo+')';ctx.lineWidth=5;ctx.stroke();
+  }
+  const rk=seg(t,6.4,7);
+  if(rk>0&&rk<1){ctx.strokeStyle='rgba(20,184,166,'+(.7*(1-rk))+')';ctx.lineWidth=6;ctx.beginPath();ctx.arc(0,273,48+66*eo3(rk),0,7);ctx.stroke();}
+  ctx.restore();
+  // thumbnail foto
+  const tk=seg(t,7,7.5);
+  if(tk>0){
+    ctx.save();ctx.translate(cx-110,cy+273);const s=eb(tk);ctx.scale(s,s);
+    ctx.beginPath();ctx.roundRect(-32,-32,64,64,12);ctx.clip();
+    ctx.scale(.24,.24);ctx.translate(0,-70);scene(1);ctx.restore();
+    ctx.save();ctx.translate(cx-110,cy+273);ctx.scale(s,s);ctx.strokeStyle='#fff';ctx.lineWidth=4;
+    ctx.beginPath();ctx.roundRect(-32,-32,64,64,12);ctx.stroke();ctx.restore();
+  }
+}
+function confetti(t){
+  const k=seg(t,3.4,4.4);if(k<=0||k>=1)return;
+  for(let i=0;i<18;i++){
+    const an=i/18*Math.PI*2+.3,r=60+eo3(k)*(260+((i*7)%5)*30);
+    ctx.save();ctx.translate(cx+Math.cos(an)*r,cy+Math.sin(an)*r);ctx.rotate(an+k*6);
+    ctx.globalAlpha=1-k;ctx.fillStyle=i%3==0?TEAL:i%3==1?'#fff':COL[i%7];
+    ctx.fillRect(-7,-7,14,14);ctx.restore();
+  }
+}
+function caption(t){
+  const s=t<.4?'Siap gacha!':t<3.4?'Gacha warna…':t<4.2?'Dapat hijau!':t<6.4?'Kamera siap':t<8?'Cekrek!':t<9.3?'Tersimpan!':'Gacha lagi…';
+  ctx.font='800 44px '+FF;ctx.textAlign='center';ctx.textBaseline='middle';
+  const m=ctx.measureText(s).width;
+  ctx.fillStyle=TEAL;ctx.beginPath();ctx.roundRect(W/2-m/2-40,975-38,m+80,76,38);ctx.fill();
+  ctx.fillStyle=PURD;ctx.fillText(s,W/2,977);
+}
+function star(x,y,r){ctx.beginPath();ctx.moveTo(x,y-r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.quadraticCurveTo(x,y,x,y+r);ctx.quadraticCurveTo(x,y,x-r,y);ctx.quadraticCurveTo(x,y,x,y-r);ctx.fill();}
+function title(t){
+  const w=2*Math.PI/DUR,bob=Math.sin(t*w*2)*5,pulse=1+Math.sin(t*w*4)*.015;
+  ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineJoin='round';
+  ctx.fillStyle='#fff';
+  [[80,60,1],[1000,70,1.2],[990,178,.8],[100,178,.9]].forEach((s,i)=>{star(s[0],s[1],20*s[2]*(.5+.5*Math.sin(t*w*3+i*1.7))+4);});
+  ctx.font='800 96px '+FF;
+  const a=ctx.measureText('Cocokkan').width,b=ctx.measureText('warna').width,pad=30,gap=22,tot=a+gap+b+pad*2;
+  ctx.save();ctx.translate(W/2,118+bob);ctx.scale(pulse,pulse);ctx.translate(-tot/2,0);
+  ctx.fillStyle='#12062b';for(let i=12;i>0;i--)ctx.fillText('Cocokkan',i*.6,i);
+  ctx.lineWidth=14;ctx.strokeStyle='#4C1D95';ctx.strokeText('Cocokkan',0,0);
+  ctx.fillStyle='#fff';ctx.fillText('Cocokkan',0,0);
+  ctx.translate(a+gap,0);ctx.rotate(-.04);
+  ctx.fillStyle='#0b3f3a';ctx.beginPath();ctx.roundRect(0,-42,b+pad*2,104,52);ctx.fill();
+  ctx.fillStyle=TEAL;ctx.beginPath();ctx.roundRect(0,-52,b+pad*2,104,52);ctx.fill();
+  ctx.fillStyle=PURD;ctx.fillText('warna',pad,2);
+  ctx.restore();
+}
+function draw(t){
+  const w=2*Math.PI/DUR;
+  const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#7C3AED');g.addColorStop(1,'#3B0764');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(20,184,166,.16)';
+  [[140,200,70,1],[950,260,50,2],[930,880,90,1],[110,830,55,2]].forEach((o,i)=>{ctx.beginPath();ctx.arc(o[0],o[1]+Math.sin(t*w*o[3]+i)*18,o[2],0,7);ctx.fill();});
+  title(t);
+  // HP
+  const kS=seg(t,.4,3.4),sh=Math.min(1,kS*8)*Math.pow(1-kS,2);
+  const rot=Math.sin(t*40)*.014*sh;
+  const sc=1-.02*Math.sin(Math.PI*seg(t,6.4,6.9))+.025*Math.sin(Math.PI*seg(t,3.4,4));
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);ctx.scale(sc*.86,sc*.86);ctx.translate(-cx,-cy);
+  ctx.save();ctx.shadowColor='rgba(20,184,166,.55)';ctx.shadowBlur=40;
+  ctx.fillStyle=PURD;ctx.beginPath();ctx.roundRect(cx-PW/2,cy-PH/2,PW,PH,70);ctx.fill();
+  ctx.shadowBlur=0;ctx.strokeStyle=TEAL;ctx.lineWidth=5;ctx.stroke();ctx.restore();
+  ctx.fillStyle=TEAL;ctx.beginPath();ctx.roundRect(cx-PW/2-8,cy-130,8,70,4);ctx.fill();
+  ctx.beginPath();ctx.roundRect(cx+PW/2,cy-150,8,100,4);ctx.fill();
+  // layar
+  ctx.save();ctx.beginPath();ctx.roundRect(SX,SY,SW,SH,46);ctx.clip();
+  reel(t);
+  const a1=seg(t,4.2,4.7);
+  if(a1>0){ctx.save();ctx.globalAlpha=a1;ctx.translate(cx,cy);scene(eb(seg(t,4.3,5)));ctx.restore();}
+  camUI(t);
+  const fl=t>=6.5?.95*(1-seg(t,6.5,7.1)):0;
+  if(fl>0){ctx.fillStyle='rgba(255,255,255,'+fl+')';ctx.fillRect(SX,SY,SW,SH);}
+  const wk=eio(seg(t,9.3,10));
+  if(wk>0){ctx.fillStyle=COL[0];ctx.fillRect(SX,SY+(wk-1)*SH,SW,SH+1);}
+  ctx.restore();
+  ctx.fillStyle='#12062b';ctx.beginPath();ctx.roundRect(cx-60,SY+14,120,30,15);ctx.fill();
+  ctx.restore();
+  confetti(t);caption(t);
+}
+let last=-1,start=performance.now();
+function loop(now){
+  const t=((now-start)/1000)%DUR,f=Math.floor(t*FPS);
+  if(f!==last){last=f;draw(f/FPS);}
+  requestAnimationFrame(loop);
+}
+(document.fonts?document.fonts.load('800 44px Poppins').catch(()=>{}):Promise.resolve()).then(()=>{start=performance.now();requestAnimationFrame(loop);});
+</script>
+</body>
+</html>

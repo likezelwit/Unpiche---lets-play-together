@@ -2,11 +2,12 @@
 // Racik Warna versi 1 HP: satu warna acak per ronde; tiap pemain bergiliran meracik warna serupa lewat slider.
 import { useMemo, useRef, useState } from 'react';
 import { Layar, Tombol } from '@/components/ui';
+import ComboStreak, { hitungKelipatanCombo } from '@/components/ui/ComboStreak';
 import PenyetelWarna, { RACIK_AWAL } from '@/components/warna/PenyetelWarna';
 import PapanRonde from '@/components/warna/PapanRonde';
 import { BarSisa, OperHP, useTimer, acak, tukarGiliranAntrean } from '../kit';
 import { hslKeHex, kemiripan, warnaAcak, SKALA_RACIK } from '@/engine/warna.js';
-import { putarSuara } from '@/lib/efek';
+import { getar, putarSuara } from '@/lib/efek';
 
 export default function RacikWarnaOff({ pemain, opsi, meta, tambah, selesai }) {
   const [urutanIds, setUrutanIds] = useState(() => acak(pemain).map((p) => p.id));
@@ -17,6 +18,8 @@ export default function RacikWarnaOff({ pemain, opsi, meta, tambah, selesai }) {
   const [fase, setFase] = useState('oper'); // oper | racik | papan
   const [hasil, setHasil] = useState([]);
   const [hsl, setHsl] = useState(RACIK_AWAL);
+  const [topCombo, setTopCombo] = useState(0);
+  const streakRef = useRef({});
   const hslRef = useRef(hsl); hslRef.current = hsl;
   const t = useTimer();
   const cur = urutan[i];
@@ -27,19 +30,35 @@ export default function RacikWarnaOff({ pemain, opsi, meta, tambah, selesai }) {
     t.henti();
     putarSuara('takeClose', { volume: 0.8 });
     const h = hslKeHex(...hslRef.current), pct = kemiripan(h, target, SKALA_RACIK);
-    tambah(cur.id, Math.round(pct / 10));
+    const base = Math.round(pct / 10);
+    let bonus = 0;
+    if (pct >= 70) {
+      const ns = (streakRef.current[cur.id] || 0) + 1;
+      streakRef.current[cur.id] = ns;
+      setTopCombo((prev) => Math.max(prev, ns));
+      const mult = hitungKelipatanCombo(ns);
+      if (mult > 1) bonus = mult;
+      getar(ns >= 2 ? [20, 20, 40] : 22, 'impactMedium');
+    } else {
+      streakRef.current[cur.id] = 0;
+      getar(18, 'impactLight');
+    }
+    tambah(cur.id, base + bonus);
     setHasil((x) => [...x, { id: cur.id, nama: cur.nama, hex: h, pct }]);
     if (i + 1 < urutan.length) { setI(i + 1); setFase('oper'); } else setFase('papan');
   }
   function berikut() {
     if (ronde >= opsi.ronde) return selesai();
-    setRonde(ronde + 1); setTarget(warnaAcak()); setI(0); setHasil([]); setFase('oper');
+    setRonde(ronde + 1); setTarget(warnaAcak()); setI(0); setHasil([]); setTopCombo(0); setFase('oper');
   }
 
   if (fase === 'papan') {
     return (
       <Layar warna={meta.warna}>
-        <p className="font-bold">Ronde {ronde} dari {opsi.ronde}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-bold">Ronde {ronde} dari {opsi.ronde}</p>
+          <ComboStreak streak={topCombo} compact labelBonus="Bonus" />
+        </div>
         <PapanRonde targetHex={target} hasil={[...hasil].sort((a, b) => b.pct - a.pct)} />
         <Tombol warna="#1A1033" onClick={berikut}>{ronde >= opsi.ronde ? 'Lihat hasil akhir 🏆' : 'Ronde berikutnya ➜'}</Tombol>
       </Layar>

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, BarWaktu, Pesan } from '@/components/ui';
-import { putarSuara } from '@/lib/efek';
+import { getar, putarSuara } from '@/lib/efek';
 
 const PAD = [
   { warna: '#E53935', nama: 'Merah' },
@@ -49,7 +49,7 @@ export default function Memori({ s, meta }) {
 
   function tekan(i) {
     if (s.penonton || s.fase !== 'ulang' || !s.sayaHidup || sudahKirim) return;
-    navigator.vibrate?.(30);
+    getar(22, 'impactLight');
     putarSuara('button2', { volume: 0.7, rate: 0.85 + i * 0.08 });
     setNyala(i); setTimeout(() => setNyala(null), 180);
     const baru = [...masukan, i];

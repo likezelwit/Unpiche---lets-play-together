@@ -138,7 +138,7 @@ export default function GameRouter() {
         {bisaTonton && (
           <button
             type="button"
-            onClick={() => { putarSuara('hotOpen', { volume: 0.7 }); setBukaTonton(true); }}
+            onClick={() => { putarSuara('cassetteOpen', { volume: 0.7 }); setBukaTonton(true); }}
             aria-label="Tonton pemain lain"
             title="Pantau pemain lain"
             className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] text-[#1A1033] shadow-[2px_2px_0_#1A1033] active:translate-y-[1px]"
@@ -173,7 +173,7 @@ export default function GameRouter() {
 
         <button
           type="button"
-          onClick={() => { putarSuara('panelTap', { volume: 0.6 }); beritahu({ gambar: meta?.gambar, judul: `Cara main ${meta?.nama || 'Game'}`, isi: meta?.deskripsi || 'Ikuti instruksi permainan di layar.' }); }}
+          onClick={() => { putarSuara('panelTap', { volume: 0.6 }); beritahu({ gameId: meta?.id, gambar: meta?.gambar, judul: `Cara main ${meta?.nama || 'Game'}`, isi: meta?.deskripsi || 'Ikuti instruksi permainan di layar.' }); }}
           aria-label={`Cara bermain ${meta?.nama || 'game'}`}
           title="Cara bermain"
           className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] text-[#1A1033] shadow-[2px_2px_0_#1A1033] active:translate-y-[1px]"
@@ -247,7 +247,7 @@ export default function GameRouter() {
                 </p>
               </div>
               <button
-                onClick={() => { putarSuara('hotClose', { volume: 0.65 }); setBukaTonton(false); }}
+                onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setBukaTonton(false); }}
                 aria-label="Tutup pantauan"
                 className="grid h-9 w-9 place-items-center rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] text-white"
               >

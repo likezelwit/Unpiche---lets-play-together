@@ -33,7 +33,7 @@ export default function PapanRonde({ targetHex, targetNama, hasil, idSaya }) {
             {fotoDataUrlSah(h.foto, 200000) && (
               <button
                 type="button"
-                onClick={() => { putarSuara('hotOpen', { volume: 0.6 }); setZoom(h); }}
+                onClick={() => { putarSuara('panelTap', { volume: 0.6 }); setZoom(h); }}
                 aria-label={`Lihat foto ${h.nama}`}
                 className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border-2 border-[#1A1033] bg-black"
               >
@@ -50,11 +50,11 @@ export default function PapanRonde({ targetHex, targetNama, hasil, idSaya }) {
       <p className="text-center text-sm font-bold">Poin ronde = persen ÷ 10 (dibulatkan). Ketuk foto untuk perbesar.</p>
 
       {zoom && (
-        <div className="fixed inset-0 z-[115] flex items-center justify-center bg-black/85 p-4" onClick={() => { putarSuara('hotClose', { volume: 0.6 }); setZoom(null); }}>
+        <div className="fixed inset-0 z-[115] flex items-center justify-center bg-black/85 p-4" onClick={() => { putarSuara('switchOff', { volume: 0.6 }); setZoom(null); }}>
           <div className="anim-pop flex w-full max-w-md flex-col gap-3 rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] p-4 text-[#1A1033]" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <p className="font-black">📸 {zoom.nama} — {zoom.pct}%</p>
-              <button onClick={() => { putarSuara('hotClose', { volume: 0.6 }); setZoom(null); }} className="h-9 w-9 rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] font-black text-white">✕</button>
+              <button onClick={() => { putarSuara('switchOff', { volume: 0.6 }); setZoom(null); }} className="h-9 w-9 rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] font-black text-white">✕</button>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {fotoDataUrlSah(zoom.foto, 200000) && (

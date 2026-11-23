@@ -8,15 +8,17 @@ import { Lock, Send, Clock } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, BarWaktu, Kartu, Pesan, Detik } from '@/components/ui';
 import { useSisaMs } from '@/hooks/useSisaMs';
-import KanvasGambar, { KanvasTampil } from '@/components/gambar/KanvasGambar';
+import KanvasGambar, { KanvasTampil, strokesKeDataUrl } from '@/components/gambar/KanvasGambar';
 import { putarSuara } from '@/lib/efek';
+import { perbaruiNilaiMemory, simpanFotoMemory } from '@/lib/memories';
 
 export default function GambarCepat({ s, meta }) {
-  const { aksi } = usePermainan();
+  const { aksi, idPemain } = usePermainan();
   const [lokalStrokes, setLokalStrokes] = useState([]);
   const [isPortrait, setIsPortrait] = useState(false);
   const strokesRef = useRef([]);
   const lastSyncedJsonRef = useRef('[]');
+  const sesiIdRef = useRef('');
   strokesRef.current = lokalStrokes;
 
   const kunciSisaMs = useSisaMs(s.kunciMs ?? 0, s._n);
@@ -64,9 +66,13 @@ export default function GambarCepat({ s, meta }) {
 
   useEffect(() => {
     if (s.fase === 'gambar') {
+      sesiIdRef.current = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
       lastSyncedJsonRef.current = '[]';
       putarSuara('startTimer', { volume: 0.75 });
     } else if (s.fase === 'nilai') {
+      if (!sesiIdRef.current) {
+        sesiIdRef.current = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+      }
       putarSuara('clockChime', { volume: 0.65 });
     } else if (s.fase === 'selesai') {
       const top = (s.rekap || []).reduce((m, r) => Math.max(m, Number(r?.rata) || 0), 0);
@@ -75,6 +81,54 @@ export default function GambarCepat({ s, meta }) {
       else putarSuara('ding', { volume: 0.8 });
     }
   }, [s.fase, s.urutanKe]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Simpan gambar tiap pemain ke Card Memories saat fase penilaian & perbarui rating bintangnya saat selesai
+  useEffect(() => {
+    if (s.fase === 'nilai' && s.targetId && Array.isArray(s.targetStrokes) && s.targetStrokes.length > 0) {
+      if (!sesiIdRef.current) {
+        sesiIdRef.current = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+      }
+      const foto = strokesKeDataUrl(s.targetStrokes);
+      if (foto) {
+        simpanFotoMemory({
+          id: `gc_${sesiIdRef.current}_${s.targetId}`,
+          gameId: 'gambar_cepat',
+          gameNama: meta?.nama || 'Gambar Cepat!',
+          pemainNama: s.targetNama || 'Pemain',
+          avatar: '🎨',
+          target: s.kata ? `Kata: ${s.kata}` : '',
+          foto,
+          mode: 'online',
+        });
+      }
+    }
+  }, [s.fase, s.urutanKe, s.targetId, s.targetNama, s.targetStrokes, s.kata, meta?.nama]);
+
+  useEffect(() => {
+    if (s.fase !== 'selesai' || !sesiIdRef.current) return;
+    if (idPemain && strokesRef.current.length > 0) {
+      const fotoSendiri = strokesKeDataUrl(strokesRef.current);
+      if (fotoSendiri) {
+        const rekapSendiri = (s.rekap || []).find((r) => r.id === idPemain);
+        simpanFotoMemory({
+          id: `gc_${sesiIdRef.current}_${idPemain}`,
+          gameId: 'gambar_cepat',
+          gameNama: meta?.nama || 'Gambar Cepat!',
+          pemainNama: rekapSendiri?.nama || 'Kamu',
+          avatar: '🎨',
+          target: s.kata ? `Kata: ${s.kata}` : '',
+          foto: fotoSendiri,
+          nilai: rekapSendiri ? `⭐ ${rekapSendiri.rata}/5` : null,
+          mode: 'online',
+        });
+      }
+    }
+    if (Array.isArray(s.rekap)) {
+      s.rekap.forEach((r) => {
+        perbaruiNilaiMemory(`gc_${sesiIdRef.current}_${r.id}`, `⭐ ${r.rata}/5`);
+      });
+    }
+  }, [s.fase, s.rekap, s.kata, idPemain, meta?.nama]);
 
   const kirimGambar = () => {
     if (terkunci || s.sayaKirim || s.penonton) return;

@@ -131,7 +131,7 @@ export default function VoiceBar({ ringkas = false, onBukaChat }) {
 
           <button
             type="button"
-            onClick={() => { putarSuara('hotClose', { volume: 0.6 }); keluarVoice(); }}
+            onClick={() => { putarSuara('switchOff', { volume: 0.6 }); keluarVoice(); }}
             aria-label="Keluar dari Voice Chat"
             title="Putuskan Voice"
             className="grid h-9 w-9 place-items-center rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] text-white active:translate-y-[1px]"
