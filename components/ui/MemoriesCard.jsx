@@ -88,7 +88,7 @@ async function eksporFotoDenganBorder(item) {
   const padX = b.film ? 76 : 64;
   const padTop = 64;
   const ukuranFoto = lebar - padX * 2;
-  const adalahGambar = item.gameId === 'gambar_cepat';
+  const adalahGambar = item.gameId === 'gambar_cepat' || item.gameId === 'sambung_gambar';
 
   ctx.save();
   gambarRoundedRect(ctx, padX, padTop, ukuranFoto, ukuranFoto, 28);
@@ -242,7 +242,7 @@ export default function MemoriesCard() {
         {preview.length > 0 && (
           <div className="grid grid-cols-2 gap-2">
             {preview.map((m) => {
-              const adalahGambar = m.gameId === 'gambar_cepat';
+              const adalahGambar = m.gameId === 'gambar_cepat' || m.gameId === 'sambung_gambar';
               const b = ambilBorder(m.border);
               return (
                 <button
@@ -306,7 +306,7 @@ export default function MemoriesCard() {
             ) : (
               <div className="grid grid-cols-2 gap-2.5">
                 {memories.map((m) => {
-                  const adalahGambar = m.gameId === 'gambar_cepat';
+                  const adalahGambar = m.gameId === 'gambar_cepat' || m.gameId === 'sambung_gambar';
                   const b = ambilBorder(m.border);
                   return (
                     <div
@@ -387,7 +387,7 @@ export default function MemoriesCard() {
 
       {zoomFoto && (() => {
         const b = ambilBorder(zoomFoto.border);
-        const adalahGambar = zoomFoto.gameId === 'gambar_cepat';
+        const adalahGambar = zoomFoto.gameId === 'gambar_cepat' || zoomFoto.gameId === 'sambung_gambar';
         return (
           <div className="fixed inset-0 z-[115] flex items-center justify-center bg-black/85 p-4" onClick={() => { putarSuara('switchOff', { volume: 0.6 }); setZoomFoto(null); }}>
             <div className="anim-pop flex max-h-[92dvh] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-3xl border-4 border-[#1A1033] bg-[#FFF8E7] p-4 text-[#1A1033] shadow-[8px_8px_0_#1A1033]" onClick={(e) => e.stopPropagation()}>

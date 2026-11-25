@@ -19,6 +19,9 @@ export default function PopupIzinAwal() {
         const sudah = localStorage.getItem(KUNCI_AWAL);
         if (!sudah && (h.kamera !== 'diberikan' || h.mikrofon !== 'diberikan')) {
           setTampil(true);
+        } else {
+          if (!sudah) localStorage.setItem(KUNCI_AWAL, '1');
+          window.dispatchEvent(new Event('unpiche:izin-selesai'));
         }
       } catch {}
     }).catch(() => {});
@@ -29,6 +32,7 @@ export default function PopupIzinAwal() {
     putarSuara('panelTap', { volume: 0.65 });
     try { localStorage.setItem(KUNCI_AWAL, '1'); } catch {}
     setTampil(false);
+    window.dispatchEvent(new Event('unpiche:izin-selesai'));
   };
 
   if (!tampil) return null;

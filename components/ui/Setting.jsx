@@ -9,8 +9,10 @@ import { aturIzinKategori, cekIzinSemua, usePengaturan } from '@/hooks/useIzin';
 import { usePopUp } from './index';
 import { PWAInstallButton, StatusKoneksiChip } from './PWAStatus';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { BookOpen } from 'lucide-react';
 import { getar, putarSuara } from '@/lib/efek';
 import { toggleMusikLatar } from '@/lib/musik';
+import { bukaTutorialPemula } from './TutorialPemula';
 
 const KUNCI_LAPORAN = 'unpiche_laporan_masukan_v1';
 
@@ -409,6 +411,19 @@ export default function Setting({ buka, onTutup }) {
             <p className="text-sm font-bold opacity-80">Aplikasi party game seru buat rame-rame — Mode 1 HP offline & mabar online.</p>
             <StatusKoneksiChip isOnline={isOnline} swSiap={swSiap} isMedianApp={isMedianApp} />
             <PWAInstallButton />
+            <button
+              type="button"
+              onClick={() => {
+                getar(12, 'impactLight');
+                putarSuara('panelTap1', { volume: 0.65 });
+                onTutup?.();
+                setTimeout(() => bukaTutorialPemula(), 120);
+              }}
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-2 text-sm font-black text-[#1A1033] shadow-[4px_4px_0_#1A1033] active:translate-y-[2px]"
+            >
+              <BookOpen className="h-4 w-4" />
+              <span>{id ? 'Buka Tutorial Pemula' : 'Open Beginner Guide'}</span>
+            </button>
             <div className="rounded-2xl border-4 border-[#1A1033] bg-[#5B2EFF] p-4 text-white shadow-[4px_4px_0_#1A1033]">
               <p className="text-xs font-black uppercase opacity-90">Credit</p>
               <p className="mt-1 text-lg font-black">zelwit like x VowViwEntertainment</p>

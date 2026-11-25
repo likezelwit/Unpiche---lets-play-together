@@ -15,6 +15,8 @@ import SuaraTerbalikOff from './games/SuaraTerbalikOff';
 import MemoriOff from './games/MemoriOff';
 import TebakGambarOff from './games/TebakGambarOff';
 import Budget100Off from './games/Budget100Off';
+import LemonCepatOff from './games/LemonCepatOff';
+import SambungGambarOff from './games/SambungGambarOff';
 
 // id → { Komponen, cara (satu kalimat cara main di 1 HP), ...penyesuaian }
 const KONFIG = {
@@ -32,6 +34,8 @@ const KONFIG = {
   memori: { Komponen: MemoriOff, cara: 'Ingat urutan warna yang menyala, ulangi persis sama. Makin lama makin panjang & susah — yang salah tersingkir.' },
   tebak_gambar: { Komponen: TebakGambarOff, cara: 'Bergiliran mengintip kata rahasia & menggambar di kanvas 2-jari zoom/geser. Teman lain menebak secepat mungkin!' },
   budget_100: { Komponen: Budget100Off, validasi: () => null, cara: 'Duel 2 pemain menawar bagian proyek pakai budget terbatas, lalu sistem menilai rancangan paling lengkap!' },
+  lemon_cepat: { Komponen: LemonCepatOff, cara: 'Buat 1 cup lemon lewat 4 tahap: Ambil Cup → Taruh Jeruk → Peras Jeruk (3x) → Tutup Cup. Ulangi sebanyak mungkin sampai waktu habis!' },
+  sambung_gambar: { Komponen: SambungGambarOff, minPemain: 5, cara: 'Minimal 5 pemain: gambar sesuai imajinasimu sebelum waktu habis, lalu oper ke pemain berikutnya untuk melanjutkan sampai orang terakhir!' },
 };
 
 export const DAFTAR_OFFLINE = Object.entries(KONFIG).map(([id, k]) => {

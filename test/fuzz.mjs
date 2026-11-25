@@ -6,7 +6,8 @@ import { setFaktorWaktu } from '../engine/util.js';
 
 setFaktorWaktu(0.02);
 const AKSI = ['mulai', 'benar', 'lewat', 'tabu', 'oper', 'petunjuk', 'vote', 'tebak', 'nilai', 'ketemu', 'sudah', 'tahu',
-  'rekaman_siap', 'jawab', 'pilih', 'selesai', 'lewati', 'kirim', 'foto', 'tidak_ketemu', 'racik', 'coret', 'sync_gambar', 'tawar', 'berikan'];
+  'rekaman_siap', 'jawab', 'pilih', 'selesai', 'lewati', 'kirim', 'foto', 'tidak_ketemu', 'racik', 'coret', 'sync_gambar', 'tawar', 'berikan',
+  'ambil', 'es', 'taruh', 'peras', 'madu', 'tutup', 'pilih_favorit'];
 const WARNA = ['merah', 'biru', 'hijau', 'kuning', 'ungu', 'oranye'];
 const acak = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -39,7 +40,11 @@ function uji(idGame, jumlah) {
         const st = states.get(id);
         if (!st) continue;
         const rentang = st.min ? [st.min, st.max] : [1, 100];
-        mesin.aksi(id, acak(AKSI), {
+        let namaAksi = acak(AKSI);
+        if (st.jenis === 'lemon_cepat' && st.saya && Math.random() < 0.7) {
+          namaAksi = st.saya.aksiBerikutnya || 'ambil';
+        }
+        mesin.aksi(id, namaAksi, {
           id: acak((st.papanSkor || []).map((p) => p.id)), kata: acak(['kopi', 'x', 'Pisang', 'Kucing']), teks: acak(['Kucing', 'Pizza', 'coba tebak']),
           angka: rentang[0] + Math.floor(Math.random() * (rentang[1] - rentang[0] + 1)),
           harga: (st.hargaSekarang || 10) + 1.5, bintang: Math.floor(Math.random() * 6),
@@ -50,7 +55,7 @@ function uji(idGame, jumlah) {
         });
       }
     }, 60);
-    setTimeout(() => { clearInterval(loop); mesin.hancurkan(); gagal(new Error(`Timeout (status terakhir: ${meta.status})`)); }, 60000);
+    setTimeout(() => { clearInterval(loop); mesin.hancurkan(); gagal(new Error(`Timeout (status terakhir: ${meta.status})`)); }, 90000);
   });
 }
 

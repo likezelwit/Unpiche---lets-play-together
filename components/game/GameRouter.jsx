@@ -24,13 +24,17 @@ import Memori from './Memori';
 import TebakGambar from './TebakGambar';
 import GambarCepat from './GambarCepat';
 import Budget100 from './Budget100';
+import LemonCepat from './LemonCepat';
+import SambungGambar from './SambungGambar';
 import Campur from './Campur';
+import DynamicScoreboard from './DynamicScoreboard';
 
 const KOMPONEN = {
   dahi_kata: DahiKata, tabu: Tabu, penyusup: Penyusup, bom_estafet: BomEstafet,
   cari_barang: Carian, sebut_3: SebutTiga, suara_terbalik: SuaraTerbalik,
   tebak_angka: TebakAngka, cocokkan_warna: CocokkanWarna, racik_warna: RacikWarna, jujur_berani: JujurBerani, memori: Memori,
-  tebak_gambar: TebakGambar, gambar_cepat: GambarCepat, budget_100: Budget100, campur: Campur,
+  tebak_gambar: TebakGambar, gambar_cepat: GambarCepat, budget_100: Budget100,
+  lemon_cepat: LemonCepat, sambung_gambar: SambungGambar, campur: Campur,
 };
 
 const REAKSI_PENGAMAT = ['👏', '🔥', '😂', '😱', '👀'];
@@ -107,33 +111,7 @@ export default function GameRouter() {
           <span className="hidden sm:inline">Keluar</span>
         </button>
 
-        <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5" aria-label="Skor">
-          {s.penonton && (
-            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 border-[#1A1033] bg-[#FFE14D] px-2 py-0.5 text-[11px] font-black">
-              <Eye className="h-3 w-3" />
-              Pengamat
-            </span>
-          )}
-          {s.campur && (
-            <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-[#1A1033] bg-white px-2 py-0.5 text-[11px] font-black tabular-nums">
-              🎲 {s.campur.ke}/{s.campur.dari}
-            </span>
-          )}
-          {(s.papanSkor ?? []).map((p) => {
-            const bicara = Boolean(p.terhubung && bicaraMap[p.id]);
-            return (
-              <span
-                key={p.id}
-                className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 border-[#1A1033] px-2 py-0.5 text-xs font-black tabular-nums ${
-                  p.id === idPemain ? 'bg-[#1A1033] text-white' : 'bg-white'
-                } ${bicara ? 'ring-2 ring-[#16A34A]' : ''} ${p.terhubung ? '' : 'opacity-45'}`}
-              >
-                {bicara && <Mic className="h-3 w-3 text-[#2EE6A6]" />}
-                <span>{p.avatar} {p.nama} {p.skor}</span>
-              </span>
-            );
-          })}
-        </div>
+        <DynamicScoreboard ringkas bicaraMap={bicaraMap} />
 
         {bisaTonton && (
           <button

@@ -13,12 +13,15 @@ import jujurBerani from './jujurBerani.js';
 import memori from './memori.js';
 import tebakGambar from './tebakGambar.js';
 import gambarCepat from './gambarCepat.js';
+import sambungGambar from './sambungGambar.js';
+import lemonCepat from './lemonCepat.js';
 import budget100 from './budget100.js';
 import campur from './campur.js';
 
 const daftar = [
   penyusup, dahiKata, tabu, bomEstafet, cariBarang, cocokkanWarna, racikWarna,
-  sebutTiga, suaraTerbalik, tebakAngka, jujurBerani, memori, tebakGambar, gambarCepat, budget100, campur,
+  sebutTiga, suaraTerbalik, tebakAngka, jujurBerani, memori, tebakGambar, gambarCepat,
+  sambungGambar, lemonCepat, budget100, campur,
 ].map((g) => ({ ...g, gambar: g.gambar || `/images/games/${g.id}.jpg` }));
 const peta = new Map(daftar.map((g) => [g.id, g]));
 

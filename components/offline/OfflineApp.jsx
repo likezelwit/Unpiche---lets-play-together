@@ -1,7 +1,7 @@
 'use client';
 // components/offline/OfflineApp.jsx — Mode "1 HP rame-rame": satu perangkat dipakai bergantian. Tanpa room, tanpa Firebase.
 import { useEffect, useState } from 'react';
-import { HelpCircle, LogOut, Save, Settings, Trash2, Users } from 'lucide-react';
+import { BookOpen, HelpCircle, LogOut, Save, Settings, Trash2, Users } from 'lucide-react';
 import { Layar, Tombol, Kartu, Chip, Judul, usePopUp } from '@/components/ui';
 import { GeserMode, Stepper } from '@/components/ui/interaksi';
 import EditorKataKustom from '@/components/ui/EditorKataKustom';
@@ -13,6 +13,7 @@ import { batasMusuh } from '@/engine/games/penyusup.js';
 import { MAKS_RONDE, MIN_DURASI_DETIK, MAKS_DURASI_DETIK } from '@/engine/util.js';
 import { DAFTAR_OFFLINE, MAKS_PEMAIN_OFFLINE } from './daftar';
 import MemoriesCard from '@/components/ui/MemoriesCard';
+import { bukaTutorialPemula } from '@/components/ui/TutorialPemula';
 import { OfflineBanner, PWAInstallButton } from '@/components/ui/PWAStatus';
 import VisualGame from '@/components/ui/VisualGame';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
@@ -256,6 +257,15 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTo
         <div className="min-w-0 flex-1">
           <GeserMode mode={mode} onUbah={onUbahMode} isOnline={isOnline} onTolakOffline={tolakOnline} />
         </div>
+        <button
+          type="button"
+          onClick={() => { getar(10, 'impactLight'); putarSuara('panelTap', { volume: 0.6 }); bukaTutorialPemula(); }}
+          aria-label="Panduan pemula"
+          title="Panduan pemula"
+          className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border-4 border-[#1A1033] bg-[#FFE14D] text-[#1A1033] shadow-[4px_4px_0_#1A1033] transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#1A1033]"
+        >
+          <BookOpen className="h-6 w-6" />
+        </button>
         <button
           onClick={() => { getar(10, 'impactLight'); putarSuara('panelTap', { volume: 0.6 }); setBukaSetting(true); }}
           aria-label="Pengaturan"

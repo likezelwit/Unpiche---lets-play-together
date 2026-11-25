@@ -9,10 +9,10 @@ import HasilAkhir from '@/components/game/HasilAkhir';
 import OfflineApp from '@/components/offline/OfflineApp';
 import { Layar, Kartu, Tombol, PopUpProvider, usePopUp } from '@/components/ui';
 import PopupIzinAwal from '@/components/ui/PopupIzinAwal';
+import TutorialPemula from '@/components/ui/TutorialPemula';
 import { GeserMode } from '@/components/ui/interaksi';
 import { MuatProvider } from '@/components/ui/Muat';
 import { OfflineBanner } from '@/components/ui/PWAStatus';
-import TombolMusikLatar from '@/components/ui/TombolMusikLatar';
 import VisualGame from '@/components/ui/VisualGame';
 import { cekOnline, useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { putarSuara } from '@/lib/efek';
@@ -35,7 +35,7 @@ export default function Aplikasi() {
     <PopUpProvider>
       <MuatProvider otomatis={mode === 'offline' && !room}>
         <PopupIzinAwal />
-        <TombolMusikLatar />
+        <TutorialPemula />
         <Isi mode={mode} setMode={setMode} />
       </MuatProvider>
     </PopUpProvider>
