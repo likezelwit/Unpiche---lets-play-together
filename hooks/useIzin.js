@@ -3,7 +3,7 @@
 // Status tersimpan di lib/pengaturan (cache), supaya pop-up "izin belum diberikan" tak muncul ulang.
 
 import { useEffect, useState } from 'react';
-import { bacaPengaturan, tulisPengaturan, langgananPengaturan } from '@/lib/pengaturan.js';
+import { PENGATURAN_BAWAAN, bacaPengaturan, tulisPengaturan, langgananPengaturan } from '@/lib/pengaturan.js';
 
 /** Cek status izin sebuah fitur lewat Permissions API (bila didukung). */
 async function cekNama(nama) {
@@ -126,7 +126,7 @@ export async function cekIzinSemua() {
 
 /** Hook: berlangganan status pengaturan (reaktif). */
 export function usePengaturan() {
-  const [p, setP] = useState(() => bacaPengaturan());
+  const [p, setP] = useState(PENGATURAN_BAWAAN);
   useEffect(() => langgananPengaturan(setP), []);
   return p;
 }

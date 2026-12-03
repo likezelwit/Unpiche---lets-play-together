@@ -2,6 +2,7 @@ import withSerwistInit from '@serwist/next';
 
 /** @type {import('next').NextConfig} */
 const isDev = process.env.NODE_ENV !== 'production';
+const isCapacitorExport = process.env.CAPACITOR_EXPORT === '1';
 
 const cspDirectives = [
   "default-src 'self'",
@@ -52,34 +53,38 @@ const withSerwist = withSerwistInit({
     'images/**/*',
     'assets/aistudio/*.{mp3,wav,html}',
   ],
-  disable: isDev,
+  disable: isDev || isCapacitorExport,
 });
 
 const nextConfig = {
   reactStrictMode: true,
-  output: 'standalone',
+  ...(isCapacitorExport ? { distDir: '.next-capacitor', output: 'export', images: { unoptimized: true } } : { output: 'standalone' }),
   poweredByHeader: false,
-  async headers() {
-    return [
-      {
-        source: '/(.*)',
-        headers: securityHeaders,
-      },
-      {
-        source: '/sw.js',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'no-cache, no-store, must-revalidate',
-          },
-          {
-            key: 'Service-Worker-Allowed',
-            value: '/',
-          },
-        ],
-      },
-    ];
-  },
+  ...(isCapacitorExport
+    ? {}
+    : {
+        async headers() {
+          return [
+            {
+              source: '/(.*)',
+              headers: securityHeaders,
+            },
+            {
+              source: '/sw.js',
+              headers: [
+                {
+                  key: 'Cache-Control',
+                  value: 'no-cache, no-store, must-revalidate',
+                },
+                {
+                  key: 'Service-Worker-Allowed',
+                  value: '/',
+                },
+              ],
+            },
+          ];
+        },
+      }),
 };
 
 export default withSerwist(nextConfig);

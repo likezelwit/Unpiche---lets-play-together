@@ -1,5 +1,5 @@
 'use client';
-// components/ui/VoiceBar.jsx — Kontrol Voice Chat WebRTC (Mic On/Off, Push-to-Talk, Speaker, indikator yang sedang bicara + fallback Chat).
+// components/ui/VoiceBar.jsx — Kontrol Voice Chat WebRTC modern (Mic On/Off, PTT, Speaker, indikator bicara).
 import { Mic, MicOff, Radio, Volume2, VolumeX, PhoneOff, MessageCircle, AlertTriangle } from 'lucide-react';
 import { useVoice } from '@/context/VoiceContext';
 import { usePermainan } from '@/context/PermainanContext';
@@ -24,14 +24,14 @@ export default function VoiceBar({ ringkas = false, onBukaChat }) {
 
   if (!aktifVoice) {
     return (
-      <div className={`flex items-center justify-between gap-2 rounded-2xl border-[3px] border-[#1A1033] bg-white px-3 py-2 text-[#1A1033] shadow-[3px_3px_0_#1A1033] ${ringkas ? '!py-1.5' : ''}`}>
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border-2 border-[#1A1033] bg-[#DDF7EE] text-[#15803D]">
+      <div className={`flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white px-3.5 py-2.5 text-slate-900 shadow-sm ${ringkas ? '!py-2' : ''}`}>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
             <Mic className="h-4 w-4" />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-xs font-black sm:text-sm">Voice Chat Online</p>
-            <p className="truncate text-[11px] font-bold opacity-65">
+            <p className="truncate text-xs font-extrabold sm:text-sm">Voice Chat Online</p>
+            <p className="truncate text-[11px] font-medium text-slate-500">
               {jumlahAktifVoice > 0 ? `${jumlahAktifVoice} teman sudah di voice` : 'Ngobrol langsung tanpa ketik'}
             </p>
           </div>
@@ -40,7 +40,7 @@ export default function VoiceBar({ ringkas = false, onBukaChat }) {
           <button
             type="button"
             onClick={() => { putarSuara('switchOn', { volume: 0.65 }); gabungVoice('buka'); }}
-            className="min-h-[36px] whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#2EE6A6] px-3 text-xs font-black text-[#1A1033] shadow-[2px_2px_0_#1A1033] active:translate-y-[1px]"
+            className="min-h-[34px] whitespace-nowrap rounded-xl bg-emerald-500 px-3 text-xs font-extrabold text-white shadow-sm active:scale-95"
           >
             Gabung Mic
           </button>
@@ -48,7 +48,7 @@ export default function VoiceBar({ ringkas = false, onBukaChat }) {
             <button
               type="button"
               onClick={() => { putarSuara('panelTap1', { volume: 0.55 }); gabungVoice('ptt'); }}
-              className="min-h-[36px] whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] px-2.5 text-xs font-black text-[#1A1033] active:translate-y-[1px]"
+              className="min-h-[34px] whitespace-nowrap rounded-xl bg-amber-400 px-2.5 text-xs font-extrabold text-slate-950 active:scale-95"
               title="Masuk dengan mode Tekan-Bicara"
             >
               PTT
@@ -60,22 +60,21 @@ export default function VoiceBar({ ringkas = false, onBukaChat }) {
   }
 
   return (
-    <div className="flex flex-col gap-1.5 rounded-2xl border-[3px] border-[#1A1033] bg-white px-3 py-2 text-[#1A1033] shadow-[3px_3px_0_#1A1033]">
-      {/* Baris 1: Status bicara + Tombol mode Mic / PTT / Speaker / Keluar */}
+    <div className="flex flex-col gap-2 rounded-2xl border border-slate-200/80 bg-white px-3.5 py-2.5 text-slate-900 shadow-sm">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
           {yangBicara.length > 0 ? (
             yangBicara.map((p) => (
               <span
                 key={p.id}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full border-2 border-[#16A34A] bg-[#DCFCE7] px-2 py-0.5 text-[11px] font-black text-[#15803D]"
+                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-emerald-50 px-2 py-0.5 text-[11px] font-extrabold text-emerald-700"
               >
                 <Mic className="h-3 w-3 shrink-0" />
                 <span className="max-w-[80px] truncate">{p.id === idPemain ? 'Kamu' : p.nama}</span>
               </span>
             ))
           ) : (
-            <span className="truncate text-[11px] font-bold opacity-70">
+            <span className="truncate text-[11px] font-semibold text-slate-500">
               {jumlahTargetPeer > 0
                 ? `Voice aktif · ${jumlahTerhubungPeer}/${jumlahTargetPeer} tersambung`
                 : 'Voice aktif · menunggu teman lain'}
@@ -93,8 +92,8 @@ export default function VoiceBar({ ringkas = false, onBukaChat }) {
             }}
             aria-label={modeMic === 'buka' ? 'Matikan mikrofon' : 'Nyalakan mikrofon'}
             title={modeMic === 'buka' ? 'Mic Nyala (klik untuk bisu)' : 'Nyalakan Mic'}
-            className={`grid h-9 min-w-[36px] place-items-center rounded-xl border-2 border-[#1A1033] px-2 text-xs font-black transition active:translate-y-[1px] ${
-              modeMic === 'buka' ? 'bg-[#2EE6A6] text-[#1A1033]' : 'bg-[#F1F5F9] text-[#1A1033]'
+            className={`grid h-8 min-w-[34px] place-items-center rounded-xl px-2 text-xs font-extrabold transition active:scale-95 ${
+              modeMic === 'buka' ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-700'
             }`}
           >
             {modeMic === 'buka' ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
@@ -109,8 +108,8 @@ export default function VoiceBar({ ringkas = false, onBukaChat }) {
             }}
             aria-label="Mode Tekan-Bicara"
             title="Mode Tekan-Bicara (Push-to-Talk)"
-            className={`flex h-9 items-center gap-1 rounded-xl border-2 border-[#1A1033] px-2 text-[11px] font-black transition active:translate-y-[1px] ${
-              modeMic === 'ptt' ? 'bg-[#FFE14D] text-[#1A1033]' : 'bg-white text-[#1A1033]'
+            className={`flex h-8 items-center gap-1 rounded-xl px-2 text-[11px] font-extrabold transition active:scale-95 ${
+              modeMic === 'ptt' ? 'bg-amber-400 text-slate-950' : 'bg-slate-100 text-slate-700'
             }`}
           >
             <Radio className="h-3.5 w-3.5" />
@@ -122,8 +121,8 @@ export default function VoiceBar({ ringkas = false, onBukaChat }) {
             onClick={() => { putarSuara('panelTap', { volume: 0.55 }); toggleSpeaker(); }}
             aria-label={speakerAktif ? 'Bisukan suara teman' : 'Aktifkan suara teman'}
             title={speakerAktif ? 'Speaker Aktif' : 'Speaker Bisu'}
-            className={`grid h-9 w-9 place-items-center rounded-xl border-2 border-[#1A1033] transition active:translate-y-[1px] ${
-              speakerAktif ? 'bg-white text-[#1A1033]' : 'bg-[#FFE14D] text-[#1A1033]'
+            className={`grid h-8 w-8 place-items-center rounded-xl transition active:scale-95 ${
+              speakerAktif ? 'bg-slate-100 text-slate-700' : 'bg-amber-400 text-slate-950'
             }`}
           >
             {speakerAktif ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
@@ -134,14 +133,13 @@ export default function VoiceBar({ ringkas = false, onBukaChat }) {
             onClick={() => { putarSuara('switchOff', { volume: 0.6 }); keluarVoice(); }}
             aria-label="Keluar dari Voice Chat"
             title="Putuskan Voice"
-            className="grid h-9 w-9 place-items-center rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] text-white active:translate-y-[1px]"
+            className="grid h-8 w-8 place-items-center rounded-xl bg-rose-500 text-white active:scale-95"
           >
             <PhoneOff className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      {/* Tombol besar Push-to-Talk saat mode PTT aktif */}
       {modeMic === 'ptt' && (
         <button
           type="button"
@@ -149,10 +147,10 @@ export default function VoiceBar({ ringkas = false, onBukaChat }) {
           onPointerUp={() => setPtt(false)}
           onPointerCancel={() => setPtt(false)}
           onPointerLeave={() => { if (pttTekan) setPtt(false); }}
-          className={`flex min-h-[42px] w-full select-none items-center justify-center gap-2 rounded-xl border-2 border-[#1A1033] px-3 text-xs font-black transition ${
+          className={`flex min-h-[40px] w-full select-none items-center justify-center gap-2 rounded-xl px-3 text-xs font-extrabold transition ${
             pttTekan
-              ? 'bg-[#2EE6A6] text-[#1A1033] shadow-none translate-y-[1px]'
-              : 'bg-[#FFE14D] text-[#1A1033] shadow-[2px_2px_0_#1A1033]'
+              ? 'bg-emerald-500 text-white shadow-inner'
+              : 'bg-amber-400 text-slate-950 shadow-sm'
           }`}
         >
           <Mic className="h-4 w-4" />
@@ -160,11 +158,10 @@ export default function VoiceBar({ ringkas = false, onBukaChat }) {
         </button>
       )}
 
-      {/* Peringatan Fallback Chat Teks bila NAT ketat / izin mic ditolak */}
       {(galatVoice || adaKendalaJaringan) && (
-        <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#1A1033] bg-[#FFF8E7] px-2.5 py-1.5 text-[11px] font-bold">
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-900">
           <span className="flex min-w-0 items-center gap-1.5">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#D97706]" />
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
             <span className="truncate">
               {galatVoice || 'Koneksi P2P terhambat jaringan ketat — pakai Chat teks ya.'}
             </span>
@@ -173,7 +170,7 @@ export default function VoiceBar({ ringkas = false, onBukaChat }) {
             <button
               type="button"
               onClick={onBukaChat}
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg border-2 border-[#1A1033] bg-[#FFE14D] px-2 py-0.5 text-[11px] font-black"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-400 px-2 py-0.5 text-[11px] font-extrabold text-slate-950"
             >
               <MessageCircle className="h-3 w-3" />
               Chat

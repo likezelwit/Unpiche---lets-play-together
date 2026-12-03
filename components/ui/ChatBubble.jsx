@@ -71,11 +71,11 @@ export function ChatBubble({ chat, terakhirDilihat, onLihat }) {
           transition: seret ? 'none' : 'transform 0.2s ease, opacity 0.2s ease',
           touchAction: 'pan-y',
         }}
-        className="pointer-events-auto anim-pop cursor-grab select-none rounded-2xl border-4 border-[#1A1033] bg-white px-4 py-2 text-[#1A1033] shadow-[4px_4px_0_#1A1033] active:cursor-grabbing"
+        className="pointer-events-auto anim-pop cursor-grab select-none rounded-2xl border border-slate-200 bg-white/95 px-4 py-2.5 text-slate-900 shadow-lg backdrop-blur-md active:cursor-grabbing"
       >
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-black opacity-70">{tampil.avatar} {tampil.nama}</p>
-          <span className="text-[10px] font-black opacity-45">↔ geser tutup</span>
+          <p className="text-xs font-extrabold text-slate-600">{tampil.avatar} {tampil.nama}</p>
+          <span className="text-[10px] font-semibold text-slate-400">↔ geser tutup</span>
         </div>
         <p className="truncate text-sm font-bold">{tampil.teks}</p>
       </div>
@@ -86,10 +86,10 @@ export function ChatBubble({ chat, terakhirDilihat, onLihat }) {
 /** Indikator titik merah di tombol chat bila ada pesan belum dibaca. */
 export function TitikMerah({ adaBaru }) {
   if (!adaBaru) return null;
-  return <span className="absolute -right-1.5 -top-1.5 grid h-4 w-4 place-items-center rounded-full border-2 border-[#1A1033] bg-[#FF3B3B] text-[9px] font-black text-white" aria-label="Pesan belum dibaca" />;
+  return <span className="absolute -right-1 -top-1 grid h-3.5 w-3.5 place-items-center rounded-full border-2 border-white bg-rose-500 text-[9px] font-black text-white" aria-label="Pesan belum dibaca" />;
 }
 
-/** Panel chat lengkap (input + daftar pesan). Selalu mulai dari paling bawah saat dibuka. */
+/** Panel chat lengkap (input + daftar pesan). */
 export function PanelChat({ chat, idPemain, onKirim, onTutup }) {
   const [teks, setTeks] = useState('');
   const daftarRef = useRef(null);
@@ -110,26 +110,28 @@ export function PanelChat({ chat, idPemain, onKirim, onTutup }) {
 
   const kirim = () => { if (teks.trim()) { putarSuara('spitOut2', { volume: 0.7 }); onKirim(teks); setTeks(''); } };
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col bg-[#1A1033]/90 p-3" role="dialog" aria-label="Chat room">
-      <div className="mb-2 flex items-center justify-between text-[#FFF8E7]">
-        <h3 className="text-xl font-black">💬 Chat room</h3>
-        <button onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); onTutup?.(); }} aria-label="Tutup chat" className="min-h-[44px] rounded-xl border-4 border-[#FFF8E7] bg-[#FF5CA8] px-3 font-black text-[#1A1033]">✕</button>
-      </div>
-      <div ref={daftarRef} className="flex flex-1 flex-col overflow-y-auto rounded-2xl border-4 border-[#FFF8E7] bg-white p-2 text-[#1A1033]">
-        {chat.length === 0 ? <p className="m-auto p-6 text-center text-sm font-bold opacity-60">Belum ada pesan. Sapa temanmu!</p> :
-          <div className="mt-auto flex flex-col">
-            {chat.map((m, i) => (
-              <div key={i} className={`mb-1 flex flex-col ${m.id === idPemain ? 'items-end' : 'items-start'}`}>
-                <span className="text-xs font-bold opacity-70">{m.avatar} {m.nama}{m.id === idPemain ? ' (kamu)' : ''}</span>
-                <span className={`max-w-[80%] rounded-xl border-2 border-[#1A1033] px-3 py-1 text-sm font-bold ${m.id === idPemain ? 'bg-[#5B2EFF] text-white' : 'bg-white text-[#1A1033]'}`}>{m.teks}</span>
-              </div>
-            ))}
-          </div>}
-      </div>
-      <div className="mt-2 flex gap-2">
-        <input value={teks} onChange={(e) => setTeks(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') kirim(); }} placeholder="Ketik pesan…" maxLength={200} autoFocus
-          className="w-full rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-base font-bold text-[#1A1033] outline-none focus-visible:ring-4 focus-visible:ring-[#5B2EFF]" />
-        <button onClick={kirim} className="min-h-[48px] shrink-0 rounded-xl border-4 border-[#1A1033] bg-[#5B2EFF] px-4 font-black text-white active:translate-y-[2px]">Kirim</button>
+    <div className="fixed inset-0 z-[100] flex flex-col bg-slate-950/75 p-3 backdrop-blur-sm" role="dialog" aria-label="Chat room">
+      <div className="mx-auto flex h-full w-full max-w-lg flex-col gap-2.5">
+        <div className="flex items-center justify-between text-white">
+          <h3 className="font-display text-xl font-extrabold">💬 Chat Room</h3>
+          <button onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); onTutup?.(); }} aria-label="Tutup chat" className="grid h-10 w-10 place-items-center rounded-full bg-white/15 text-lg font-extrabold text-white hover:bg-rose-500">✕</button>
+        </div>
+        <div ref={daftarRef} className="flex flex-1 flex-col overflow-y-auto rounded-3xl border border-slate-200 bg-white p-3 text-slate-900 shadow-xl">
+          {chat.length === 0 ? <p className="m-auto p-6 text-center text-sm font-semibold text-slate-400">Belum ada pesan. Sapa temanmu!</p> :
+            <div className="mt-auto flex flex-col gap-1.5">
+              {chat.map((m, i) => (
+                <div key={i} className={`flex flex-col ${m.id === idPemain ? 'items-end' : 'items-start'}`}>
+                  <span className="px-1 text-[11px] font-bold text-slate-400">{m.avatar} {m.nama}{m.id === idPemain ? ' (kamu)' : ''}</span>
+                  <span className={`max-w-[80%] rounded-2xl px-3.5 py-1.5 text-sm font-semibold ${m.id === idPemain ? 'bg-[#2563EB] text-white' : 'bg-slate-100 text-slate-800'}`}>{m.teks}</span>
+                </div>
+              ))}
+            </div>}
+        </div>
+        <div className="flex gap-2">
+          <input value={teks} onChange={(e) => setTeks(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') kirim(); }} placeholder="Ketik pesan…" maxLength={200} autoFocus
+            className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-base font-semibold text-slate-900 outline-none focus:border-[#2563EB]" />
+          <button onClick={kirim} className="min-h-[48px] shrink-0 rounded-2xl bg-[#2563EB] px-5 font-extrabold text-white shadow-md active:scale-95">Kirim</button>
+        </div>
       </div>
     </div>
   );

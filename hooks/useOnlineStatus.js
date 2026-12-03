@@ -8,6 +8,7 @@ export function cekOnline() {
 }
 
 export function cekMedianApp() {
+  if (typeof window !== 'undefined' && window.Capacitor?.isNativePlatform?.()) return true;
   if (typeof navigator === 'undefined') return false;
   return /gonative|median/i.test(navigator.userAgent || '');
 }

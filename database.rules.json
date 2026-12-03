@@ -62,7 +62,7 @@
           ".write": "auth != null && !newData.exists() && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
           "$id": {
             ".read": "auth != null && (auth.uid === $id || root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid)",
-            ".write": "auth != null && ((auth.uid === $id && (!newData.exists() || (root.child('rooms').child($kode).child('meta').exists() && (root.child('rooms').child($kode).child('meta/siapaBisaGabung').val() !== 'teman' || root.child('rooms').child($kode).child('teman').child(auth.uid).val() === true)))) || (!newData.exists() && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid))",
+            ".write": "auth != null && (root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid || (auth.uid === $id && (!newData.exists() || (root.child('rooms').child($kode).child('meta').exists() && (root.child('rooms').child($kode).child('meta/siapaBisaGabung').val() !== 'teman' || root.child('rooms').child($kode).child('teman').child(auth.uid).val() === true)))))",
             ".validate": "newData.hasChildren(['nama', 'avatar', 't']) && newData.child('nama').isString() && newData.child('nama').val().length >= 2 && newData.child('nama').val().length <= 16 && newData.child('avatar').isString() && newData.child('avatar').val().length >= 1 && newData.child('avatar').val().length <= 16 && newData.child('t').isNumber()"
           }
         },

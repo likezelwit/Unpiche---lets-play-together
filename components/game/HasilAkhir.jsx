@@ -32,13 +32,13 @@ export default function HasilAkhir() {
   };
 
   return (
-    <Layar warna={meta?.warna ?? '#FFE14D'}>
+    <Layar warna={meta?.warna ?? '#F4F7FC'}>
       <ChatBubble chat={chat} terakhirDilihat={terakhirBaca} />
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={keluarRoom}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] px-3 text-xs font-black text-white shadow-[2px_2px_0_#1A1033] active:translate-y-[1px]"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl bg-rose-500 px-3 text-xs font-extrabold text-white shadow-sm active:scale-95"
         >
           <LogOut className="h-3.5 w-3.5" />
           <span>Keluar</span>
@@ -47,9 +47,9 @@ export default function HasilAkhir() {
           type="button"
           onClick={() => setBukaChat(true)}
           aria-label="Buka chat room"
-          className="relative inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-white px-3 text-xs font-black text-[#1A1033] shadow-[2px_2px_0_#1A1033] active:translate-y-[1px]"
+          className="relative inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl bg-white px-3 text-xs font-extrabold text-slate-900 shadow-sm active:scale-95"
         >
-          <MessageCircle className="h-3.5 w-3.5" />
+          <MessageCircle className="h-3.5 w-3.5 text-[#2563EB]" />
           <span>Chat</span>
           <TitikMerah adaBaru={adaChatBaru} />
         </button>
@@ -58,16 +58,16 @@ export default function HasilAkhir() {
       <VoiceBar ringkas onBukaChat={() => setBukaChat(true)} />
 
       <PapanHasil papan={papan} idSaya={idPemain} judul={`Hasil ${meta?.nama ?? ''}`} ringkasan={room.hasil?.ringkasan} namaGame={meta?.nama} modeGame="online" />
-      {galat && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-4 py-3 font-bold text-white">{galat}</p>}
+      {galat && <p role="alert" className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">{galat}</p>}
       <div className="mt-auto">
         {sayaHost
           ? (
             <div className="grid grid-cols-2 gap-3">
-              <Tombol muat warna="#FFFFFF" terang={false} className="!text-xl" onClick={mainLagi}>🔁 Main lagi</Tombol>
-              <Tombol muat warna="#5B2EFF" className="!text-xl" onClick={kembaliLobi}>Ke lobi</Tombol>
+              <Tombol muat warna="#FFFFFF" terang={false} className="!text-base" onClick={mainLagi}>🔁 Main lagi</Tombol>
+              <Tombol muat warna="#2563EB" className="!text-base" onClick={kembaliLobi}>Ke lobi</Tombol>
             </div>
           )
-          : <p className="text-center text-lg font-bold">Menunggu host: main lagi atau kembali ke lobi…</p>}
+          : <p className="text-center text-sm font-extrabold text-slate-700 sm:text-base">Menunggu host: main lagi atau kembali ke lobi…</p>}
       </div>
 
       {bukaChat && (

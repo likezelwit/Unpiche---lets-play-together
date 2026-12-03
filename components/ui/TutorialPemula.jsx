@@ -138,14 +138,14 @@ export default function TutorialPemula() {
 
   return (
     <div
-      className="fixed inset-0 z-[124] flex items-center justify-center bg-[#1A1033]/80 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[124] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label="Tutorial Pengguna Baru UnpicHe"
     >
-      <div className="anim-pop flex max-h-[92dvh] w-full max-w-md flex-col gap-3.5 overflow-y-auto rounded-3xl border-4 border-[#1A1033] bg-[#FFF8E7] p-5 text-[#1A1033] shadow-[8px_8px_0_#1A1033]">
+      <div className="anim-pop flex max-h-[92dvh] w-full max-w-md flex-col gap-3.5 overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1A1033] bg-[#FFE14D] px-3 py-1 text-xs font-black">
+          <span className="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 px-3 py-1 text-xs font-extrabold text-[#2563EB]">
             <BookOpen className="h-3.5 w-3.5" />
             <span>Panduan UnpicHe · {indeks + 1}/{LANGKAH.length}</span>
           </span>
@@ -153,7 +153,7 @@ export default function TutorialPemula() {
             type="button"
             onClick={lewati}
             aria-label="Tutup panduan"
-            className="grid h-9 w-9 place-items-center rounded-xl border-2 border-[#1A1033] bg-white text-[#1A1033] shadow-[2px_2px_0_#1A1033] active:translate-y-[1px]"
+            className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-rose-500 hover:text-white active:scale-95"
           >
             <X className="h-4 w-4" />
           </button>
@@ -166,25 +166,25 @@ export default function TutorialPemula() {
               type="button"
               onClick={() => { getar(10, 'impactLight'); putarSuara('panelTap1', { volume: 0.55 }); setIndeks(idx); }}
               aria-label={`Langkah ${idx + 1}: ${item.judul}`}
-              className={`h-2.5 rounded-full border-2 border-[#1A1033] transition ${
-                idx === indeks ? 'bg-[#5B2EFF]' : idx < indeks ? 'bg-[#2EE6A6]' : 'bg-white'
+              className={`h-2 rounded-full transition ${
+                idx === indeks ? 'bg-[#2563EB]' : idx < indeks ? 'bg-emerald-400' : 'bg-slate-200'
               }`}
             />
           ))}
         </div>
 
         <div
-          style={{ background: langkah.warna }}
-          className={`flex items-center gap-3 rounded-2xl border-4 border-[#1A1033] p-4 shadow-[4px_4px_0_#1A1033] ${
-            langkah.terang ? 'text-white' : 'text-[#1A1033]'
+          style={{ background: langkah.warna === '#5B2EFF' ? '#2563EB' : langkah.warna }}
+          className={`flex items-center gap-3 rounded-2xl p-4 shadow-md ${
+            langkah.terang ? 'text-white' : 'text-slate-950'
           }`}
         >
-          <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border-[3px] border-[#1A1033] bg-white text-[#1A1033] shadow-[3px_3px_0_#1A1033]">
-            <IkonUtama className="h-7 w-7" />
+          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-slate-900 shadow-sm">
+            <IkonUtama className="h-6 w-6" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-lg font-black leading-tight sm:text-xl">{langkah.judul}</h2>
-            <p className={`mt-0.5 text-xs font-bold leading-snug ${langkah.terang ? 'text-white/90' : 'text-[#1A1033]/80'}`}>
+            <h2 className="font-display text-lg font-extrabold leading-tight sm:text-xl">{langkah.judul}</h2>
+            <p className={`mt-0.5 text-xs font-semibold leading-snug ${langkah.terang ? 'text-white/90' : 'text-slate-900/80'}`}>
               {langkah.ringkas}
             </p>
           </div>
@@ -194,17 +194,17 @@ export default function TutorialPemula() {
           {langkah.poin.map((p, idx) => {
             const IkonPoin = p.ikon;
             return (
-              <div key={idx} className="flex items-start gap-2.5 rounded-2xl border-[3px] border-[#1A1033] bg-white p-3">
-                <div className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl border-2 border-[#1A1033] bg-[#FFF8E7] text-[#1A1033]">
+              <div key={idx} className="flex items-start gap-2.5 rounded-2xl border border-slate-100 bg-slate-50 p-3">
+                <div className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white text-[#2563EB] shadow-sm">
                   <IkonPoin className="h-4 w-4" />
                 </div>
-                <p className="text-xs font-bold leading-relaxed sm:text-sm">{p.teks}</p>
+                <p className="text-xs font-semibold leading-relaxed text-slate-700 sm:text-sm">{p.teks}</p>
               </div>
             );
           })}
         </div>
 
-        <p className="rounded-xl border-2 border-dashed border-[#1A1033]/40 bg-white/80 px-3 py-2 text-xs font-bold text-[#1A1033]/85">
+        <p className="rounded-2xl bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-900">
           💡 {langkah.tips}
         </p>
 
@@ -213,7 +213,7 @@ export default function TutorialPemula() {
             <button
               type="button"
               onClick={() => { getar(10, 'impactLight'); putarSuara('panelTap', { volume: 0.6 }); setIndeks((i) => Math.max(0, i - 1)); }}
-              className="inline-flex min-h-[50px] items-center justify-center gap-1 rounded-2xl border-4 border-[#1A1033] bg-white px-3.5 text-sm font-black text-[#1A1033] shadow-[4px_4px_0_#1A1033] active:translate-y-[2px]"
+              className="inline-flex min-h-[48px] items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-extrabold text-slate-700 hover:bg-slate-100 active:scale-95"
             >
               <ChevronLeft className="h-4 w-4" />
               <span>Kembali</span>
@@ -222,7 +222,7 @@ export default function TutorialPemula() {
             <button
               type="button"
               onClick={lewati}
-              className="inline-flex min-h-[50px] items-center justify-center rounded-2xl border-4 border-[#1A1033] bg-white px-3.5 text-sm font-black text-[#1A1033] shadow-[4px_4px_0_#1A1033] active:translate-y-[2px]"
+              className="inline-flex min-h-[48px] items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-extrabold text-slate-700 hover:bg-slate-100 active:scale-95"
             >
               Lewati
             </button>
@@ -239,7 +239,7 @@ export default function TutorialPemula() {
                 setIndeks((i) => Math.min(LANGKAH.length - 1, i + 1));
               }
             }}
-            className="inline-flex min-h-[50px] flex-1 items-center justify-center gap-1.5 rounded-2xl border-4 border-[#1A1033] bg-[#5B2EFF] px-4 text-base font-black text-white shadow-[4px_4px_0_#1A1033] active:translate-y-[2px]"
+            className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#2563EB] px-4 text-base font-extrabold text-white shadow-md transition hover:brightness-105 active:scale-[0.98]"
           >
             {terakhir ? (
               <>

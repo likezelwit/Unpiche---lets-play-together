@@ -18,6 +18,7 @@ export const MAKS_PEMAIN = 20;
 // Host lebih cepat (45 dtk) supaya permainan tak macet lama tanpa host.
 export const BATAS_AFK_MS = 60_000;        // 1 menit untuk pemain biasa
 export const BATAS_AFK_HOST_MS = 45_000;   // 45 detik untuk host
+export const BATAS_SEMUA_PUTUS_MS = 10_000; // 10 detik semua pemain terputus -> hapus lobby
 
 // State machine: LOBI -> HITUNG_MUNDUR -> BERMAIN -> HASIL -> LOBI
 const TRANSISI = {
@@ -45,12 +46,12 @@ export class MesinHost {
     this.t = transport;
     this.waktu = waktuServer;
     const metaAwal = GAME.ambil(awal.mode);
-    const mode = metaAwal && !metaAwal.bukanOnline ? awal.mode : 'penyusup';
+    const mode = awal.mode === 'hangout' ? 'hangout' : (metaAwal && !metaAwal.bukanOnline ? awal.mode : 'hangout');
     this.room = {
       kode, idHost, mode,
       status: awal.status || 'LOBI',
       hasil: awal.hasil || null,
-      pengaturan: { ...pengaturanBawaan(mode), ...(awal.pengaturan || {}) },
+      pengaturan: mode === 'hangout' ? { ronde: 3, durasi: 60, ...(awal.pengaturan || {}) } : { ...pengaturanBawaan(mode), ...(awal.pengaturan || {}) },
       pemain: [],
     };
     // Restore poin lobby kumulatif (lintas game) bila host baru mengambil alih.
@@ -62,6 +63,7 @@ export class MesinHost {
     this.stateTerakhir = new Map(); // id -> json terakhir (tanpa _t) agar tidak menulis ulang yang sama
     this.skorTerakhir = '';
     this.total = total;         // poin kumulatif lintas permainan (tersimpan di lobby, tak hilang saat ganti game)
+    this.semuaPutusSejak = null;
     this.mati = false;
   }
 
@@ -84,6 +86,12 @@ export class MesinHost {
       p.terhubung = baruTerhubung;
       return p;
     });
+    const adaTerhubung = this.room.pemain.some((p) => p.terhubung);
+    if (this.room.pemain.length > 0 && !adaTerhubung) {
+      if (this.semuaPutusSejak === null) this.semuaPutusSejak = sekarang;
+    } else {
+      this.semuaPutusSejak = null;
+    }
     if (this.room.status === 'BERMAIN' && this.rt) {
       if (berubahKoneksi) {
         try { this.rt.instance?.onPemainBerubah?.(); } catch (e) { console.error('Galat onPemainBerubah:', this.rt.meta?.id, e); }
@@ -102,6 +110,12 @@ export class MesinHost {
       if (sekarang - p.afkSejak >= batas) keluar.push(p.id);
     }
     return keluar;
+  }
+
+  /** Benar bila SELURUH pemain berstatus terputus selama >= 10 detik. */
+  harusHapusKosong() {
+    if (this.mati || this.semuaPutusSejak === null) return false;
+    return Date.now() - this.semuaPutusSejak >= BATAS_SEMUA_PUTUS_MS;
   }
 
   /** Simpan poin lobby (kumulatif lintas game) ke Firebase lewat transport.tulisMeta. */
@@ -175,8 +189,15 @@ export class MesinHost {
 
   // ───────────── Aksi host di lobi ─────────────
   pilihMode(mode) {
+    if (this.room.status !== 'LOBI') return;
+    if (mode === 'hangout') {
+      this.room.mode = 'hangout';
+      this.room.pengaturan = { ronde: 3, durasi: 60 };
+      this.siarkanMeta();
+      return;
+    }
     const m = GAME.ambil(mode);
-    if (this.room.status !== 'LOBI' || !m || m.bukanOnline) return;
+    if (!m || m.bukanOnline) return;
     this.room.mode = mode;
     this.room.pengaturan = pengaturanBawaan(mode);
     this.siarkanMeta();
@@ -184,6 +205,8 @@ export class MesinHost {
 
   ubahPengaturan(kunci, nilai) {
     if (this.room.status !== 'LOBI') return;
+    const gameMeta = GAME.ambil(this.room.mode);
+    if (!gameMeta) return;
     if (kunci === 'kataKustom') {
       if (!Array.isArray(nilai)) return;
       const bersih = nilai
@@ -195,7 +218,7 @@ export class MesinHost {
       this.siarkanMeta();
       return;
     }
-    const opsi = GAME.ambil(this.room.mode).opsi[kunci];
+    const opsi = gameMeta.opsi[kunci];
     let sah;
     if (Array.isArray(opsi)) {
       sah = opsi.includes(nilai);
@@ -227,6 +250,7 @@ export class MesinHost {
   mulai() {
     const r = this.room;
     if (r.status !== 'LOBI' && r.status !== 'HASIL') return { ok: false, pesan: 'Permainan sudah berjalan.' };
+    if (r.mode === 'hangout') return { ok: false, pesan: 'Tambahkan game terlebih dahulu sebelum memulai.' };
     const meta = GAME.ambil(r.mode);
     if (!meta || meta.bukanOnline) return { ok: false, pesan: 'Mode game tidak tersedia di mode online.' };
     const aktif = r.pemain.filter((p) => p.terhubung && !p.penonton);

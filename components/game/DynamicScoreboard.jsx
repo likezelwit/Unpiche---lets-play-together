@@ -131,14 +131,14 @@ export function DynamicScoreboard({ ringkas = true, bicaraMap = {} }) {
 
   if (!ringkas) {
     return (
-      <section aria-label="Papan Skor Langsung" className="rounded-2xl border-4 border-[#1A1033] bg-white p-3.5 text-[#1A1033] shadow-[5px_5px_0_#1A1033]">
+      <section aria-label="Papan Skor Langsung" className="rounded-3xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm">
         <div className="mb-2.5 flex items-center justify-between gap-2">
-          <h3 className="inline-flex items-center gap-1.5 text-sm font-black uppercase tracking-wide">
-            <Trophy className="h-4 w-4 text-[#F59E0B]" />
+          <h3 className="font-display inline-flex items-center gap-1.5 text-sm font-extrabold uppercase tracking-wide">
+            <Trophy className="h-4 w-4 text-amber-500" />
             <span>Papan Skor Live</span>
           </h3>
           {kode && (
-            <span className="rounded-full border-2 border-[#1A1033] bg-[#FFE14D] px-2.5 py-0.5 text-[11px] font-black">
+            <span className="rounded-lg bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-900">
               Room {kode}
             </span>
           )}
@@ -151,33 +151,33 @@ export function DynamicScoreboard({ ringkas = true, bicaraMap = {} }) {
             return (
               <div
                 key={p.id}
-                className={`flex items-center justify-between gap-2 rounded-xl border-2 border-[#1A1033] px-3 py-2 transition ${
-                  p.id === idPemain ? 'bg-[#FFF8E7] ring-2 ring-[#5B2EFF]' : 'bg-white'
+                className={`flex items-center justify-between gap-2 rounded-2xl border px-3 py-2 transition ${
+                  p.id === idPemain ? 'border-blue-200 bg-blue-50' : 'border-slate-100 bg-slate-50'
                 } ${!p.terhubung ? 'opacity-50' : ''}`}
               >
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-lg border-2 border-[#1A1033] text-xs font-black tabular-nums ${unggul ? 'bg-[#FFE14D]' : 'bg-[#FFF8E7]'}`}>
+                  <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-lg text-xs font-extrabold tabular-nums ${unggul ? 'bg-amber-400 text-slate-950' : 'bg-white text-slate-700'}`}>
                     {unggul ? <Crown className="h-3.5 w-3.5" /> : idx + 1}
                   </span>
                   <span className="text-lg">{p.avatar}</span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-black">
+                    <p className="truncate text-sm font-extrabold">
                       {p.nama}{p.id === idPemain ? ' (kamu)' : ''}
                     </p>
-                    <p className="text-[11px] font-bold opacity-65 tabular-nums">
+                    <p className="text-[11px] font-semibold text-slate-400 tabular-nums">
                       Total room: {p.totalRoom} pts
                     </p>
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
-                  {bicara && <Mic className="h-3.5 w-3.5 text-[#16A34A]" />}
-                  {!p.terhubung && <WifiOff className="h-3.5 w-3.5 text-[#DC2626]" />}
+                  {bicara && <Mic className="h-3.5 w-3.5 text-emerald-500" />}
+                  {!p.terhubung && <WifiOff className="h-3.5 w-3.5 text-rose-500" />}
                   {delta > 0 && (
-                    <span className="anim-pop rounded-full border-2 border-[#1A1033] bg-[#2EE6A6] px-1.5 py-0.5 text-[10px] font-black text-[#1A1033]">
+                    <span className="anim-pop rounded-lg bg-emerald-500 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
                       +{delta}
                     </span>
                   )}
-                  <span className="rounded-xl border-2 border-[#1A1033] bg-[#1A1033] px-2.5 py-1 text-xs font-black tabular-nums text-white">
+                  <span className="rounded-xl bg-slate-900 px-2.5 py-1 text-xs font-extrabold tabular-nums text-white">
                     {p.skor}
                   </span>
                 </div>
@@ -192,15 +192,15 @@ export function DynamicScoreboard({ ringkas = true, bicaraMap = {} }) {
   return (
     <>
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
-        <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5" aria-label="Papan skor langsung">
+        <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto" aria-label="Papan skor langsung">
           {s?.penonton && (
-            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 border-[#1A1033] bg-[#FFE14D] px-2 py-0.5 text-[11px] font-black">
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-amber-100 px-2 py-1 text-[11px] font-extrabold text-amber-900">
               <Eye className="h-3 w-3" />
               Pengamat
             </span>
           )}
           {s?.campur && (
-            <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-[#1A1033] bg-white px-2 py-0.5 text-[11px] font-black tabular-nums">
+            <span className="shrink-0 whitespace-nowrap rounded-xl bg-slate-100 px-2 py-1 text-[11px] font-extrabold tabular-nums text-slate-700">
               🎲 {s.campur.ke}/{s.campur.dari}
             </span>
           )}
@@ -213,15 +213,15 @@ export function DynamicScoreboard({ ringkas = true, bicaraMap = {} }) {
                 key={p.id}
                 type="button"
                 onClick={() => { putarSuara('panelTap1', { volume: 0.55 }); setBukaPanel(true); }}
-                className={`relative inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 border-[#1A1033] px-2 py-0.5 text-xs font-black tabular-nums transition ${
-                  p.id === idPemain ? 'bg-[#1A1033] text-white' : unggul ? 'bg-[#FFE14D] text-[#1A1033]' : 'bg-white text-[#1A1033]'
-                } ${bicara ? 'ring-2 ring-[#16A34A]' : ''} ${p.terhubung ? '' : 'opacity-45'}`}
+                className={`relative inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-2.5 py-1 text-xs font-extrabold tabular-nums transition ${
+                  p.id === idPemain ? 'bg-[#2563EB] text-white' : unggul ? 'bg-amber-100 text-amber-950' : 'bg-slate-100 text-slate-800'
+                } ${bicara ? 'ring-2 ring-emerald-500' : ''} ${p.terhubung ? '' : 'opacity-45'}`}
               >
                 {unggul && <Crown className="h-3 w-3 shrink-0" />}
-                {bicara && <Mic className="h-3 w-3 shrink-0 text-[#2EE6A6]" />}
+                {bicara && <Mic className="h-3 w-3 shrink-0 text-emerald-500" />}
                 <span>{p.avatar} {p.nama} {p.skor}</span>
                 {delta > 0 && (
-                  <span className="anim-pop ml-0.5 rounded-full bg-[#2EE6A6] px-1 text-[10px] font-black text-[#1A1033]">
+                  <span className="anim-pop ml-0.5 rounded-md bg-emerald-500 px-1 text-[10px] font-extrabold text-white">
                     +{delta}
                   </span>
                 )}
@@ -235,7 +235,7 @@ export function DynamicScoreboard({ ringkas = true, bicaraMap = {} }) {
           onClick={() => { putarSuara('cassetteOpen', { volume: 0.65 }); setBukaPanel(true); }}
           aria-label="Buka papan skor live"
           title="Papan Skor Live"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] text-[#1A1033] shadow-[2px_2px_0_#1A1033] active:translate-y-[1px]"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-amber-400 text-slate-950 shadow-sm active:scale-95"
         >
           <Trophy className="h-4 w-4" />
         </button>
@@ -243,29 +243,29 @@ export function DynamicScoreboard({ ringkas = true, bicaraMap = {} }) {
 
       {bukaPanel && (
         <div
-          className="fixed inset-0 z-[99] flex items-end justify-center bg-[#1A1033]/75 p-3 sm:items-center"
+          className="fixed inset-0 z-[99] flex items-end justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:items-center"
           role="dialog"
           aria-modal="true"
           aria-label="Papan Skor Live"
           onClick={() => setBukaPanel(false)}
         >
           <div
-            className="anim-pop flex w-full max-w-md flex-col gap-3 rounded-3xl border-4 border-[#1A1033] bg-[#FFF8E7] p-4 text-[#1A1033] shadow-[6px_6px_0_#1A1033]"
+            className="anim-pop flex w-full max-w-md flex-col gap-3 rounded-3xl border border-slate-200 bg-white p-4 text-slate-900 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Trophy className="h-5 w-5 text-[#F59E0B]" />
+                <Trophy className="h-5 w-5 text-amber-500" />
                 <div>
-                  <h3 className="text-lg font-black leading-tight">Papan Skor Live</h3>
-                  <p className="text-[11px] font-bold opacity-70">Pembaruan real-time langsung dari Firebase</p>
+                  <h3 className="font-display text-lg font-extrabold leading-tight">Papan Skor Live</h3>
+                  <p className="text-[11px] font-semibold text-slate-500">Pembaruan real-time dari Firebase</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setBukaPanel(false); }}
                 aria-label="Tutup papan skor"
-                className="grid h-9 w-9 place-items-center rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] text-white"
+                className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-slate-600 hover:bg-rose-500 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>

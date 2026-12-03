@@ -35,6 +35,7 @@ export function VoiceProvider({ children }) {
   const [pesertaVoice, setPesertaVoice] = useState({});
   const [statusPeer, setStatusPeer] = useState({});
   const [vadMap, setVadMap] = useState({});
+  const [mutedPeers, setMutedPeers] = useState({});
 
   const fbRef = useRef(null);
   const localStreamRef = useRef(null);
@@ -44,6 +45,7 @@ export function VoiceProvider({ children }) {
   const modeMicRef = useRef(modeMic);
   const pttTekanRef = useRef(pttTekan);
   const speakerAktifRef = useRef(speakerAktif);
+  const mutedPeersRef = useRef(mutedPeers);
   const aktifVoiceRef = useRef(aktifVoice);
   const kodeRef = useRef(kode);
   const idPemainRef = useRef(idPemain);
@@ -53,6 +55,7 @@ export function VoiceProvider({ children }) {
   modeMicRef.current = modeMic;
   pttTekanRef.current = pttTekan;
   speakerAktifRef.current = speakerAktif;
+  mutedPeersRef.current = mutedPeers;
   aktifVoiceRef.current = aktifVoice;
   kodeRef.current = kode;
   idPemainRef.current = idPemain;
@@ -65,12 +68,13 @@ export function VoiceProvider({ children }) {
     stream.getAudioTracks().forEach((t) => { t.enabled = nyala; });
   }, []);
 
-  const terapkanVolumeRemote = useCallback((spAktif = speakerAktifRef.current) => {
+  const terapkanVolumeRemote = useCallback((spAktif = speakerAktifRef.current, petaMute = mutedPeersRef.current) => {
     const vol = spAktif ? Math.max(0, Math.min(1, volumeVoice())) : 0;
-    peersRef.current.forEach((entry) => {
+    peersRef.current.forEach((entry, pid) => {
       if (entry.audioEl) {
-        entry.audioEl.volume = vol;
-        entry.audioEl.muted = !spAktif;
+        const peerMuted = Boolean(petaMute?.[pid]);
+        entry.audioEl.volume = peerMuted ? 0 : vol;
+        entry.audioEl.muted = !spAktif || peerMuted;
       }
     });
   }, []);
@@ -235,8 +239,9 @@ export function VoiceProvider({ children }) {
       }
       if (entry.audioEl) {
         entry.audioEl.srcObject = stream;
-        entry.audioEl.volume = speakerAktifRef.current ? Math.max(0, Math.min(1, volumeVoice())) : 0;
-        entry.audioEl.muted = !speakerAktifRef.current;
+        const peerMuted = Boolean(mutedPeersRef.current?.[peerId]);
+        entry.audioEl.volume = speakerAktifRef.current && !peerMuted ? Math.max(0, Math.min(1, volumeVoice())) : 0;
+        entry.audioEl.muted = !speakerAktifRef.current || peerMuted;
         entry.audioEl.play().catch(() => {});
       }
       pasangAnalyser(peerId, stream);
@@ -425,7 +430,18 @@ export function VoiceProvider({ children }) {
     setSpeakerAktif((prev) => {
       const next = !prev;
       speakerAktifRef.current = next;
-      terapkanVolumeRemote(next);
+      terapkanVolumeRemote(next, mutedPeersRef.current);
+      return next;
+    });
+  }, [terapkanVolumeRemote]);
+
+  const toggleMutePeer = useCallback((peerId) => {
+    if (!peerId) return;
+    setMutedPeers((prev) => {
+      const next = { ...prev, [peerId]: !prev[peerId] };
+      if (!next[peerId]) delete next[peerId];
+      mutedPeersRef.current = next;
+      terapkanVolumeRemote(speakerAktifRef.current, next);
       return next;
     });
   }, [terapkanVolumeRemote]);
@@ -637,15 +653,17 @@ export function VoiceProvider({ children }) {
     pesertaVoice,
     statusPeer,
     bicaraMap,
+    mutedPeers,
     gabungVoice,
     keluarVoice,
     ubahModeMic,
     setPtt,
     toggleSpeaker,
+    toggleMutePeer,
   }), [
     aktifVoice, modeMic, pttTekan, speakerAktif, statusMic, galatVoice,
-    adaKendalaJaringan, pesertaVoice, statusPeer, bicaraMap,
-    gabungVoice, keluarVoice, ubahModeMic, setPtt, toggleSpeaker,
+    adaKendalaJaringan, pesertaVoice, statusPeer, bicaraMap, mutedPeers,
+    gabungVoice, keluarVoice, ubahModeMic, setPtt, toggleSpeaker, toggleMutePeer,
   ]);
 
   return <VoiceKonteks.Provider value={nilai}>{children}</VoiceKonteks.Provider>;

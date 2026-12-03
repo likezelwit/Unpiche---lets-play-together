@@ -62,11 +62,12 @@ function tebakIdDariGambar(gambar) {
 
 export default function VisualGame({ id, gambar, nama, className = '', eager = false, klikUntukLihat = false, paksaAnimasi = false }) {
   const pengaturan = usePengaturan();
+  const [terpasang, setTerpasang] = useState(false);
   const resolvedId = id || tebakIdDariGambar(gambar);
   const srcAnimasi = resolvedId ? ANIMASI_GAME[resolvedId] : null;
   const srcPoster = gambar || (resolvedId ? `/images/games/${resolvedId}.jpg` : '');
-  const modeHemat = !paksaAnimasi && !eager && harusHematAnimasi(pengaturan);
-  const tampilIframeGrid = Boolean(srcAnimasi && !modeHemat);
+  const modeHemat = !paksaAnimasi && !eager && (!terpasang || harusHematAnimasi(pengaturan));
+  const tampilIframeGrid = terpasang && Boolean(srcAnimasi && !modeHemat);
 
   const wadahRef = useRef(null);
   const iframeRef = useRef(null);
@@ -74,6 +75,10 @@ export default function VisualGame({ id, gambar, nama, className = '', eager = f
   const [terlihat, setTerlihat] = useState(eager);
   const [siap, setSiap] = useState(false);
   const [terbuka, setTerbuka] = useState(false);
+
+  useEffect(() => {
+    setTerpasang(true);
+  }, []);
 
   useEffect(() => {
     setSiap(false);
@@ -144,10 +149,10 @@ export default function VisualGame({ id, gambar, nama, className = '', eager = f
           className={`h-full w-full object-cover ${className}`}
           loading={eager ? 'eager' : 'lazy'}
         />
-        {srcAnimasi && modeHemat && (
+        {terpasang && srcAnimasi && modeHemat && (
           <span
             title="Mode hemat animasi — ketuk kartu untuk animasi penuh"
-            className="pointer-events-none absolute right-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-md border border-[#1A1033] bg-white/85 px-1.5 py-0.5 text-[9px] font-black text-[#1A1033]"
+            className="pointer-events-none absolute right-2 top-2 inline-flex items-center gap-0.5 rounded-lg bg-white/90 px-1.5 py-0.5 text-[9px] font-extrabold text-slate-800 shadow-sm"
           >
             <Play className="h-2.5 w-2.5" />
           </span>
@@ -184,28 +189,28 @@ export default function VisualGame({ id, gambar, nama, className = '', eager = f
   const modal = terbuka && typeof document !== 'undefined'
     ? createPortal(
       <div
-        className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+        className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
         role="dialog"
         aria-modal="true"
         aria-label={`Pratinjau ${nama || 'Game'}`}
         onClick={tutupPreview}
       >
         <div
-          className="anim-pop flex w-full max-w-md flex-col overflow-hidden rounded-3xl border-4 border-[#1A1033] bg-[#FFF8E7] text-[#1A1033] shadow-[8px_8px_0_#1A1033]"
+          className="anim-pop flex w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white text-slate-900 shadow-2xl"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="flex items-center justify-between gap-2 border-b-4 border-[#1A1033] bg-[#FFE14D] px-4 py-2.5">
-            <span className="truncate text-base font-black">{nama || 'Pratinjau Game'}</span>
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3">
+            <span className="font-display truncate text-base font-extrabold">{nama || 'Pratinjau Game'}</span>
             <button
               type="button"
               onClick={tutupPreview}
               aria-label="Tutup pratinjau"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] text-white shadow-[2px_2px_0_#1A1033] active:translate-y-[1px]"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-200 text-slate-700 transition hover:bg-rose-500 hover:text-white active:scale-95"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
-          <div className="relative aspect-square w-full overflow-hidden bg-[#1A1033]">
+          <div className="relative aspect-square w-full overflow-hidden bg-slate-950">
             {srcAnimasi ? (
               <iframe
                 ref={modalIframeRef}
@@ -234,10 +239,10 @@ export default function VisualGame({ id, gambar, nama, className = '', eager = f
         onClick={bukaPreview}
         aria-label={`Lihat ${srcAnimasi ? 'motion graphic' : 'gambar'} ${nama || 'game'}`}
         title="Ketuk untuk lihat penuh"
-        className="group relative block h-full w-full cursor-pointer overflow-hidden border-0 bg-transparent p-0 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5B2EFF]"
+        className="group relative block h-full w-full cursor-pointer overflow-hidden border-0 bg-transparent p-0 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#2563EB]"
       >
         {konten}
-        <span className="pointer-events-none absolute bottom-1.5 right-1.5 grid h-7 w-7 place-items-center rounded-lg border-2 border-[#1A1033] bg-white/90 text-[#1A1033] shadow-[2px_2px_0_#1A1033] transition group-hover:scale-105">
+        <span className="pointer-events-none absolute bottom-2 right-2 grid h-7 w-7 place-items-center rounded-xl bg-white/90 text-slate-800 shadow-md backdrop-blur-sm transition group-hover:scale-105">
           <Maximize2 className="h-3.5 w-3.5" />
         </span>
       </button>

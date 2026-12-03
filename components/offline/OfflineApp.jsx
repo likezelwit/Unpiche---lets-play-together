@@ -1,9 +1,14 @@
 'use client';
-// components/offline/OfflineApp.jsx — Mode "1 HP rame-rame": satu perangkat dipakai bergantian. Tanpa room, tanpa Firebase.
-import { useEffect, useState } from 'react';
-import { BookOpen, HelpCircle, LogOut, Save, Settings, Trash2, Users } from 'lucide-react';
-import { Layar, Tombol, Kartu, Chip, Judul, usePopUp } from '@/components/ui';
-import { GeserMode, Stepper } from '@/components/ui/interaksi';
+// components/offline/OfflineApp.jsx — Dashboard aplikasi game modern UnpicHe (Beranda 2x9, Game, Mabar Global, Profil).
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ChevronDown, ChevronLeft, ChevronRight, Crown, Gamepad2, Globe,
+  HelpCircle, Home, LogOut, Play, Plus, RotateCcw, Save, Search,
+  Settings, Trash2, User, Users, X,
+} from 'lucide-react';
+import { Layar, Tombol, Kartu, Chip, usePopUp } from '@/components/ui';
+import BrandLogo from '@/components/ui/BrandLogo';
+import { Stepper } from '@/components/ui/interaksi';
 import EditorKataKustom from '@/components/ui/EditorKataKustom';
 import Setting from '@/components/ui/Setting';
 import HitungMundur3 from '@/components/efek/HitungMundur3';
@@ -11,16 +16,19 @@ import PapanHasil from '@/components/efek/PapanHasil';
 import { LABEL_OPSI, tampilOpsi } from '@/components/ui/label';
 import { batasMusuh } from '@/engine/games/penyusup.js';
 import { MAKS_RONDE, MIN_DURASI_DETIK, MAKS_DURASI_DETIK } from '@/engine/util.js';
-import { DAFTAR_OFFLINE, MAKS_PEMAIN_OFFLINE } from './daftar';
-import MemoriesCard from '@/components/ui/MemoriesCard';
-import { bukaTutorialPemula } from '@/components/ui/TutorialPemula';
-import { OfflineBanner, PWAInstallButton } from '@/components/ui/PWAStatus';
+import { DAFTAR_OFFLINE, KATEGORI_GAME, MAKS_PEMAIN_OFFLINE } from './daftar';
+import { OfflineBanner } from '@/components/ui/PWAStatus';
 import VisualGame from '@/components/ui/VisualGame';
+import MabarPanel from './MabarPanel';
+import ProfilPanel from './ProfilPanel';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { usePengaturan } from '@/hooks/useIzin';
+import { WARNA_TEMA } from '@/lib/pengaturan.js';
+import { AVATAR_PILIHAN } from '@/lib/profil';
 import { getar, putarSuara } from '@/lib/efek';
 import { bersihTeks } from '@/lib/validasi';
 
-const AVATAR = ['😎', '🤠', '🥳', '🤪', '😈', '🐱', '🦊', '🐸', '🐼', '👽', '🤖', '🦄', '🐯', '🐵', '🦁', '🐙', '🐧', '🦖', '🍉', '🌵'];
+const WARNA_LINGKAR_AVATAR = ['bg-sky-100', 'bg-rose-100', 'bg-amber-100', 'bg-emerald-100', 'bg-violet-100', 'bg-cyan-100'];
 const KUNCI = 'unpiche_pemain_1hp';
 const KUNCI_TOTAL = 'unpiche_total_1hp';
 const KUNCI_GRUP = 'unpiche_grup_1hp_v1';
@@ -30,10 +38,13 @@ const GAME_KUSTOM = new Set(['penyusup', 'dahi_kata', 'tabu', 'jujur_berani']);
 const buatPemain = (nama, i, avatar) => ({
   id: `p${Date.now().toString(36)}${i}${Math.random().toString(36).slice(2, 5)}`,
   nama,
-  avatar: avatar || AVATAR[i % AVATAR.length],
+  avatar: avatar || AVATAR_PILIHAN[i % AVATAR_PILIHAN.length],
 });
-// Pemain baru dibuat dengan nama KOSONG + placeholder "Pemain N"; langsung ketik tanpa hapus dulu.
-const awal = () => [1, 2, 3].map((n, i) => buatPemain('', i));
+const awal = () => [1, 2, 3, 4].map((n, i) => ({
+  id: `p_init_${i}`,
+  nama: '',
+  avatar: AVATAR_PILIHAN[i % AVATAR_PILIHAN.length],
+}));
 
 function bacaKataKustomMap() {
   try {
@@ -52,27 +63,28 @@ function simpanKataKustomGame(gameId, daftar) {
   } catch {}
 }
 
-export default function OfflineApp({ mode, onUbahMode }) {
+export default function OfflineApp({ awalTab = 'beranda' }) {
   const { beritahu, tanya } = usePopUp();
   const [pemain, setPemain] = useState(awal);
-  const [layar, setLayar] = useState('beranda'); // beranda | atur | main | hasil
+  const [layar, setLayar] = useState('beranda'); // beranda | atur | hitung | main | hasil
+  const [tabAktif, setTabAktif] = useState(awalTab); // beranda | game | mabar | profil
   const [game, setGame] = useState(null);
   const [opsi, setOpsi] = useState({});
   const [skor, setSkor] = useState({});
   const [ringkasan, setRingkasan] = useState(null);
   const [ulang, setUlang] = useState(0);
-  const [total, setTotal] = useState({}); // poin kumulatif: terus bertambah tiap "Main lagi"
+  const [total, setTotal] = useState({});
 
-  // ───────────── Tangani tombol BACK HP: kembali ke menu game, bukan keluar app ─────────────
-  // Saat sedang main/atur/hasil, tekan back HP harus balik ke beranda. Hanya dari beranda, back boleh keluar app.
+  useEffect(() => {
+    if (awalTab) setTabAktif(awalTab);
+  }, [awalTab]);
+
   useEffect(() => {
     const kunci = `__unpiche_off_${ulang}`;
-    // Push state dummy tiap layar selain beranda, supaya back HP mengkonsumsi state ini dulu.
     if (layar !== 'beranda') { try { history.pushState({ kunci }, ''); } catch {} }
     const onPop = () => {
-      if (layar === 'main') { setLayar('beranda'); /* push lagi supaya back berikutnya tetap di beranda */ try { history.pushState({ kunci }, ''); } catch {} }
+      if (layar === 'main') { setLayar('beranda'); try { history.pushState({ kunci }, ''); } catch {} }
       else if (layar === 'atur' || layar === 'hasil') setLayar('beranda');
-      else { /* sudah beranda → biarkan default (keluar app/web) */ }
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -94,7 +106,7 @@ export default function OfflineApp({ mode, onUbahMode }) {
     setOpsi({ ...g.bawaan, ...(GAME_KUSTOM.has(g.id) ? { kataKustom: savedKustom } : {}) });
     setLayar('atur');
   };
-  // Mulai / main lagi: selalu diawali hitung mundur 3 detik
+
   const mulai = () => {
     getar(22, 'impactMedium');
     putarSuara('diceSpin', { volume: 0.7 });
@@ -111,38 +123,41 @@ export default function OfflineApp({ mode, onUbahMode }) {
     setLayar('hasil');
   };
 
-  if (layar === 'hitung') return <HitungMundur3 key={ulang} warna={game.warna} judul={game.nama} gambar={game.gambar} gameId={game.id} onSelesai={() => setLayar('main')} />;
+  if (layar === 'hitung') {
+    return <HitungMundur3 key={ulang} warna={game.warna} judul={game.nama} gambar={game.gambar} gameId={game.id} onSelesai={() => setLayar('main')} />;
+  }
 
   if (layar === 'main') {
     const { Komponen } = game;
     return (
-      <div key={`m${ulang}`} className="anim-layar min-h-dvh" style={{ background: game.warna, '--bar': 'calc(3.5rem + env(safe-area-inset-top))' }}>
-        <div className="mx-auto flex h-[calc(3.5rem+env(safe-area-inset-top))] w-full max-w-md items-end gap-2 px-3 pb-1.5 text-[#1A1033]" aria-label="Skor">
-          {/* Tombol keluar: kembali ke daftar game (TANPA confirm native — langsung kembali, poin ronde tak dihitung). */}
-          <button
-            onClick={() => { getar(15, 'impactLight'); putarSuara('switchOff', { volume: 0.65 }); setLayar('beranda'); }}
-            aria-label="Keluar dari game"
-            className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] px-2.5 text-xs font-black text-white shadow-[2px_2px_0_#1A1033] active:translate-y-[1px]"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            <span>Keluar</span>
-          </button>
-          <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5">
-            {pemain.map((p) => (
-              <span key={p.id} className="shrink-0 whitespace-nowrap rounded-full border-2 border-[#1A1033] bg-white px-2.5 py-0.5 text-xs font-black tabular-nums">
-                {p.avatar} {p.nama || 'Pemain'} {skor[p.id] ?? 0}
-              </span>
-            ))}
+      <div key={`m${ulang}`} className="anim-layar min-h-dvh" style={{ background: game.warna, '--bar': 'calc(4rem + env(safe-area-inset-top))' }}>
+        <div className="mx-auto flex h-[calc(4rem+env(safe-area-inset-top))] w-full max-w-lg items-end px-3 pb-2">
+          <div className="flex w-full items-center gap-2 rounded-2xl border border-slate-900/10 bg-white/90 px-2.5 py-1.5 text-slate-900 shadow-sm backdrop-blur-md" aria-label="Skor">
+            <button
+              onClick={() => { getar(15, 'impactLight'); putarSuara('switchOff', { volume: 0.65 }); setLayar('beranda'); }}
+              aria-label="Keluar dari game"
+              className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-rose-500 px-2.5 text-xs font-extrabold text-white shadow-sm active:scale-95"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Keluar</span>
+            </button>
+            <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
+              {pemain.map((p) => (
+                <span key={p.id} className="shrink-0 whitespace-nowrap rounded-xl bg-slate-100 px-2.5 py-1 text-xs font-extrabold tabular-nums text-slate-800">
+                  {p.avatar} {p.nama || 'Pemain'} <span className="text-[#2563EB]">{skor[p.id] ?? 0}</span>
+                </span>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => { getar(10, 'impactLight'); putarSuara('panelTap', { volume: 0.6 }); beritahu({ gameId: game.id, gambar: game.gambar, judul: `Cara main ${game.nama}`, isi: `${game.deskripsi}\n\n📱 ${game.cara}` }); }}
+              aria-label={`Cara bermain ${game.nama}`}
+              title="Cara bermain"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-amber-400 text-slate-950 shadow-sm active:scale-95"
+            >
+              <HelpCircle className="h-4 w-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => { getar(10, 'impactLight'); putarSuara('panelTap', { volume: 0.6 }); beritahu({ gameId: game.id, gambar: game.gambar, judul: `Cara main ${game.nama}`, isi: `${game.deskripsi}\n\n📱 ${game.cara}` }); }}
-            aria-label={`Cara bermain ${game.nama}`}
-            title="Cara bermain"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] text-[#1A1033] shadow-[2px_2px_0_#1A1033] active:translate-y-[1px]"
-          >
-            <HelpCircle className="h-4 w-4" />
-          </button>
         </div>
         <Komponen key={ulang} pemain={pemain} opsi={opsi} meta={game} skor={skor} tambah={tambah} selesai={selesai} />
       </div>
@@ -155,36 +170,66 @@ export default function OfflineApp({ mode, onUbahMode }) {
       <div key={`h${ulang}`} className="anim-layar min-h-dvh">
         <Layar warna={game.warna}>
           <PapanHasil papan={papan} judul={`Hasil ${game.nama}`} ringkasan={ringkasan} namaGame={game.nama} modeGame="offline" />
-          <div className="mt-auto flex flex-col gap-3">
-            <div className="grid grid-cols-2 gap-3">
-              <Tombol warna="#FFFFFF" terang={false} className="!text-xl" onClick={mulai}>🔁 Main lagi</Tombol>
-              <Tombol warna="#5B2EFF" className="!text-xl" onClick={() => setLayar('beranda')}>Pilih game</Tombol>
+          <div className="mt-auto flex flex-col gap-2.5 pt-2">
+            <div className="grid grid-cols-2 gap-2.5">
+              <Tombol warna="#FFFFFF" terang={false} className="!text-base" onClick={mulai}>🔁 Main lagi</Tombol>
+              <Tombol warna="#2563EB" className="!text-base" onClick={() => setLayar('beranda')}>Pilih game</Tombol>
             </div>
-            <Tombol kecil warna="#FFE14D" terang={false} onClick={async () => {
-              const ya = await tanya({ judul: 'Reset poin total?', isi: 'Semua poin kumulatif malam ini akan dikosongkan.', emoji: '♻️' });
-              if (ya) simpanTotal({});
-            }}>♻️ Reset poin total</Tombol>
+            <button
+              type="button"
+              onClick={async () => {
+                const ya = await tanya({ judul: 'Reset poin total?', isi: 'Semua poin kumulatif malam ini akan dikosongkan.', emoji: '♻️' });
+                if (ya) simpanTotal({});
+              }}
+              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl bg-white/80 px-4 py-2 text-xs font-extrabold text-slate-700 backdrop-blur-sm transition hover:bg-white"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reset poin total malam ini</span>
+            </button>
           </div>
         </Layar>
       </div>
     );
   }
 
-  if (layar === 'atur') return <div key="a" className="anim-layar"><Atur game={game} opsi={opsi} setOpsi={setOpsi} pemain={pemain} total={total} kembali={() => setLayar('beranda')} mulai={mulai} /></div>;
+  if (layar === 'atur') {
+    return (
+      <div key="a" className="anim-layar">
+        <Atur game={game} opsi={opsi} setOpsi={setOpsi} pemain={pemain} kembali={() => setLayar('beranda')} mulai={mulai} />
+      </div>
+    );
+  }
 
-  return <div key="b" className="anim-layar"><Beranda mode={mode} onUbahMode={onUbahMode} pemain={pemain} simpan={simpan} pilihGame={pilihGame} total={total} onResetTotal={() => simpanTotal({})} /></div>;
+  return (
+    <div key="b" className="anim-layar">
+      <DashboardShell
+        pemain={pemain}
+        simpan={simpan}
+        pilihGame={pilihGame}
+        total={total}
+        onResetTotal={() => simpanTotal({})}
+        tabAktif={tabAktif}
+        setTabAktif={setTabAktif}
+      />
+    </div>
+  );
 }
 
-/* ───────────── Beranda: daftar game + pemain ───────────── */
-function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTotal }) {
-  const { tanya, beritahu } = usePopUp();
+/* ───────────── Dashboard Utama dengan Navigasi Bawah (Beranda · Game · Mabar · Profil) ───────────── */
+function DashboardShell({ pemain, simpan, pilihGame, total, onResetTotal, tabAktif, setTabAktif }) {
   const { isOnline, swSiap } = useOnlineStatus();
-  const adaTotal = pemain.some((p) => total[p.id] > 0);
-  const [ubah, setUbah] = useState(false);
+  const pengaturan = usePengaturan();
+  const tema = WARNA_TEMA[pengaturan.tema] || WARNA_TEMA.ungu;
+  const gelap = pengaturan.tema === 'gelap';
+
   const [bukaSetting, setBukaSetting] = useState(false);
+  const [bukaPemainModal, setBukaPemainModal] = useState(false);
+  const [kategori, setKategori] = useState('semua');
+  const [cari, setCari] = useState('');
   const [pilihAvatarId, setPilihAvatarId] = useState(null);
   const [grupList, setGrupList] = useState([]);
   const [namaGrup, setNamaGrup] = useState('');
+  const [slideHero, setSlideHero] = useState(0);
 
   useEffect(() => {
     try {
@@ -198,7 +243,6 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTo
     try { localStorage.setItem(KUNCI_GRUP, JSON.stringify(list)); } catch {}
   };
 
-  // Nama langsung diketik tanpa hapus "Pemain x" — placeholder yang hilang saat fokus, value default kosong.
   const ganti = (id, nama) => simpan(pemain.map((p) => (p.id === id ? { ...p, nama: nama.slice(0, 16) } : p)));
   const gantiAvatar = (id, avatar) => {
     getar(12, 'impactLight');
@@ -221,7 +265,7 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTo
       nama,
       pemain: pemain.map((p, i) => ({
         nama: bersihTeks(p.nama, 16),
-        avatar: AVATAR.includes(p.avatar) ? p.avatar : AVATAR[i % AVATAR.length],
+        avatar: AVATAR_PILIHAN.includes(p.avatar) ? p.avatar : AVATAR_PILIHAN[i % AVATAR_PILIHAN.length],
       })),
     };
     const tanpaSama = grupList.filter((g) => g.nama.toLowerCase() !== nama.toLowerCase());
@@ -244,112 +288,468 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTo
     simpanGrupStorage(grupList.filter((g) => g.id !== id));
   };
 
-  const tolakOnline = () => {
-    beritahu({
-      judul: 'Mode Online Butuh Internet',
-      isi: 'Aktifkan Wi-Fi atau data seluler untuk mabar online. Selama offline, semua game Mode 1 HP tetap bisa dimainkan!',
-      emoji: '📡',
+  // Slide Hero Banner: pertahankan gambar banner maskot UnpicHe (/images/hero_mascot.jpg) + rotasi ke gambar game-game UnpicHe!
+  const daftarSlideBanner = useMemo(() => {
+    const defaultGame = DAFTAR_OFFLINE.find((g) => pemain.length >= g.minPemain) || DAFTAR_OFFLINE[0];
+    const pilihanGame = ['cari_barang', 'penyusup', 'dahi_kata', 'bom_estafet', 'lemon_cepat', 'sambung_gambar', 'tebak_gambar', 'campur']
+      .map((id) => DAFTAR_OFFLINE.find((g) => g.id === id))
+      .filter(Boolean);
+    return [
+      {
+        id: 'banner_unpiche',
+        judul: 'UnpicHe',
+        subjudul: 'Main bareng, lebih seru!',
+        gambar: '/images/hero_mascot.jpg',
+        alt: 'Banner Maskot UnpicHe',
+        game: defaultGame,
+      },
+      ...pilihanGame.map((g) => ({
+        id: `banner_${g.id}`,
+        judul: g.nama,
+        subjudul: g.deskripsi,
+        gambar: g.gambar || `/images/games/${g.id}.jpg`,
+        alt: g.nama,
+        game: g,
+      })),
+    ];
+  }, [pemain.length]);
+
+  useEffect(() => {
+    if (tabAktif !== 'beranda') return undefined;
+    const iv = setInterval(() => {
+      setSlideHero((s) => (s + 1) % daftarSlideBanner.length);
+    }, 4500);
+    return () => clearInterval(iv);
+  }, [tabAktif, daftarSlideBanner.length]);
+
+  const slideAktif = daftarSlideBanner[slideHero % daftarSlideBanner.length] || daftarSlideBanner[0];
+
+  const gameFiltered = useMemo(() => {
+    const q = cari.trim().toLowerCase();
+    return DAFTAR_OFFLINE.filter((g) => {
+      const cocokKat = kategori === 'semua' || g.kategori === kategori;
+      const cocokCari = !q || g.nama.toLowerCase().includes(q) || (g.deskripsi || '').toLowerCase().includes(q);
+      return cocokKat && cocokCari;
     });
+  }, [kategori, cari]);
+
+  const gameBerandaSemua = useMemo(() => {
+    return DAFTAR_OFFLINE.filter((g) => kategori === 'semua' || g.kategori === kategori);
+  }, [kategori]);
+
+  const kartuKelas = gelap
+    ? 'border-slate-700/80 bg-slate-800/95 text-slate-50 shadow-lg'
+    : 'border-slate-200/80 bg-white text-slate-900 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.08)]';
+
+  const pindahTab = (t) => {
+    getar(10, 'impactLight');
+    putarSuara('panelTap1', { volume: 0.5 });
+    setTabAktif(t);
   };
+
   return (
-    <Layar warna="#FFF8E7">
-      <div className="flex items-start gap-2.5">
-        <div className="min-w-0 flex-1">
-          <GeserMode mode={mode} onUbah={onUbahMode} isOnline={isOnline} onTolakOffline={tolakOnline} />
-        </div>
-        <button
-          type="button"
-          onClick={() => { getar(10, 'impactLight'); putarSuara('panelTap', { volume: 0.6 }); bukaTutorialPemula(); }}
-          aria-label="Panduan pemula"
-          title="Panduan pemula"
-          className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border-4 border-[#1A1033] bg-[#FFE14D] text-[#1A1033] shadow-[4px_4px_0_#1A1033] transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#1A1033]"
-        >
-          <BookOpen className="h-6 w-6" />
-        </button>
-        <button
-          onClick={() => { getar(10, 'impactLight'); putarSuara('panelTap', { volume: 0.6 }); setBukaSetting(true); }}
-          aria-label="Pengaturan"
-          className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border-4 border-[#1A1033] bg-white text-[#1A1033] shadow-[4px_4px_0_#1A1033] transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#1A1033]"
-        >
-          <Settings className="h-6 w-6" />
-        </button>
-      </div>
-      <OfflineBanner isOnline={isOnline} swSiap={swSiap} mode="offline" />
+    <div style={{ background: tema.latar, color: tema.teks }} className="min-h-dvh w-full transition-colors duration-200">
       <Setting buka={bukaSetting} onTutup={() => setBukaSetting(false)} />
-      <header>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="flex flex-wrap items-center gap-1.5 text-5xl font-black tracking-tight text-[#1A1033] [text-shadow:3px_3px_0_#FFE14D] sm:text-6xl">
-            Unpic<span className="inline-block -rotate-3 rounded-2xl border-4 border-[#1A1033] bg-[#5B2EFF] px-2.5 py-0.5 text-white shadow-[4px_4px_0_#1A1033] [text-shadow:none]">He</span>
-            <span className="ml-1 inline-flex items-center gap-1 rounded-xl border-[3px] border-[#1A1033] bg-[#FFE14D] px-2.5 py-1 text-xs font-black uppercase tracking-wider text-[#1A1033] shadow-[3px_3px_0_#1A1033] [text-shadow:none]">📱 1 HP</span>
-          </h1>
-          <PWAInstallButton compact />
+
+      {/* Top Bar Modern Ringkas */}
+      <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
+        <BrandLogo size="md" onClick={() => pindahTab('beranda')} />
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => pindahTab('profil')}
+            aria-label="Buka Profil & Podium"
+            title="Profil & Podium"
+            className={`grid h-10 w-10 place-items-center rounded-full border transition active:scale-95 ${
+              gelap ? 'border-slate-700 bg-slate-800 text-amber-400' : 'border-slate-200/80 bg-white text-amber-500 shadow-sm hover:bg-amber-50'
+            }`}
+          >
+            <Crown className="h-5 w-5 fill-current" />
+          </button>
+          <button
+            type="button"
+            onClick={() => { getar(10, 'impactLight'); putarSuara('panelTap', { volume: 0.6 }); setBukaSetting(true); }}
+            aria-label="Pengaturan"
+            title="Pengaturan"
+            className={`grid h-10 w-10 place-items-center rounded-full border transition active:scale-95 ${
+              gelap ? 'border-slate-700 bg-slate-800 text-slate-200' : 'border-slate-200/80 bg-white text-slate-700 shadow-sm hover:bg-slate-50'
+            }`}
+          >
+            <Settings className="h-5 w-5" />
+          </button>
         </div>
-        <p className="text-lg font-medium">1 HP rame-rame: oper-operan satu HP, tanpa room & tanpa internet. Pilih game!</p>
       </header>
 
-      <Kartu className="flex flex-col gap-3">
-        <button onClick={() => { getar(12, 'impactLight'); putarSuara('panelTap2', { volume: 0.6 }); setUbah(!ubah); setPilihAvatarId(null); }} className="flex items-center justify-between text-left" aria-expanded={ubah}>
-          <span className="text-lg font-black">👥 Pemain ({pemain.length})</span>
-          <span className="min-h-[44px] rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-2 font-black">{ubah ? 'Selesai' : 'Ubah'}</span>
-        </button>
-        {!ubah
-          ? (
-            <div className="flex flex-col gap-2.5">
-              <div className="flex flex-wrap gap-2">
-                {pemain.map((p, i) => (
-                  <span key={p.id} className="rounded-full border-4 border-[#1A1033] bg-white px-3 py-1 font-black">
-                    {p.avatar} {p.nama || `Pemain ${i + 1}`}
-                  </span>
-                ))}
-              </div>
-              {grupList.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 border-t-2 border-[#1A1033]/15 pt-2">
-                  <span className="inline-flex items-center gap-1 text-xs font-black opacity-70">
-                    <Users className="h-3.5 w-3.5" />
-                    <span>Grup:</span>
-                  </span>
-                  {grupList.map((g) => (
+      {/* Konten Utama per Tab */}
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 pb-28 pt-1 sm:px-6">
+        <OfflineBanner isOnline={isOnline} swSiap={swSiap} mode={tabAktif === 'mabar' ? 'online' : 'offline'} onPindahOffline={() => pindahTab('beranda')} />
+
+        {/* ═══════════════ TAB 1: BERANDA (Banner Berganti + Pemain + Seluruh 18 Game 2x9) ═══════════════ */}
+        {tabAktif === 'beranda' && (
+          <>
+            {/* Hero Banner: pertahankan hero_mascot.jpg + rotasi gambar game UnpicHe */}
+            <section
+              aria-label="Banner Utama UnpicHe"
+              className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#2563EB] via-[#3B82F6] to-[#60A5FA] text-white shadow-[0_14px_32px_-10px_rgba(37,99,235,0.45)]"
+            >
+              <div className="grid grid-cols-1 items-center sm:grid-cols-12">
+                <div className="relative h-44 w-full overflow-hidden sm:col-span-6 sm:h-56">
+                  {daftarSlideBanner.map((sl, idx) => {
+                    const aktif = idx === slideHero % daftarSlideBanner.length;
+                    return (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        key={sl.id}
+                        src={sl.gambar}
+                        alt={sl.alt}
+                        className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${
+                          idx === 0 ? 'object-left' : 'object-center'
+                        } ${aktif ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+                      />
+                    );
+                  })}
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#2563EB]/90 via-transparent to-transparent sm:bg-gradient-to-r sm:from-transparent sm:via-transparent sm:to-[#2563EB]" />
+                </div>
+
+                <div className="relative z-10 flex flex-col items-start justify-center gap-2 px-5 pb-5 pt-1 sm:col-span-6 sm:p-6">
+                  <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+                    {slideAktif.judul}
+                  </h1>
+                  <p className="line-clamp-2 text-sm font-semibold text-blue-50 sm:text-base">
+                    {slideAktif.subjudul}
+                  </p>
+                  <div className="mt-1 flex flex-wrap items-center gap-2.5">
                     <button
-                      key={g.id}
                       type="button"
-                      onClick={() => muatPresetGrup(g)}
-                      className="rounded-full border-2 border-[#1A1033] bg-[#FFF8E7] px-2.5 py-0.5 text-xs font-black shadow-[2px_2px_0_#1A1033] active:translate-y-[1px]"
+                      onClick={() => pilihGame(slideAktif.game)}
+                      className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-extrabold text-[#2563EB] shadow-lg transition hover:scale-[1.02] active:scale-95 sm:text-base"
                     >
-                      {g.nama} ({g.pemain.length})
+                      <span>Mulai Sekarang</span>
+                      <Play className="h-4 w-4 fill-current" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => pindahTab('mabar')}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-white/25 active:scale-95"
+                    >
+                      <Globe className="h-3.5 w-3.5" />
+                      <span>Mabar Global</span>
+                    </button>
+                  </div>
+
+                  {/* Kontrol & indikator slide banner */}
+                  <div className="mt-2 flex w-full items-center justify-between gap-2">
+                    <div className="flex items-center gap-1">
+                      {daftarSlideBanner.map((sl, idx) => {
+                        const aktif = idx === slideHero % daftarSlideBanner.length;
+                        return (
+                          <button
+                            key={sl.id}
+                            type="button"
+                            aria-label={`Tampilkan banner ${sl.judul}`}
+                            onClick={() => setSlideHero(idx)}
+                            className={`h-1.5 rounded-full transition-all ${aktif ? 'w-5 bg-white' : 'w-1.5 bg-white/45 hover:bg-white/75'}`}
+                          />
+                        );
+                      })}
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label="Banner sebelumnya"
+                        onClick={() => setSlideHero((s) => (s - 1 + daftarSlideBanner.length) % daftarSlideBanner.length)}
+                        className="grid h-7 w-7 place-items-center rounded-full bg-white/20 text-white transition hover:bg-white/30 active:scale-95"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Banner berikutnya"
+                        onClick={() => setSlideHero((s) => (s + 1) % daftarSlideBanner.length)}
+                        className="grid h-7 w-7 place-items-center rounded-full bg-white/20 text-white transition hover:bg-white/30 active:scale-95"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Strip Pemain Ringkas (ketuk untuk atur daftar pemain 1 HP) */}
+            <section className={`flex flex-col gap-2.5 rounded-3xl border p-4 ${kartuKelas}`}>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-base font-extrabold sm:text-lg">Pemain</h2>
+                <span className={`text-xs font-semibold tabular-nums ${gelap ? 'text-slate-400' : 'text-slate-500'}`}>
+                  Mode 1 HP · {pemain.length} pemain
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5">
+                  {pemain.slice(0, 6).map((p, idx) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setBukaPemainModal(true)}
+                      title={p.nama || `Pemain ${idx + 1}`}
+                      className={`grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-white text-2xl shadow-sm transition hover:scale-105 ${WARNA_LINGKAR_AVATAR[idx % WARNA_LINGKAR_AVATAR.length]}`}
+                    >
+                      {p.avatar}
                     </button>
                   ))}
+                  {pemain.length > 6 && (
+                    <button
+                      type="button"
+                      onClick={() => setBukaPemainModal(true)}
+                      className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-extrabold text-slate-600"
+                    >
+                      +{pemain.length - 6}
+                    </button>
+                  )}
                 </div>
+                <button
+                  type="button"
+                  onClick={() => { getar(10, 'impactLight'); putarSuara('cassetteOpen', { volume: 0.6 }); setBukaPemainModal(true); }}
+                  aria-label="Atur pemain 1 HP"
+                  className={`inline-flex h-10 shrink-0 items-center gap-1 rounded-2xl border px-3.5 text-sm font-extrabold transition active:scale-95 ${
+                    gelap ? 'border-slate-600 bg-slate-700 text-white' : 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100'
+                  }`}
+                >
+                  <span>{pemain.length}</span>
+                  <ChevronDown className="h-4 w-4 opacity-70" />
+                </button>
+              </div>
+            </section>
+
+            {/* Seluruh Koleksi Game (Grid 2x9 di HP!) */}
+            <section aria-label="Pilih game" className="flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="grid h-7 w-7 place-items-center rounded-xl bg-rose-100 text-rose-500">
+                    <Gamepad2 className="h-4 w-4" />
+                  </span>
+                  <h2 className="font-display text-lg font-extrabold sm:text-xl">Pilih Game</h2>
+                </div>
+                <span className={`text-xs font-semibold tabular-nums ${gelap ? 'text-slate-400' : 'text-slate-500'}`}>
+                  {gameBerandaSemua.length} game
+                </span>
+              </div>
+
+              {/* Tab Kategori Game */}
+              <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5" role="tablist" aria-label="Kategori Game">
+                {KATEGORI_GAME.map((kat) => {
+                  const aktif = kategori === kat.id;
+                  return (
+                    <button
+                      key={kat.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={aktif}
+                      onClick={() => { getar(10, 'impactLight'); putarSuara('panelTap1', { volume: 0.5 }); setKategori(kat.id); }}
+                      className={`shrink-0 whitespace-nowrap rounded-2xl px-4 py-2 text-xs font-extrabold transition sm:text-sm ${
+                        aktif
+                          ? 'bg-[#2563EB] text-white shadow-md shadow-blue-500/25'
+                          : gelap
+                            ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                            : 'border border-slate-200/80 bg-white text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      {kat.nama}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Grid Seluruh 18 Game (2 kolom = 2x9 di mobile) */}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+                {gameBerandaSemua.map((g) => (
+                  <KartuGameModern key={g.id} g={g} pemainCount={pemain.length} onPilih={() => pilihGame(g)} tampilMeta />
+                ))}
+              </div>
+            </section>
+          </>
+        )}
+
+        {/* ═══════════════ TAB 2: GAME (Cari & Filter Cepat + Atur Pemain) ═══════════════ */}
+        {tabAktif === 'game' && (
+          <section aria-label="Semua Game" className="flex flex-col gap-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h1 className="font-display text-2xl font-extrabold">Koleksi Game</h1>
+                <p className={`text-xs font-medium ${gelap ? 'text-slate-400' : 'text-slate-500'}`}>
+                  {DAFTAR_OFFLINE.length} permainan seru untuk {pemain.length} pemain
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => { getar(10, 'impactLight'); putarSuara('cassetteOpen', { volume: 0.6 }); setBukaPemainModal(true); }}
+                className="inline-flex items-center gap-1.5 rounded-2xl bg-blue-50 px-3.5 py-2 text-xs font-extrabold text-[#2563EB] transition hover:bg-blue-100 active:scale-95"
+              >
+                <Users className="h-3.5 w-3.5" />
+                <span>Atur {pemain.length} Pemain</span>
+              </button>
+            </div>
+
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                value={cari}
+                onChange={(e) => setCari(e.target.value)}
+                placeholder="Cari game favoritmu…"
+                aria-label="Cari game"
+                className={`h-11 w-full rounded-2xl border pl-10 pr-9 text-sm font-semibold outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-blue-500/20 ${
+                  gelap ? 'border-slate-700 bg-slate-800 text-white placeholder:text-slate-400' : 'border-slate-200 bg-white text-slate-900 placeholder:text-slate-400'
+                }`}
+              />
+              {cari && (
+                <button
+                  type="button"
+                  onClick={() => setCari('')}
+                  aria-label="Hapus pencarian"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               )}
             </div>
-          )
-          : (
+
+            <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
+              {KATEGORI_GAME.map((kat) => {
+                const aktif = kategori === kat.id;
+                return (
+                  <button
+                    key={kat.id}
+                    type="button"
+                    onClick={() => { getar(10, 'impactLight'); putarSuara('panelTap1', { volume: 0.5 }); setKategori(kat.id); }}
+                    className={`shrink-0 whitespace-nowrap rounded-2xl px-4 py-2 text-xs font-extrabold transition sm:text-sm ${
+                      aktif
+                        ? 'bg-[#2563EB] text-white shadow-md shadow-blue-500/25'
+                        : gelap
+                          ? 'bg-slate-800 text-slate-300'
+                          : 'border border-slate-200/80 bg-white text-slate-600'
+                    }`}
+                  >
+                    {kat.nama}
+                  </button>
+                );
+              })}
+            </div>
+
+            {gameFiltered.length === 0 ? (
+              <div className={`rounded-3xl border p-8 text-center ${kartuKelas}`}>
+                <p className="text-3xl">🔍</p>
+                <p className="mt-2 font-display text-lg font-extrabold">Game tidak ditemukan</p>
+                <p className="mt-1 text-xs opacity-70">Coba kata kunci lain atau pilih kategori Semua.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+                {gameFiltered.map((g) => (
+                  <KartuGameModern key={g.id} g={g} pemainCount={pemain.length} onPilih={() => pilihGame(g)} tampilMeta />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* ═══════════════ TAB 3: MABAR (Room Global & Buat Ruangan) ═══════════════ */}
+        {tabAktif === 'mabar' && (
+          <MabarPanel
+            onPergiProfil={() => pindahTab('profil')}
+            gelap={gelap}
+            kartuKelas={kartuKelas}
+          />
+        )}
+
+        {/* ═══════════════ TAB 4: PROFIL (Edit Nama, Foto, Bio, Poin, Memories) ═══════════════ */}
+        {tabAktif === 'profil' && (
+          <ProfilPanel
+            pemain={pemain}
+            total={total}
+            onResetTotal={onResetTotal}
+            onBukaSetting={() => setBukaSetting(true)}
+            gelap={gelap}
+            kartuKelas={kartuKelas}
+          />
+        )}
+      </main>
+
+      {/* Modal Kelola Pemain Mode 1 HP (Akses cepat dari Beranda & Game) */}
+      {bukaPemainModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+          onClick={() => { putarSuara('cassetteClose', { volume: 0.6 }); setBukaPemainModal(false); }}
+        >
+          <div
+            className="anim-pop flex max-h-[88dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-xl font-extrabold">Pemain Mode 1 HP ({pemain.length})</h2>
+                <p className="text-xs font-medium text-slate-500">Ketuk emoji untuk ganti avatar. Maksimal {MAKS_PEMAIN_OFFLINE} pemain.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => { putarSuara('cassetteClose', { volume: 0.6 }); setBukaPemainModal(false); }}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 hover:bg-rose-500 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              disabled={pemain.length >= MAKS_PEMAIN_OFFLINE}
+              onClick={tambahPemain}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl bg-[#2563EB] px-4 text-sm font-extrabold text-white shadow-sm transition active:scale-95 disabled:opacity-40"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Tambah Pemain</span>
+            </button>
+
             <div className="flex flex-col gap-2.5">
               {pemain.map((p, i) => (
-                <div key={p.id} className="flex flex-col gap-1.5">
+                <div key={p.id} className="flex flex-col gap-2">
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => { getar(10, 'impactLight'); putarSuara('panelTap', { volume: 0.55 }); setPilihAvatarId(pilihAvatarId === p.id ? null : p.id); }}
                       aria-label={`Pilih avatar pemain ${i + 1}`}
-                      title="Ketuk untuk ganti avatar"
-                      className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl border-4 border-[#1A1033] text-2xl transition active:translate-y-[1px] ${pilihAvatarId === p.id ? 'bg-[#FFE14D] shadow-[2px_2px_0_#1A1033]' : 'bg-[#FFF8E7]'}`}
+                      className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl border text-2xl transition active:scale-95 ${
+                        pilihAvatarId === p.id ? 'border-[#2563EB] bg-blue-50 ring-2 ring-blue-500/20' : 'border-slate-200 bg-slate-50'
+                      }`}
                     >
                       {p.avatar}
                     </button>
-                    <input value={p.nama} onChange={(e) => ganti(p.id, e.target.value)} aria-label={`Nama pemain ${i + 1}`} maxLength={16} placeholder={`Pemain ${i + 1}`}
-                      className="min-w-0 flex-1 rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-lg font-bold outline-none focus-visible:ring-4 focus-visible:ring-[#5B2EFF]" />
-                    <button onClick={() => { if (pemain.length > 2) { getar(15, 'impactLight'); putarSuara('remove', { volume: 0.65 }); simpan(pemain.filter((x) => x.id !== p.id)); } }} disabled={pemain.length <= 2} aria-label={`Hapus pemain ${i + 1}`}
-                      className="h-12 w-12 shrink-0 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] text-xl font-black disabled:opacity-30">✕</button>
+                    <input
+                      value={p.nama}
+                      onChange={(e) => ganti(p.id, e.target.value)}
+                      aria-label={`Nama pemain ${i + 1}`}
+                      maxLength={16}
+                      placeholder={`Pemain ${i + 1}`}
+                      className="h-11 min-w-0 flex-1 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-bold text-slate-900 outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-500/20"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => { if (pemain.length > 2) { getar(15, 'impactLight'); putarSuara('remove', { volume: 0.65 }); simpan(pemain.filter((x) => x.id !== p.id)); } }}
+                      disabled={pemain.length <= 2}
+                      aria-label={`Hapus pemain ${i + 1}`}
+                      className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-rose-50 text-rose-600 transition hover:bg-rose-500 hover:text-white active:scale-95 disabled:opacity-30"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </div>
 
                   {pilihAvatarId === p.id && (
-                    <div className="anim-pop flex flex-wrap gap-1.5 rounded-xl border-2 border-[#1A1033] bg-[#FFF8E7] p-2">
-                      {AVATAR.map((av) => (
+                    <div className="anim-pop flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 p-2.5">
+                      {AVATAR_PILIHAN.map((av) => (
                         <button
                           key={av}
                           type="button"
                           onClick={() => gantiAvatar(p.id, av)}
-                          className={`grid h-9 w-9 place-items-center rounded-lg border-2 text-xl transition ${p.avatar === av ? 'border-[#1A1033] bg-[#FFE14D] shadow-[2px_2px_0_#1A1033]' : 'border-transparent bg-white'}`}
+                          className={`grid h-9 w-9 place-items-center rounded-xl text-xl transition ${
+                            p.avatar === av ? 'bg-[#2563EB] ring-2 ring-blue-300' : 'bg-white hover:bg-slate-100'
+                          }`}
                         >
                           {av}
                         </button>
@@ -358,100 +758,129 @@ function Beranda({ mode, onUbahMode, pemain, simpan, pilihGame, total, onResetTo
                   )}
                 </div>
               ))}
-              <Tombol tanpaSuara kecil warna="#FFE14D" terang={false} disabled={pemain.length >= MAKS_PEMAIN_OFFLINE} onClick={tambahPemain}>＋ Tambah pemain</Tombol>
-              <p className="text-xs font-bold opacity-80">Ketuk emoji untuk ganti avatar. Maksimal {MAKS_PEMAIN_OFFLINE} pemain.</p>
-
-              {/* Preset Grup Pemain */}
-              <div className="mt-1 flex flex-col gap-2 rounded-xl border-2 border-[#1A1033] bg-[#FFF8E7] p-2.5">
-                <p className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wide">
-                  <Users className="h-3.5 w-3.5" />
-                  <span>Preset Grup Cepat</span>
-                </p>
-                <form onSubmit={simpanPresetGrup} className="flex gap-1.5">
-                  <input
-                    value={namaGrup}
-                    onChange={(e) => setNamaGrup(e.target.value)}
-                    maxLength={22}
-                    placeholder="Nama grup (mis. Kampus, Keluarga)"
-                    className="min-w-0 flex-1 rounded-xl border-2 border-[#1A1033] bg-white px-2.5 py-1.5 text-xs font-bold outline-none"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!namaGrup.trim()}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-xl border-2 border-[#1A1033] bg-[#2EE6A6] px-2.5 py-1.5 text-xs font-black text-[#1A1033] shadow-[2px_2px_0_#1A1033] active:translate-y-[1px] disabled:opacity-40"
-                  >
-                    <Save className="h-3.5 w-3.5" />
-                    <span>Simpan</span>
-                  </button>
-                </form>
-                {grupList.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {grupList.map((g) => (
-                      <div key={g.id} className="inline-flex items-center gap-1 rounded-full border-2 border-[#1A1033] bg-white pl-2.5 pr-1 py-0.5 text-xs font-black">
-                        <button type="button" onClick={() => muatPresetGrup(g)} className="hover:underline">
-                          {g.nama} ({g.pemain.length})
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => hapusPresetGrup(g.id)}
-                          aria-label={`Hapus grup ${g.nama}`}
-                          className="grid h-4 w-4 place-items-center rounded-full bg-[#FF5CA8] text-white"
-                        >
-                          <Trash2 className="h-2.5 w-2.5" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
             </div>
-          )}
-      </Kartu>
 
-      {adaTotal && (
-        <Kartu className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <p className="font-black">🏆 Poin total malam ini</p>
-            <button
-              onClick={async () => {
-                const ya = await tanya({ judul: 'Reset poin malam ini?', isi: 'Semua poin kumulatif akan kembali ke 0.', emoji: '♻️' });
-                if (ya) onResetTotal();
-              }}
-              className="rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] px-3 py-1 text-xs font-black shadow-[2px_2px_0_#1A1033] active:translate-y-[1px]"
-            >♻️ Reset poin</button>
+            {/* Preset Grup Cepat */}
+            <div className="flex flex-col gap-2.5 border-t border-slate-100 pt-3">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-slate-400">Preset Grup Cepat</p>
+              <form onSubmit={simpanPresetGrup} className="flex gap-2">
+                <input
+                  value={namaGrup}
+                  onChange={(e) => setNamaGrup(e.target.value)}
+                  maxLength={22}
+                  placeholder="Nama grup (mis. Kampus, Keluarga)"
+                  className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-[#2563EB]"
+                />
+                <button
+                  type="submit"
+                  disabled={!namaGrup.trim()}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-2xl bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-white shadow-sm active:scale-95 disabled:opacity-40"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  <span>Simpan</span>
+                </button>
+              </form>
+              {grupList.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {grupList.map((g) => (
+                    <div key={g.id} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-1 pl-3 pr-1.5 text-xs font-bold">
+                      <button type="button" onClick={() => muatPresetGrup(g)} className="hover:text-[#2563EB]">
+                        {g.nama} ({g.pemain.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => hapusPresetGrup(g.id)}
+                        aria-label={`Hapus grup ${g.nama}`}
+                        className="grid h-5 w-5 place-items-center rounded-lg bg-rose-100 text-rose-600 hover:bg-rose-500 hover:text-white"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">{[...pemain].sort((a, b) => (total[b.id] || 0) - (total[a.id] || 0)).map((p, i) => <span key={p.id} className="rounded-full border-4 border-[#1A1033] bg-white px-3 py-1 font-black">{p.avatar} {p.nama || `Pemain ${i + 1}`} · {total[p.id] || 0}</span>)}</div>
-        </Kartu>
+        </div>
       )}
 
-      <section aria-label="Daftar game" className="grid grid-cols-2 gap-2.5">
-        {DAFTAR_OFFLINE.map((g) => {
-          const kurang = pemain.length < g.minPemain;
-          return (
-            <button key={g.id} onClick={() => !kurang && pilihGame(g)} disabled={kurang} style={{ background: g.warna }}
-              className="group flex flex-col overflow-hidden rounded-2xl border-[3px] border-[#1A1033] text-left shadow-[4px_4px_0_#1A1033] transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#1A1033] disabled:opacity-45 disabled:shadow-none">
-              <div className="aspect-[4/3] w-full overflow-hidden border-b-[3px] border-[#1A1033] bg-white">
-                <VisualGame id={g.id} gambar={g.gambar} nama={g.nama} className="transition-transform duration-300 group-hover:scale-105" />
-              </div>
-              <div className="flex flex-1 flex-col justify-between gap-0.5 px-2.5 py-2">
-                <span className="text-sm font-black leading-tight text-[#1A1033] sm:text-base">{g.nama}</span>
-                <span className="text-[11px] font-bold tabular-nums text-[#1A1033]/75">{kurang ? `Butuh ${g.minPemain}+ pemain` : (g.maksPemain === g.minPemain ? `${g.minPemain} pemain` : `Min. ${g.minPemain} pemain`)}</span>
-              </div>
-            </button>
-          );
-        })}
-      </section>
-      <MemoriesCard />
-    </Layar>
+      {/* Navigasi Bawah Tetap: Beranda · Game · Mabar · Profil */}
+      <nav
+        aria-label="Navigasi Utama"
+        className={`fixed inset-x-0 bottom-0 z-30 border-t backdrop-blur-xl transition-colors ${
+          gelap ? 'border-slate-800 bg-slate-900/90 text-slate-300' : 'border-slate-200/80 bg-white/90 text-slate-500'
+        }`}
+      >
+        <div className="mx-auto grid max-w-lg grid-cols-4 px-2 pb-[max(0.4rem,env(safe-area-inset-bottom))] pt-1.5">
+          {[
+            { id: 'beranda', label: 'Beranda', Ikon: Home },
+            { id: 'game', label: 'Game', Ikon: Gamepad2 },
+            { id: 'mabar', label: 'Mabar', Ikon: Globe },
+            { id: 'profil', label: 'Profil', Ikon: User },
+          ].map(({ id, label, Ikon }) => {
+            const aktif = tabAktif === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => pindahTab(id)}
+                aria-current={aktif ? 'page' : undefined}
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-[11px] font-bold transition ${
+                  aktif ? 'text-[#2563EB]' : 'hover:text-slate-800'
+                }`}
+              >
+                <span className={`grid h-7 w-11 place-items-center rounded-xl transition ${aktif ? 'bg-blue-50 text-[#2563EB]' : ''}`}>
+                  <Ikon className={`h-5 w-5 ${aktif ? 'stroke-[2.5]' : ''}`} />
+                </span>
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
   );
 }
 
-/* ───────────── Pengaturan sebelum mulai ───────────── */
-function Atur({ game, opsi, setOpsi, pemain, total, kembali, mulai }) {
+/* ───────────── Kartu Game Berwarna Modern (Grid 2x9 Beranda & Koleksi Game) ───────────── */
+function KartuGameModern({ g, pemainCount, onPilih, tampilMeta = false }) {
+  const kurang = pemainCount < g.minPemain;
+  return (
+    <button
+      type="button"
+      onClick={() => !kurang && onPilih()}
+      disabled={kurang}
+      style={{ background: g.warna }}
+      className="group relative flex aspect-[4/3] w-full flex-col justify-end overflow-hidden rounded-3xl text-left shadow-[0_10px_22px_-8px_rgba(15,23,42,0.22)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.97] disabled:opacity-45 disabled:hover:translate-y-0"
+    >
+      <div className="absolute inset-0">
+        <VisualGame id={g.id} gambar={g.gambar} nama={g.nama} className="transition-transform duration-300 group-hover:scale-105" />
+      </div>
+      {/* Gradient scrim bawah agar judul putih selalu terbaca tajam */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent" />
+
+      <div className="relative z-10 flex items-end justify-between gap-2 p-3 text-white">
+        <div className="min-w-0">
+          <span className="font-display block truncate text-sm font-extrabold leading-tight drop-shadow sm:text-base">
+            {g.nama}
+          </span>
+          {(kurang || tampilMeta) && (
+            <span className="mt-0.5 block text-[11px] font-semibold text-white/85 tabular-nums">
+              {kurang ? `Butuh ${g.minPemain}+ pemain` : (g.maksPemain === g.minPemain ? `${g.minPemain} pemain` : `Min. ${g.minPemain} pemain`)}
+            </span>
+          )}
+        </div>
+        <ChevronRight className="h-4 w-4 shrink-0 text-white/90 transition-transform group-hover:translate-x-0.5" />
+      </div>
+    </button>
+  );
+}
+
+/* ───────────── Pengaturan sebelum mulai: Game Screen Fokus ───────────── */
+function Atur({ game, opsi, setOpsi, pemain, kembali, mulai }) {
   const { beritahu } = usePopUp();
   const n = pemain.length;
   const masalah = game.validasi?.(opsi, n) ?? (n < game.minPemain ? `Butuh minimal ${game.minPemain} pemain.` : null);
-  // Stepper durasi: bebas 10–180 dtk (3 menit). Stepper ronde: bebas 1–MAKS_RONDE (10), kecuali penyusup pakai batas musuh.
   const maksRonde = game.id === 'penyusup' ? MAKS_RONDE : Math.min(MAKS_RONDE, (game.opsi?.ronde && !Array.isArray(game.opsi.ronde)) ? (game.opsi.ronde.maks ?? MAKS_RONDE) : MAKS_RONDE);
   const sembunyiTemaAturPeran = game.id === 'penyusup' && opsi.modePeran === 'atur_peran';
   const dukungKustom = GAME_KUSTOM.has(game.id) && !sembunyiTemaAturPeran;
@@ -462,93 +891,141 @@ function Atur({ game, opsi, setOpsi, pemain, total, kembali, mulai }) {
   };
 
   return (
-    <Layar warna={game.warna}>
-      <button onClick={() => { getar(10, 'impactLight'); putarSuara('panelTap', { volume: 0.6 }); kembali(); }} className="min-h-[52px] self-start rounded-xl border-4 border-[#1A1033] bg-white px-5 py-2 text-lg font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]">← Kembali</button>
-      <div className="flex flex-col items-center gap-2 text-center">
-        <div className="aspect-[4/3] w-48 overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-white shadow-[5px_5px_0_#1A1033]">
-          <VisualGame id={game.id} gambar={game.gambar} nama={game.nama} eager paksaAnimasi klikUntukLihat />
+    <div
+      className="min-h-dvh w-full text-slate-900"
+      style={{ background: `linear-gradient(165deg, ${game.warna} 0%, #EFF6FF 100%)` }}
+    >
+      <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-4 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
+        {/* Top bar minimalis fokus */}
+        <header className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => { getar(10, 'impactLight'); putarSuara('panelTap', { volume: 0.6 }); kembali(); }}
+            aria-label="Kembali ke beranda"
+            className="grid h-10 w-10 place-items-center rounded-full bg-white/85 text-slate-900 shadow-sm backdrop-blur-md transition active:scale-95"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => { getar(10, 'impactLight'); putarSuara('panelTap', { volume: 0.6 }); beritahu({ gameId: game.id, gambar: game.gambar, judul: `Cara main ${game.nama}`, isi: `${game.deskripsi}\n\n📱 ${game.cara}` }); }}
+            aria-label={`Cara bermain ${game.nama}`}
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white/85 px-3.5 text-xs font-extrabold text-slate-900 shadow-sm backdrop-blur-md transition active:scale-95"
+          >
+            <HelpCircle className="h-4 w-4 text-[#2563EB]" />
+            <span>Aturan</span>
+          </button>
+        </header>
+
+        {/* Pratinjau & Judul Fokus */}
+        <div className="flex flex-col items-center gap-3 text-center">
+          <div className="aspect-[4/3] w-48 overflow-hidden rounded-3xl border-4 border-white bg-white shadow-xl">
+            <VisualGame id={game.id} gambar={game.gambar} nama={game.nama} eager paksaAnimasi klikUntukLihat />
+          </div>
+          <div>
+            <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-950">{game.nama}</h1>
+            <p className="mt-1 max-w-sm text-xs font-semibold text-slate-700 sm:text-sm">{game.deskripsi}</p>
+          </div>
         </div>
-        <Judul>{game.nama}</Judul>
-      </div>
-      <Kartu className="flex flex-col gap-3">
-        <p className="font-black">👥 {n} pemain: {pemain.map((p, i) => p.nama || `Pemain ${i + 1}`).join(', ')}</p>
-        {Object.entries(game.opsi).map(([kunci, o]) => {
-          if (sembunyiTemaAturPeran && kunci === 'kategori') return null;
-          // Opsi durasi & ronde yang sebelumnya array → sekarang jadi Stepper bebas (sesuai permintaan: timer bisa diatur).
-          if (Array.isArray(o) && (kunci === 'durasi' || kunci === 'ronde')) {
-            const min = kunci === 'durasi' ? MIN_DURASI_DETIK : 1;
-            const maks = kunci === 'durasi' ? MAKS_DURASI_DETIK : maksRonde;
-            const nilai = Number(opsi[kunci]) || min;
+
+        {/* Kartu Opsi Game */}
+        <Kartu className="flex flex-col gap-3.5 shadow-xl">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5 text-xs font-bold text-slate-600">
+            <span>👥 {n} Pemain</span>
+            <span className="max-w-[65%] truncate">{pemain.map((p, i) => p.nama || `Pemain ${i + 1}`).join(', ')}</span>
+          </div>
+
+          {Object.entries(game.opsi).map(([kunci, o]) => {
+            if (sembunyiTemaAturPeran && kunci === 'kategori') return null;
+            if (Array.isArray(o) && (kunci === 'durasi' || kunci === 'ronde')) {
+              const min = kunci === 'durasi' ? MIN_DURASI_DETIK : 1;
+              const maks = kunci === 'durasi' ? MAKS_DURASI_DETIK : maksRonde;
+              const nilai = Number(opsi[kunci]) || min;
+              return (
+                <div key={kunci} className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="text-sm font-extrabold text-slate-800">{LABEL_OPSI[kunci] ?? kunci}</span>
+                    <span className="block text-[11px] font-medium text-slate-400">
+                      {kunci === 'durasi' ? '10–180 detik' : `1–${maks} ronde`}
+                    </span>
+                  </div>
+                  <Stepper label={LABEL_OPSI[kunci]} nilai={nilai} min={min} maks={maks} onUbah={(v) => setOpsi({ ...opsi, [kunci]: v })} />
+                </div>
+              );
+            }
+            if (Array.isArray(o)) {
+              const dua = o.length === 2;
+              return (
+                <div key={kunci} className={dua ? 'grid grid-cols-2 gap-2' : 'flex flex-wrap items-center gap-2'}>
+                  <span className={`${dua ? 'col-span-full' : 'basis-full'} text-xs font-extrabold uppercase tracking-wider text-slate-500`}>
+                    {LABEL_OPSI[kunci] ?? kunci}
+                  </span>
+                  {o.map((v) => <Chip key={v} aktif={opsi[kunci] === v} onClick={() => setOpsi({ ...opsi, [kunci]: v })}>{tampilOpsi(kunci, v)}</Chip>)}
+                </div>
+              );
+            }
+            if (game.id === 'penyusup' && kunci === 'mrWhite' && opsi.modePeran === 'atur_peran') return null;
+            const isPeran = kunci === 'penyusup' || kunci === 'mrWhite';
+            const isDurasi = kunci === 'durasi' || kunci.startsWith('durasi');
+            const maks = isPeran
+              ? Math.min(o.maks, Math.max(1, batasMusuh(n)))
+              : isDurasi
+                ? Math.min(o.maks, MAKS_DURASI_DETIK)
+                : kunci === 'ronde'
+                  ? Math.min(o.maks, maksRonde)
+                  : o.maks;
+            const min = isPeran && game.id === 'penyusup' && opsi.modePeran === 'atur_peran' && kunci === 'penyusup' ? 1 : o.min;
+            const label = (game.id === 'penyusup' && kunci === 'penyusup' && opsi.modePeran === 'atur_peran') ? 'Impostor' : (LABEL_OPSI[kunci] ?? kunci);
+            const langkah = o.langkah ?? 1;
+            const val = Math.max(min, Math.min(maks, Number(opsi[kunci] ?? o.min) || 0));
             return (
-              <div key={kunci} className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-black">{LABEL_OPSI[kunci] ?? kunci}:</span>
-                <Stepper label={LABEL_OPSI[kunci]} nilai={nilai} min={min} maks={maks} onUbah={(v) => setOpsi({ ...opsi, [kunci]: v })} />
-                {kunci === 'durasi' && <span className="text-xs font-bold opacity-70">detik (10–180)</span>}
-                {kunci === 'ronde' && <span className="text-xs font-bold opacity-70">ronde (1–{maks})</span>}
+              <div key={kunci} className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-sm font-extrabold text-slate-800">{label}</span>
+                  {(isDurasi || langkah > 1) && (
+                    <span className="block text-[11px] font-medium text-slate-400">
+                      {isDurasi ? `${min}–${maks} detik` : `Kelipatan ${langkah}`}
+                    </span>
+                  )}
+                </div>
+                <Stepper label={label} nilai={val} min={min} maks={maks} langkah={langkah} onUbah={(v) => setOpsi({ ...opsi, [kunci]: v })} />
               </div>
             );
-          }
-          if (Array.isArray(o)) {
-            const dua = o.length === 2;
-            return (
-              <div key={kunci} className={dua ? 'grid grid-cols-2 gap-2' : 'flex flex-wrap items-center gap-2'}>
-                <span className={`${dua ? 'col-span-full' : 'basis-full'} text-sm font-black`}>{LABEL_OPSI[kunci] ?? kunci}:</span>
-                {o.map((v) => <Chip key={v} aktif={opsi[kunci] === v} onClick={() => setOpsi({ ...opsi, [kunci]: v })}>{tampilOpsi(kunci, v)}</Chip>)}
-              </div>
-            );
-          }
-          // Mode Atur Peranku: sembunyikan Mr. White & sesuaikan label Penyusup -> Impostor
-          if (game.id === 'penyusup' && kunci === 'mrWhite' && opsi.modePeran === 'atur_peran') return null;
-          // Stepper objek {min,maks}
-          const isPeran = kunci === 'penyusup' || kunci === 'mrWhite';
-          const isDurasi = kunci === 'durasi' || kunci.startsWith('durasi');
-          const maks = isPeran
-            ? Math.min(o.maks, Math.max(1, batasMusuh(n)))
-            : isDurasi
-              ? Math.min(o.maks, MAKS_DURASI_DETIK)
-              : kunci === 'ronde'
-                ? Math.min(o.maks, maksRonde)
-                : o.maks;
-          const min = isPeran && game.id === 'penyusup' && opsi.modePeran === 'atur_peran' && kunci === 'penyusup' ? 1 : o.min;
-          const label = (game.id === 'penyusup' && kunci === 'penyusup' && opsi.modePeran === 'atur_peran') ? 'Impostor' : (LABEL_OPSI[kunci] ?? kunci);
-          const langkah = o.langkah ?? 1;
-          const val = Math.max(min, Math.min(maks, Number(opsi[kunci] ?? o.min) || 0));
-          return (
-            <div key={kunci} className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-black">{label}:</span>
-              <Stepper label={label} nilai={val} min={min} maks={maks} langkah={langkah} onUbah={(v) => setOpsi({ ...opsi, [kunci]: v })} />
-              {isDurasi && <span className="text-xs font-bold opacity-70">detik ({min}–{maks})</span>}
-              {langkah > 1 && <span className="text-xs font-bold opacity-70">kelipatan {langkah} ({min.toLocaleString('id-ID')}–{maks.toLocaleString('id-ID')})</span>}
-            </div>
-          );
-        })}
-        {game.id === 'penyusup' && opsi.modePeran === 'atur_peran' && (
-          <p className="text-sm font-bold">
-            👤 Warga: {Math.max(0, n - Math.max(1, Number(opsi.penyusup) || 1))} · 🎭 Impostor: {Math.max(1, Number(opsi.penyusup) || 1)}. Mode Atur Peranku tidak memakai kata rahasia dan tidak ada Mr. White.
+          })}
+
+          {game.id === 'penyusup' && opsi.modePeran === 'atur_peran' && (
+            <p className="rounded-2xl bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
+              👤 Warga: {Math.max(0, n - Math.max(1, Number(opsi.penyusup) || 1))} · 🎭 Impostor: {Math.max(1, Number(opsi.penyusup) || 1)}. Mode Atur Peranku tidak memakai kata rahasia.
+            </p>
+          )}
+          {game.id === 'penyusup' && opsi.modePeran !== 'atur_peran' && (
+            <p className="rounded-2xl bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
+              👤 Warga: {Math.max(0, n - (opsi.penyusup || 0) - (opsi.mrWhite || 0))}. Minimal 1 Penyusup atau Mr. White aktif.
+            </p>
+          )}
+          {dukungKustom && (
+            <EditorKataKustom
+              gameId={game.id}
+              daftar={opsi.kataKustom || []}
+              onUbah={ubahKataKustom}
+            />
+          )}
+        </Kartu>
+
+        {masalah && (
+          <p role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900 shadow-sm">
+            ⚠️ {masalah}
           </p>
         )}
-        {game.id === 'penyusup' && opsi.modePeran !== 'atur_peran' && (
-          <p className="text-sm font-bold">👤 Warga: {Math.max(0, n - (opsi.penyusup || 0) - (opsi.mrWhite || 0))}. Isi 0 untuk meniadakan Penyusup atau Mr. White, tapi minimal 1 dari keduanya.</p>
-        )}
-        {dukungKustom && (
-          <EditorKataKustom
-            gameId={game.id}
-            daftar={opsi.kataKustom || []}
-            onUbah={ubahKataKustom}
-          />
-        )}
-      </Kartu>
-      {masalah && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 py-3 font-bold">⚠️ {masalah}</p>}
-      <div className="mt-auto flex items-stretch gap-2.5">
-        <Tombol tanpaSuara className="min-w-0 flex-1" disabled={Boolean(masalah)} onClick={mulai}>Mulai main!</Tombol>
-        <button
-          type="button"
-          onClick={() => { getar(10, 'impactLight'); putarSuara('panelTap', { volume: 0.6 }); beritahu({ gameId: game.id, gambar: game.gambar, judul: `Cara main ${game.nama}`, isi: `${game.deskripsi}\n\n📱 ${game.cara}` }); }}
-          aria-label={`Cara bermain ${game.nama}`}
-          title="Cara bermain"
-          className="grid min-h-[64px] w-16 shrink-0 place-items-center rounded-2xl border-4 border-[#1A1033] bg-[#FFE14D] text-3xl font-black text-[#1A1033] shadow-[5px_5px_0_#1A1033] transition active:translate-x-[3px] active:translate-y-[3px] active:shadow-[2px_2px_0_#1A1033]"
-        >?</button>
-      </div>
-    </Layar>
+
+        <div className="mt-auto pt-1">
+          <Tombol tanpaSuara warna="#FFFFFF" terang={false} className="w-full !text-[#2563EB] shadow-xl" disabled={Boolean(masalah)} onClick={mulai}>
+            <Play className="h-5 w-5 fill-current" />
+            <span>Mulai</span>
+          </Tombol>
+        </div>
+      </main>
+    </div>
   );
 }

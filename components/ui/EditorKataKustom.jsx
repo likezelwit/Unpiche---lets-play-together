@@ -51,18 +51,18 @@ export default function EditorKataKustom({ gameId, daftar = [], onUbah, disabled
   };
 
   return (
-    <div className="rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] p-3 text-[#1A1033]">
+    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-slate-900">
       <button
         type="button"
         onClick={() => { getar(10, 'impactLight'); putarSuara('panelTap', { volume: 0.55 }); setBuka((v) => !v); }}
         className="flex w-full items-center justify-between gap-2 text-left"
         aria-expanded={buka}
       >
-        <span className="inline-flex items-center gap-1.5 text-sm font-black">
-          <PenLine className="h-4 w-4 shrink-0" />
+        <span className="inline-flex items-center gap-1.5 text-sm font-extrabold">
+          <PenLine className="h-4 w-4 shrink-0 text-[#2563EB]" />
           <span>Kata &amp; Kartu Kustom ({list.length})</span>
         </span>
-        <span className="inline-flex items-center gap-1 rounded-lg border-2 border-[#1A1033] bg-white px-2 py-0.5 text-xs font-black">
+        <span className="inline-flex items-center gap-1 rounded-xl bg-white px-2.5 py-1 text-xs font-bold text-slate-700 shadow-sm">
           {buka ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
           <span>{buka ? 'Tutup' : 'Tambah'}</span>
         </span>
@@ -77,14 +77,14 @@ export default function EditorKataKustom({ gameId, daftar = [], onUbah, disabled
                   <button
                     type="button"
                     onClick={() => { getar(10, 'impactLight'); setTipeJB('jujur'); }}
-                    className={`rounded-xl border-2 border-[#1A1033] py-1.5 text-xs font-black ${tipeJB === 'jujur' ? 'bg-[#5B2EFF] text-white' : 'bg-white text-[#1A1033]'}`}
+                    className={`rounded-xl py-2 text-xs font-extrabold transition ${tipeJB === 'jujur' ? 'bg-[#2563EB] text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-700'}`}
                   >
                     🗣️ Jujur
                   </button>
                   <button
                     type="button"
                     onClick={() => { getar(10, 'impactLight'); setTipeJB('berani'); }}
-                    className={`rounded-xl border-2 border-[#1A1033] py-1.5 text-xs font-black ${tipeJB === 'berani' ? 'bg-[#FF5C5C] text-white' : 'bg-white text-[#1A1033]'}`}
+                    className={`rounded-xl py-2 text-xs font-extrabold transition ${tipeJB === 'berani' ? 'bg-rose-500 text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-700'}`}
                   >
                     ⚡ Berani
                   </button>
@@ -104,7 +104,7 @@ export default function EditorKataKustom({ gameId, daftar = [], onUbah, disabled
                         ? (tipeJB === 'jujur' ? 'Tulis pertanyaan jujur…' : 'Tulis tantangan berani…')
                         : 'Tulis kata tebakan…'
                 }
-                className="w-full rounded-xl border-2 border-[#1A1033] bg-white px-3 py-2 text-sm font-bold text-[#1A1033] outline-none focus-visible:ring-2 focus-visible:ring-[#5B2EFF]"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 outline-none focus:border-[#2563EB]"
               />
 
               {(gameId === 'penyusup' || gameId === 'tabu') && (
@@ -117,21 +117,21 @@ export default function EditorKataKustom({ gameId, daftar = [], onUbah, disabled
                       ? 'Kata Penyusup (mis. Teh Manis)'
                       : 'Kata terlarang, pisah koma (mis. kuah, telur)'
                   }
-                  className="w-full rounded-xl border-2 border-[#1A1033] bg-white px-3 py-2 text-sm font-bold text-[#1A1033] outline-none focus-visible:ring-2 focus-visible:ring-[#5B2EFF]"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 outline-none focus:border-[#2563EB]"
                 />
               )}
 
               <button
                 type="submit"
                 disabled={!teks1.trim() || list.length >= MAKS_KUSTOM}
-                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border-2 border-[#1A1033] bg-[#2EE6A6] px-3 py-2 text-xs font-black text-[#1A1033] shadow-[2px_2px_0_#1A1033] active:translate-y-[1px] disabled:opacity-40"
+                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-extrabold text-white shadow-sm active:scale-[0.98] disabled:opacity-40"
               >
                 <Plus className="h-4 w-4" />
                 <span>{list.length >= MAKS_KUSTOM ? 'Maksimal 25 kata tercapai' : 'Tambahkan ke dek'}</span>
               </button>
             </form>
           ) : (
-            <p className="text-xs font-bold opacity-75">Hanya host yang dapat menambah atau menghapus kata kustom.</p>
+            <p className="text-xs font-semibold text-slate-500">Hanya host yang dapat menambah atau menghapus kata kustom.</p>
           )}
 
           {list.length > 0 && (
@@ -139,7 +139,7 @@ export default function EditorKataKustom({ gameId, daftar = [], onUbah, disabled
               {list.map((item, idx) => (
                 <span
                   key={`${item}-${idx}`}
-                  className="inline-flex max-w-full items-center gap-1 rounded-full border-2 border-[#1A1033] bg-white px-2.5 py-1 text-xs font-black"
+                  className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold shadow-sm"
                 >
                   <span className="truncate">{item}</span>
                   {!disabled && (
@@ -147,7 +147,7 @@ export default function EditorKataKustom({ gameId, daftar = [], onUbah, disabled
                       type="button"
                       onClick={() => hapusItem(idx)}
                       aria-label={`Hapus ${item}`}
-                      className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-[#FF5CA8] text-white"
+                      className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-rose-100 text-rose-600 hover:bg-rose-500 hover:text-white"
                     >
                       <X className="h-3 w-3" />
                     </button>

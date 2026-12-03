@@ -1,16 +1,18 @@
 'use client';
-// components/lobi/GameLobby.jsx — Lobi masuk/buat sesi permainan menggunakan kode unik terintegrasi Firebase Realtime Database.
+// components/lobi/GameLobby.jsx — Lobi Online modern masuk/buat sesi permainan menggunakan kode unik Firebase.
 import { useEffect, useState } from 'react';
-import { BookOpen, CheckCircle2, DoorOpen, PlusCircle, Search, Settings, UserPlus } from 'lucide-react';
+import { BookOpen, CheckCircle2, DoorOpen, PlusCircle, Search, Settings, UserPlus, X } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Layar, Tombol, Kartu } from '@/components/ui';
-import { Stepper, GeserMode } from '@/components/ui/interaksi';
+import BrandLogo from '@/components/ui/BrandLogo';
+import { Stepper } from '@/components/ui/interaksi';
 import Setting from '@/components/ui/Setting';
 import MemoriesCard from '@/components/ui/MemoriesCard';
 import { bukaTutorialPemula } from '@/components/ui/TutorialPemula';
 import { OfflineBanner } from '@/components/ui/PWAStatus';
 import { MAKS_PEMAIN } from '@/engine/host.js';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { bacaProfil, tulisProfil } from '@/lib/profil';
 import { putarSuara } from '@/lib/efek';
 
 const AVATAR = ['😎', '🤠', '🥳', '🤪', '😈', '🐱', '🦊', '🐸', '🐼', '👽', '🤖', '🦄'];
@@ -25,29 +27,28 @@ export function GameLobby({ mode, onUbahMode }) {
   const [nama, setNama] = useState('');
   const [avatar, setAvatar] = useState('😎');
   const [kode, setKode] = useState('');
-  const [infoRoomKode, setInfoRoomKode] = useState(null); // null | { loading, ok, modeNama, status, pesan }
+  const [infoRoomKode, setInfoRoomKode] = useState(null);
   const [memuat, setMemuat] = useState(false);
   const [pesan, setPesan] = useState('');
   const [bukaSetting, setBukaSetting] = useState(false);
 
-  // Panel modal: null | 'gabung' | 'buat' | 'teman'
   const [modal, setModal] = useState(null);
-  const [subGabung, setSubGabung] = useState(null); // null | 'kode'
+  const [subGabung, setSubGabung] = useState(null);
 
-  // Form Buat Ruangan
   const [maksPeserta, setMaksPeserta] = useState(5);
-  const [siapaBisaGabung, setSiapaBisaGabung] = useState('semua'); // 'semua' | 'teman' | 'undangan'
+  const [siapaBisaGabung, setSiapaBisaGabung] = useState('semua');
   const [izinkanMenonton, setIzinkanMenonton] = useState(true);
   const [perluPersetujuanHost, setPerluPersetujuanHost] = useState(false);
 
-  // Form Tambah Teman
   const [uidTemanBaru, setUidTemanBaru] = useState('');
   const [namaTemanBaru, setNamaTemanBaru] = useState('');
   const [infoTeman, setInfoTeman] = useState('');
 
   useEffect(() => {
     try {
-      setNama(localStorage.getItem('unpiche_nama') || '');
+      const p = bacaProfil();
+      setNama(p.nama || localStorage.getItem('unpiche_nama') || '');
+      if (p.avatar) setAvatar(p.avatar);
       const dariUrl = new URLSearchParams(window.location.search).get('kode');
       const kodeBersih = (dariUrl || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
       if (kodeBersih.length >= 4) {
@@ -58,7 +59,6 @@ export function GameLobby({ mode, onUbahMode }) {
     } catch {}
   }, []);
 
-  // Pratinjau status room langsung dari Firebase Realtime Database saat user mengetik kode
   useEffect(() => {
     if (modal !== 'gabung' || subGabung !== 'kode' || !isOnline || !terhubung) {
       setInfoRoomKode(null);
@@ -79,7 +79,7 @@ export function GameLobby({ mode, onUbahMode }) {
         setInfoRoomKode({
           loading: false,
           ok: true,
-          modeNama: metaGame?.nama || hasil.mode,
+          modeNama: hasil.mode === 'hangout' ? 'Ruang Hangout' : (metaGame?.nama || hasil.mode),
           status: hasil.status,
         });
       } else {
@@ -97,7 +97,7 @@ export function GameLobby({ mode, onUbahMode }) {
       setPesan('Isi nama panggilan dulu, minimal 2 huruf.');
       return false;
     }
-    try { localStorage.setItem('unpiche_nama', nama.trim()); } catch {}
+    tulisProfil({ nama: nama.trim(), avatar });
     setPesan('');
     setGalat('');
     return true;
@@ -151,151 +151,162 @@ export function GameLobby({ mode, onUbahMode }) {
 
   if (menungguPersetujuan) {
     return (
-      <Layar warna="#FFF8E7" className="justify-center">
+      <Layar warna="#F4F7FC" className="justify-center">
         <Kartu className="flex flex-col items-center gap-4 text-center">
           <div className="anim-goyang text-6xl">⏳</div>
-          <h2 className="text-2xl font-black">Menunggu persetujuan host</h2>
-          <p className="font-bold">
-            Permintaan masuk ke room <span className="rounded-lg bg-[#FFE14D] px-2 py-0.5">{menungguPersetujuan.kode}</span> sudah dikirim.
+          <h2 className="font-display text-2xl font-extrabold">Menunggu persetujuan host</h2>
+          <p className="text-sm font-semibold text-slate-600">
+            Permintaan masuk ke room <span className="rounded-lg bg-amber-100 px-2 py-0.5 font-extrabold text-amber-900">{menungguPersetujuan.kode}</span> sudah dikirim.
           </p>
-          <Tombol warna="#FF5CA8" terang={false} onClick={batalkanMenunggu}>Batalkan</Tombol>
+          <Tombol warna="#EF4444" onClick={batalkanMenunggu}>Batalkan</Tombol>
         </Kartu>
       </Layar>
     );
   }
 
   return (
-    <Layar warna="#FFF8E7">
-      {/* Bar atas: Settings, Panduan Pemula, Daftar Teman + Tambah Teman */}
+    <Layar warna="#F4F7FC" lebar="dashboard">
       <div className="flex items-center justify-between gap-2">
+        <BrandLogo size="md" />
         <div className="flex items-center gap-2">
+          {teman.length > 0 && (
+            <button
+              type="button"
+              onClick={() => { putarSuara('cassetteOpen', { volume: 0.7 }); setModal('teman'); }}
+              className="hidden h-10 items-center gap-1 rounded-full bg-emerald-50 px-3 text-xs font-extrabold text-emerald-700 sm:inline-flex"
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              <span>{teman.length} Teman</span>
+            </button>
+          )}
           <button
-            onClick={() => { putarSuara('panelTap', { volume: 0.6 }); setBukaSetting(true); }}
-            aria-label="Pengaturan"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border-4 border-[#1A1033] bg-white text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
+            onClick={() => { putarSuara('cassetteOpen', { volume: 0.7 }); setModal('teman'); }}
+            aria-label="Tambah teman"
+            title="Tambah teman (UID)"
+            className="grid h-10 w-10 place-items-center rounded-full border border-slate-200/80 bg-white text-slate-700 shadow-sm hover:bg-slate-50 active:scale-95"
           >
-            <Settings className="h-5 w-5" />
+            <UserPlus className="h-4 w-4 text-[#2563EB]" />
           </button>
           <button
             type="button"
             onClick={() => { putarSuara('panelTap', { volume: 0.6 }); bukaTutorialPemula(); }}
             aria-label="Panduan pemula"
             title="Panduan pemula"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border-4 border-[#1A1033] bg-[#FFE14D] text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
+            className="grid h-10 w-10 place-items-center rounded-full border border-slate-200/80 bg-white text-amber-500 shadow-sm hover:bg-amber-50 active:scale-95"
           >
-            <BookOpen className="h-5 w-5" />
+            <BookOpen className="h-4 w-4" />
           </button>
-        </div>
-
-        <div className="flex min-w-0 items-center justify-end gap-1.5">
-          {teman.length > 0 && (
-            <div className="flex max-w-[180px] items-center gap-1 overflow-x-auto py-1">
-              {teman.map((t) => (
-                <button
-                  key={t.uid}
-                  onClick={() => { putarSuara('cassetteOpen', { volume: 0.7 }); setModal('teman'); }}
-                  title={`${t.nama} (${t.uid})`}
-                  className="shrink-0 rounded-full border-2 border-[#1A1033] bg-[#2EE6A6] px-2.5 py-1 text-xs font-black text-[#1A1033] shadow-[2px_2px_0_#1A1033]"
-                >
-                  👤 {t.nama}
-                </button>
-              ))}
-            </div>
-          )}
           <button
-            onClick={() => { putarSuara('cassetteOpen', { volume: 0.7 }); setModal('teman'); }}
-            aria-label="Tambah teman"
-            title="Tambah teman (UID)"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-4 border-[#1A1033] bg-[#FFE14D] text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[2px]"
+            onClick={() => { putarSuara('panelTap', { volume: 0.6 }); setBukaSetting(true); }}
+            aria-label="Pengaturan"
+            className="grid h-10 w-10 place-items-center rounded-full border border-slate-200/80 bg-white text-slate-700 shadow-sm hover:bg-slate-50 active:scale-95"
           >
-            <UserPlus className="h-5 w-5" />
+            <Settings className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      {onUbahMode && <GeserMode mode={mode} onUbah={onUbahMode} isOnline={isOnline} />}
       <OfflineBanner isOnline={isOnline} swSiap={swSiap} mode="online" onPindahOffline={() => onUbahMode?.('offline')} />
       <Setting buka={bukaSetting} onTutup={() => setBukaSetting(false)} />
 
-      <header>
-        <h1 className="text-6xl font-black tracking-tight">Unpic<span className="text-[#5B2EFF]">He</span> <span className="text-2xl">🌐</span></h1>
-        <p className="text-lg font-medium">Main online: buat room dengan kode unik atau gabung ke room teman lewat Firebase!</p>
-      </header>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="flex flex-col gap-4 lg:col-span-7">
+          <Kartu className="flex flex-col gap-4 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h1 className="font-display text-2xl font-extrabold tracking-tight">Mabar Online 🌐</h1>
+                <p className="text-xs font-medium text-slate-500 sm:text-sm">
+                  Buat room kode unik atau gabung room teman lewat Firebase.
+                </p>
+              </div>
+            </div>
 
-      <label className="flex flex-col gap-2 font-bold">
-        Nama panggilan
-        <input
-          value={nama}
-          onChange={(e) => setNama(e.target.value)}
-          maxLength={16}
-          placeholder="Contoh: Budi Kece"
-          autoComplete="nickname"
-          className="rounded-2xl border-4 border-[#1A1033] bg-white px-4 py-3 text-xl text-[#1A1033] outline-none focus-visible:ring-4 focus-visible:ring-[#5B2EFF]"
-        />
-      </label>
+            <label className="flex flex-col gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-500">
+              Nama Panggilan
+              <input
+                value={nama}
+                onChange={(e) => setNama(e.target.value)}
+                maxLength={16}
+                placeholder="Contoh: Budi Kece"
+                autoComplete="nickname"
+                className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-base font-bold text-slate-900 outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-500/20"
+              />
+            </label>
 
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Avatar">
-        {AVATAR.map((a) => (
-          <button
-            key={a}
-            role="radio"
-            aria-checked={avatar === a}
-            onClick={() => { putarSuara('panelTap', { volume: 0.5 }); setAvatar(a); }}
-            className={`h-11 w-11 rounded-xl border-4 border-[#1A1033] text-2xl ${avatar === a ? 'bg-[#FFE14D] shadow-[3px_3px_0_#1A1033]' : 'bg-white'}`}
-          >
-            {a}
-          </button>
-        ))}
+            <div>
+              <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-500">Pilih Avatar</p>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Avatar">
+                {AVATAR.map((a) => (
+                  <button
+                    key={a}
+                    role="radio"
+                    aria-checked={avatar === a}
+                    onClick={() => { putarSuara('panelTap', { volume: 0.5 }); setAvatar(a); }}
+                    className={`grid h-11 w-11 place-items-center rounded-2xl border text-2xl transition ${
+                      avatar === a ? 'border-[#2563EB] bg-blue-50 ring-2 ring-blue-500/20' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+                    }`}
+                  >
+                    {a}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
+              <Tombol
+                tanpaSuara
+                warna="#F59E0B"
+                terang={false}
+                disabled={!isOnline}
+                onClick={() => { putarSuara('cassetteOpen', { volume: 0.7 }); setPesan(''); setSubGabung(null); setModal('gabung'); }}
+                className="!text-base text-slate-950"
+              >
+                <DoorOpen className="h-5 w-5" />
+                <span>Gabung Room</span>
+              </Tombol>
+              <Tombol
+                tanpaSuara
+                warna="#2563EB"
+                disabled={!isOnline}
+                onClick={() => { putarSuara('cassetteOpen', { volume: 0.7 }); setPesan(''); setModal('buat'); }}
+                className="!text-base"
+              >
+                <PlusCircle className="h-5 w-5" />
+                <span>Buat Room Baru</span>
+              </Tombol>
+            </div>
+
+            {isOnline && !terhubung && <p className="text-xs font-bold text-slate-500">🔌 Menghubungkan ke Firebase Realtime Database…</p>}
+            {(pesan || galat) && (
+              <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">
+                {pesan || galat}
+              </p>
+            )}
+          </Kartu>
+        </div>
+
+        <div className="lg:col-span-5">
+          <MemoriesCard />
+        </div>
       </div>
 
-      {/* Dua tombol utama: Gabung ruangan (Kode Unik / Matchmaking) & Buat ruangan (Generate Kode Unik) */}
-      <div className="mt-2 grid grid-cols-1 gap-3">
-        <Tombol
-          tanpaSuara
-          warna="#FFE14D"
-          terang={false}
-          disabled={!isOnline}
-          onClick={() => { putarSuara('cassetteOpen', { volume: 0.7 }); setPesan(''); setSubGabung(null); setModal('gabung'); }}
-        >
-          <span className="inline-flex items-center justify-center gap-2">
-            <DoorOpen className="h-5 w-5" />
-            <span>Gabung ruangan</span>
-          </span>
-        </Tombol>
-        <Tombol
-          tanpaSuara
-          warna="#5B2EFF"
-          disabled={!isOnline}
-          onClick={() => { putarSuara('cassetteOpen', { volume: 0.7 }); setPesan(''); setModal('buat'); }}
-        >
-          <span className="inline-flex items-center justify-center gap-2">
-            <PlusCircle className="h-5 w-5" />
-            <span>Buat ruangan (Kode Unik)</span>
-          </span>
-        </Tombol>
-      </div>
-
-      {isOnline && !terhubung && <p className="font-bold">🔌 Menghubungkan ke Firebase Realtime Database…</p>}
-      {(pesan || galat) && <p role="alert" className="rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-4 py-3 font-bold">{pesan || galat}</p>}
-      <MemoriesCard />
-
-      {/* ───── Modal Tambah Teman & UID Saya ───── */}
+      {/* Modal Tambah Teman */}
       {modal === 'teman' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setModal(null); }}>
-          <div className="anim-pop flex w-full max-w-md flex-col gap-3 rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] p-5 text-[#1A1033] shadow-[8px_8px_0_#1A1033]" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setModal(null); }}>
+          <div className="anim-pop flex w-full max-w-md flex-col gap-3 rounded-3xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-black">👥 Tambah teman</h2>
-              <button onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setModal(null); }} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
+              <h2 className="font-display text-xl font-extrabold">👥 Tambah Teman</h2>
+              <button onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setModal(null); }} className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-slate-600 hover:bg-rose-500 hover:text-white"><X className="h-4 w-4" /></button>
             </div>
 
             {idPemain && (
-              <div className="rounded-xl border-2 border-[#1A1033] bg-white p-3">
-                <p className="text-xs font-black opacity-70">🆔 UID-mu (bagikan ke teman):</p>
-                <div className="mt-1 flex items-center gap-2">
-                  <code className="min-w-0 flex-1 truncate rounded-lg bg-[#1A1033] px-2 py-1.5 text-xs font-bold text-white">{idPemain}</code>
+              <div className="rounded-2xl bg-slate-50 p-3">
+                <p className="text-xs font-extrabold text-slate-500">🆔 UID-mu (bagikan ke teman):</p>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <code className="min-w-0 flex-1 truncate rounded-xl bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white">{idPemain}</code>
                   <button
                     onClick={() => { try { navigator.clipboard?.writeText(idPemain); putarSuara('ding', { volume: 0.7 }); setInfoTeman('UID kamu disalin!'); } catch {} }}
-                    className="rounded-lg border-2 border-[#1A1033] bg-[#FFE14D] px-3 py-1 text-xs font-black"
+                    className="rounded-xl bg-[#2563EB] px-3 py-1.5 text-xs font-extrabold text-white"
                   >
                     Salin
                   </button>
@@ -305,26 +316,26 @@ export function GameLobby({ mode, onUbahMode }) {
 
             <div className="flex flex-col gap-2">
               <input value={uidTemanBaru} onChange={(e) => setUidTemanBaru(e.target.value)} placeholder="Masukkan UID teman…"
-                className="rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-sm font-bold text-[#1A1033] outline-none" />
+                className="rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 outline-none focus:border-[#2563EB]" />
               <input value={namaTemanBaru} onChange={(e) => setNamaTemanBaru(e.target.value)} placeholder="Nama panggilan teman (opsional)" maxLength={16}
-                className="rounded-xl border-4 border-[#1A1033] bg-white px-3 py-2 text-sm font-bold text-[#1A1033] outline-none" />
-              <Tombol kecil warna="#2EE6A6" terang={false} onClick={simpanTeman}>＋ Tambahkan ke daftar teman</Tombol>
-              {infoTeman && <p className="text-xs font-black text-[#1B8F63]">{infoTeman}</p>}
+                className="rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 outline-none focus:border-[#2563EB]" />
+              <Tombol kecil warna="#10B981" onClick={simpanTeman}>＋ Tambahkan ke daftar teman</Tombol>
+              {infoTeman && <p className="text-xs font-extrabold text-emerald-600">{infoTeman}</p>}
             </div>
 
             <div className="max-h-40 overflow-y-auto">
-              <p className="mb-1 text-xs font-black uppercase opacity-70">Daftar teman ({teman.length})</p>
+              <p className="mb-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-400">Daftar teman ({teman.length})</p>
               {teman.length === 0 ? (
-                <p className="text-sm font-bold opacity-60">Belum ada teman ditambahkan.</p>
+                <p className="text-sm font-medium text-slate-400">Belum ada teman ditambahkan.</p>
               ) : (
                 <ul className="flex flex-col gap-1.5">
                   {teman.map((t) => (
-                    <li key={t.uid} className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#1A1033] bg-white px-3 py-1.5">
+                    <li key={t.uid} className="flex items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50 px-3 py-2">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-black">👤 {t.nama}</p>
-                        <p className="truncate font-mono text-[11px] opacity-60">{t.uid}</p>
+                        <p className="truncate text-sm font-extrabold">👤 {t.nama}</p>
+                        <p className="truncate font-mono text-[11px] text-slate-400">{t.uid}</p>
                       </div>
-                      <button onClick={() => { putarSuara('remove', { volume: 0.7 }); hapusTemanProfil(t.uid); }} aria-label="Hapus teman" className="rounded-lg border-2 border-[#1A1033] bg-[#FF5CA8] px-2 py-0.5 text-xs font-black">✕</button>
+                      <button onClick={() => { putarSuara('remove', { volume: 0.7 }); hapusTemanProfil(t.uid); }} aria-label="Hapus teman" className="grid h-7 w-7 place-items-center rounded-xl bg-rose-100 text-xs font-black text-rose-600 hover:bg-rose-500 hover:text-white">✕</button>
                     </li>
                   ))}
                 </ul>
@@ -334,31 +345,29 @@ export function GameLobby({ mode, onUbahMode }) {
         </div>
       )}
 
-      {/* ───── Modal Gabung Ruangan ───── */}
+      {/* Modal Gabung Ruangan */}
       {modal === 'gabung' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setModal(null); }}>
-          <div className="anim-pop flex w-full max-w-md flex-col gap-3 rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] p-5 text-[#1A1033] shadow-[8px_8px_0_#1A1033]" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setModal(null); }}>
+          <div className="anim-pop flex w-full max-w-md flex-col gap-3 rounded-3xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-black">🚪 Gabung ruangan</h2>
-              <button onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setModal(null); }} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
+              <h2 className="font-display text-xl font-extrabold">🚪 Gabung Ruangan</h2>
+              <button onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setModal(null); }} className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-slate-600 hover:bg-rose-500 hover:text-white"><X className="h-4 w-4" /></button>
             </div>
 
             {subGabung !== 'kode' ? (
               <div className="flex flex-col gap-3">
-                <Tombol muat warna="#2EE6A6" terang={false} disabled={memuat || !terhubung} onClick={aksiCariMatch}>
-                  <span className="inline-flex items-center justify-center gap-2">
-                    <Search className="h-5 w-5" />
-                    <span>{memuat ? 'Mencari…' : 'Cari room publik (Matchmaking)'}</span>
-                  </span>
+                <Tombol muat warna="#10B981" disabled={memuat || !terhubung} onClick={aksiCariMatch}>
+                  <Search className="h-5 w-5" />
+                  <span>{memuat ? 'Mencari…' : 'Cari Room Publik'}</span>
                 </Tombol>
-                <p className="-mt-1 text-center text-xs font-bold opacity-75">Mencari room terbuka di Firebase yang tidak mengunci akses link saja.</p>
-                <Tombol warna="#FFE14D" terang={false} onClick={() => setSubGabung('kode')}>
-                  ⌨️ Masukkan kode room unik
+                <p className="-mt-1 text-center text-xs font-medium text-slate-500">Mencari room terbuka di Firebase yang sedang mencari pemain.</p>
+                <Tombol warna="#2563EB" onClick={() => setSubGabung('kode')}>
+                  ⌨️ Masukkan Kode Room Unik
                 </Tombol>
               </div>
             ) : (
               <div className="flex flex-col gap-3">
-                <button onClick={() => { putarSuara('panelTap', { volume: 0.55 }); setSubGabung(null); }} className="self-start text-sm font-black underline">← Pilih cara lain</button>
+                <button onClick={() => { putarSuara('panelTap', { volume: 0.55 }); setSubGabung(null); }} className="self-start text-xs font-extrabold text-[#2563EB] hover:underline">← Pilih cara lain</button>
                 <input
                   value={kode}
                   onChange={(e) => setKode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
@@ -366,15 +375,15 @@ export function GameLobby({ mode, onUbahMode }) {
                   placeholder="KODE"
                   aria-label="Kode room"
                   autoFocus
-                  className="w-full rounded-2xl border-4 border-[#1A1033] bg-white px-4 py-3 text-center text-2xl font-black tracking-[0.3em] text-[#1A1033] outline-none focus-visible:ring-4 focus-visible:ring-[#5B2EFF]"
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-center text-2xl font-extrabold tracking-[0.3em] text-slate-900 outline-none focus:border-[#2563EB]"
                 />
                 {infoRoomKode && (
-                  <div className={`flex items-center gap-2 rounded-xl border-2 border-[#1A1033] px-3 py-2 text-xs font-black ${
+                  <div className={`flex items-center gap-2 rounded-2xl px-3.5 py-2.5 text-xs font-extrabold ${
                     infoRoomKode.loading
-                      ? 'bg-white'
+                      ? 'bg-slate-50 text-slate-600'
                       : infoRoomKode.ok
-                        ? 'bg-[#DCFCE7] text-[#15803D]'
-                        : 'bg-[#FFE14D] text-[#1A1033]'
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'bg-amber-50 text-amber-800'
                   }`}>
                     {infoRoomKode.loading ? (
                       <span>Memeriksa kode room di Firebase…</span>
@@ -390,37 +399,36 @@ export function GameLobby({ mode, onUbahMode }) {
                 )}
                 <Tombol
                   muat
-                  warna="#FFE14D"
-                  terang={false}
+                  warna="#2563EB"
                   disabled={memuat || !terhubung}
                   onClick={() => aksiGabung(Boolean(new URLSearchParams(window.location.search).get('kode')))}
                 >
-                  {memuat ? 'Menggabung…' : 'Gabung sekarang'}
+                  {memuat ? 'Menggabung…' : 'Gabung Sekarang'}
                 </Tombol>
               </div>
             )}
 
-            {pesan && <p role="alert" className="rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] px-3 py-2 text-sm font-bold">{pesan}</p>}
+            {pesan && <p role="alert" className="rounded-2xl bg-rose-50 px-3 py-2 text-sm font-bold text-rose-700">{pesan}</p>}
           </div>
         </div>
       )}
 
-      {/* ───── Modal Buat Ruangan ───── */}
+      {/* Modal Buat Ruangan */}
       {modal === 'buat' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setModal(null); }}>
-          <div className="anim-pop flex max-h-[90dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] p-5 text-[#1A1033] shadow-[8px_8px_0_#1A1033]" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setModal(null); }}>
+          <div className="anim-pop flex max-h-[90dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-black">➕ Buat ruangan</h2>
-              <button onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setModal(null); }} className="h-10 w-10 rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] font-black">✕</button>
+              <h2 className="font-display text-xl font-extrabold">➕ Buat Ruangan</h2>
+              <button onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); setModal(null); }} className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-slate-600 hover:bg-rose-500 hover:text-white"><X className="h-4 w-4" /></button>
             </div>
 
-            <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#1A1033] bg-white p-3">
-              <span className="font-black">👥 Jumlah peserta</span>
+            <div className="flex items-center justify-between gap-2 rounded-2xl bg-slate-50 p-3.5">
+              <span className="text-sm font-extrabold">👥 Jumlah peserta</span>
               <Stepper label="Jumlah peserta" nilai={maksPeserta} min={2} maks={MAKS_PEMAIN} onUbah={setMaksPeserta} />
             </div>
 
-            <div className="flex flex-col gap-2 rounded-xl border-2 border-[#1A1033] bg-white p-3">
-              <p className="font-black">🔑 Siapa yang bisa bergabung?</p>
+            <div className="flex flex-col gap-2 rounded-2xl bg-slate-50 p-3.5">
+              <p className="text-sm font-extrabold">🔑 Siapa yang bisa bergabung?</p>
               <div className="flex flex-col gap-2">
                 {[
                   { id: 'semua', label: '🌐 Semua orang' },
@@ -431,7 +439,9 @@ export function GameLobby({ mode, onUbahMode }) {
                     key={opt.id}
                     type="button"
                     onClick={() => { putarSuara('panelTap1', { volume: 0.55 }); setSiapaBisaGabung(opt.id); }}
-                    className={`rounded-xl border-4 border-[#1A1033] px-3 py-2 text-left text-sm font-black transition ${siapaBisaGabung === opt.id ? 'bg-[#FFE14D] shadow-[3px_3px_0_#1A1033]' : 'bg-[#FFF8E7]'}`}
+                    className={`rounded-2xl border px-3.5 py-2.5 text-left text-sm font-extrabold transition ${
+                      siapaBisaGabung === opt.id ? 'border-[#2563EB] bg-blue-50 text-[#2563EB]' : 'border-slate-200 bg-white text-slate-700'
+                    }`}
                   >
                     {opt.label}
                   </button>
@@ -439,22 +449,22 @@ export function GameLobby({ mode, onUbahMode }) {
               </div>
             </div>
 
-            <div className="flex flex-col gap-2 rounded-xl border-2 border-[#1A1033] bg-white p-3">
-              <p className="font-black">🛠️ Pengaturan peserta</p>
+            <div className="flex flex-col gap-2 rounded-2xl bg-slate-50 p-3.5">
+              <p className="text-sm font-extrabold">🛠️ Pengaturan peserta</p>
               <label className="flex cursor-pointer items-center justify-between gap-2 py-1">
-                <span className="text-sm font-bold">👁️ Izinkan menonton (masuk saat game berlangsung)</span>
-                <input type="checkbox" checked={izinkanMenonton} onChange={(e) => setIzinkanMenonton(e.target.checked)} className="h-5 w-5 accent-[#5B2EFF]" />
+                <span className="text-xs font-bold text-slate-700 sm:text-sm">👁️ Izinkan menonton</span>
+                <input type="checkbox" checked={izinkanMenonton} onChange={(e) => setIzinkanMenonton(e.target.checked)} className="h-5 w-5 accent-[#2563EB]" />
               </label>
               <label className="flex cursor-pointer items-center justify-between gap-2 py-1">
-                <span className="text-sm font-bold">🛡️ Host harus menyetujui peserta baru</span>
-                <input type="checkbox" checked={perluPersetujuanHost} onChange={(e) => setPerluPersetujuanHost(e.target.checked)} className="h-5 w-5 accent-[#5B2EFF]" />
+                <span className="text-xs font-bold text-slate-700 sm:text-sm">🛡️ Host harus menyetujui peserta baru</span>
+                <input type="checkbox" checked={perluPersetujuanHost} onChange={(e) => setPerluPersetujuanHost(e.target.checked)} className="h-5 w-5 accent-[#2563EB]" />
               </label>
             </div>
 
-            {pesan && <p role="alert" className="rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] px-3 py-2 text-sm font-bold">{pesan}</p>}
+            {pesan && <p role="alert" className="rounded-2xl bg-rose-50 px-3 py-2 text-sm font-bold text-rose-700">{pesan}</p>}
 
-            <Tombol muat warna="#5B2EFF" disabled={memuat || !terhubung} onClick={aksiBuat}>
-              {memuat ? 'Membuat kode unik…' : 'Buat ruangan & kode unik!'}
+            <Tombol muat warna="#2563EB" disabled={memuat || !terhubung} onClick={aksiBuat}>
+              {memuat ? 'Membuat kode unik…' : 'Buat Ruangan & Kode Unik'}
             </Tombol>
           </div>
         </div>

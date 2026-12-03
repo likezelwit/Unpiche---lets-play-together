@@ -52,14 +52,14 @@ export function MuatProvider({ otomatis = false, children }) {
     <Konteks.Provider value={nilai}>
       {children}
       {tampil && (
-        <div className="fixed inset-0 z-[100] grid place-items-center bg-[#1A1033]/75 backdrop-blur-[2px]" role="status" aria-live="polite" aria-label="Memuat">
-          <div className="anim-pop flex w-[78%] max-w-xs flex-col items-center gap-3 rounded-3xl border-4 border-[#1A1033] bg-[#FFE14D] p-6 text-center shadow-[6px_6px_0_#1A1033]">
+        <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/60 backdrop-blur-sm" role="status" aria-live="polite" aria-label="Memuat">
+          <div className="anim-pop flex w-[78%] max-w-xs flex-col items-center gap-3 rounded-3xl border border-slate-200 bg-white p-6 text-center text-slate-900 shadow-2xl">
             <div className="relative grid h-20 w-20 place-items-center">
-              <div className="absolute inset-0 animate-spin rounded-full border-8 border-[#1A1033]/20 border-t-[#1A1033]" />
+              <div className="absolute inset-0 animate-spin rounded-full border-[6px] border-blue-100 border-t-[#2563EB]" />
               <span className="text-3xl">{tampil.emoji}</span>
             </div>
-            <p className="text-xl font-black">{tampil.pesan}</p>
-            {tampil.lambat && <p className="text-sm font-bold">Koneksi / HP-mu agak lambat, tunggu sebentar ya…</p>}
+            <p className="font-display text-lg font-extrabold">{tampil.pesan}</p>
+            {tampil.lambat && <p className="text-xs font-semibold text-slate-500">Koneksi / HP-mu agak lambat, tunggu sebentar ya…</p>}
           </div>
         </div>
       )}

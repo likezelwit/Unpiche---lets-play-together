@@ -220,27 +220,27 @@ export default function MemoriesCard() {
 
   return (
     <>
-      <Kartu className="flex flex-col gap-2.5 !bg-[#FFFDF5]">
+      <Kartu className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg font-black leading-tight">📸 Card Memories</h2>
-            <p className="text-xs font-bold opacity-75">
+            <h2 className="font-display text-lg font-extrabold leading-tight">📸 Card Memories</h2>
+            <p className="text-xs font-medium text-slate-500">
               {memories.length === 0
-                ? 'Hanya foto & gambar permainan yang tersimpan di sini.'
+                ? 'Foto & gambar terbaik permainan tersimpan di sini.'
                 : `${memories.length} foto & gambar tersimpan`}
             </p>
           </div>
           <button
             type="button"
             onClick={() => { getar(12, 'impactLight'); putarSuara('cassetteOpen', { volume: 0.75 }); setBukaModal(true); }}
-            className="min-h-[40px] shrink-0 rounded-xl border-4 border-[#1A1033] bg-[#FFE14D] px-3 py-1 text-xs font-black text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[1px]"
+            className="min-h-[38px] shrink-0 rounded-2xl bg-blue-50 px-3.5 py-1.5 text-xs font-extrabold text-[#2563EB] transition hover:bg-blue-100 active:scale-95"
           >
-            {memories.length > 0 ? `Buka (${memories.length})` : 'Lihat'}
+            {memories.length > 0 ? `Lihat (${memories.length})` : 'Buka'}
           </button>
         </div>
 
         {preview.length > 0 && (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             {preview.map((m) => {
               const adalahGambar = m.gameId === 'gambar_cepat' || m.gameId === 'sambung_gambar';
               const b = ambilBorder(m.border);
@@ -250,9 +250,9 @@ export default function MemoriesCard() {
                   type="button"
                   onClick={() => { getar(12, 'impactLight'); putarSuara('panelTap', { volume: 0.65 }); setZoomFoto(m); }}
                   style={gayaBingkaiKartu(b)}
-                  className="flex flex-col overflow-hidden rounded-xl border-[3px] border-[#1A1033] p-1.5 text-left shadow-[3px_3px_0_#1A1033] active:translate-y-[1px]"
+                  className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 p-1.5 text-left shadow-sm transition hover:scale-[1.02] active:scale-95"
                 >
-                  <div className={`relative aspect-square w-full overflow-hidden rounded-lg border-2 border-[#1A1033] ${adalahGambar ? 'bg-white' : 'bg-black'}`}>
+                  <div className={`relative aspect-square w-full overflow-hidden rounded-xl ${adalahGambar ? 'bg-white' : 'bg-slate-900'}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={m.foto}
@@ -262,15 +262,15 @@ export default function MemoriesCard() {
                     {m.nilai && (
                       <span
                         style={{ background: b.aksen }}
-                        className="absolute right-1.5 top-1.5 rounded-full border-2 border-[#1A1033] px-1.5 py-0.5 text-[10px] font-black text-[#1A1033]"
+                        className="absolute right-1.5 top-1.5 rounded-lg px-1.5 py-0.5 text-[10px] font-extrabold text-slate-900 shadow-sm"
                       >
                         {m.nilai}
                       </span>
                     )}
                   </div>
                   <div className="px-1 pt-1.5">
-                    <p className="truncate text-xs font-black">{m.avatar} {m.pemainNama}</p>
-                    <p className="truncate text-[10px] font-bold opacity-80">{m.target || m.gameNama}</p>
+                    <p className="truncate text-xs font-extrabold">{m.avatar} {m.pemainNama}</p>
+                    <p className="truncate text-[10px] font-semibold opacity-80">{m.target || m.gameNama}</p>
                   </div>
                 </button>
               );
@@ -280,31 +280,31 @@ export default function MemoriesCard() {
       </Kartu>
 
       {bukaModal && (
-        <div className="fixed inset-0 z-[108] flex flex-col bg-[#FFF8E7] text-[#1A1033]" role="dialog" aria-modal="true" aria-label="Card Memories">
-          <header className="mx-auto flex w-full max-w-md items-center justify-between gap-2 px-5 pb-3 pt-[max(1.25rem,env(safe-area-inset-top))]">
+        <div className="fixed inset-0 z-[108] flex flex-col bg-[#F4F7FC] text-slate-900" role="dialog" aria-modal="true" aria-label="Card Memories">
+          <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-5 pb-3 pt-[max(1.25rem,env(safe-area-inset-top))]">
             <div>
-              <h2 className="text-2xl font-black">📸 Card Memories</h2>
-              <p className="text-xs font-bold opacity-70">Pilih bingkai favorit lalu unduh fotonya!</p>
+              <h2 className="font-display text-2xl font-extrabold">📸 Card Memories</h2>
+              <p className="text-xs font-semibold text-slate-500">Pilih bingkai favorit lalu unduh fotonya!</p>
             </div>
             <button
               type="button"
               onClick={() => { getar(10, 'impactLight'); putarSuara('cassetteClose', { volume: 0.75 }); setBukaModal(false); }}
               aria-label="Tutup memories"
-              className="grid min-h-[44px] min-w-[44px] place-items-center rounded-xl border-4 border-[#1A1033] bg-[#FF5CA8] px-3 text-lg font-black text-white shadow-[3px_3px_0_#1A1033]"
+              className="grid h-10 w-10 place-items-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-200 hover:bg-rose-500 hover:text-white"
             >
               <X className="h-5 w-5" />
             </button>
           </header>
 
-          <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-3 overflow-y-auto px-5 pb-6">
+          <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-3 overflow-y-auto px-5 pb-6">
             {memories.length === 0 ? (
-              <Kartu className="my-auto py-8 text-center">
+              <Kartu className="my-auto py-10 text-center">
                 <p className="text-4xl">📷</p>
-                <p className="mt-2 text-base font-black">Belum ada foto atau gambar</p>
-                <p className="mt-1 text-xs font-bold opacity-70">Mainkan Cocokkan Warna, Cari Barangnya, Gambar Cepat, atau ambil Foto Pemenang di papan skor!</p>
+                <p className="mt-2 font-display text-lg font-extrabold">Belum ada foto atau gambar</p>
+                <p className="mt-1 text-xs font-medium text-slate-500">Mainkan Cocokkan Warna, Cari Barangnya, Gambar Cepat, atau ambil Foto Pemenang di papan skor!</p>
               </Kartu>
             ) : (
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {memories.map((m) => {
                   const adalahGambar = m.gameId === 'gambar_cepat' || m.gameId === 'sambung_gambar';
                   const b = ambilBorder(m.border);
@@ -312,20 +312,20 @@ export default function MemoriesCard() {
                     <div
                       key={m.id}
                       style={gayaBingkaiKartu(b)}
-                      className="flex flex-col gap-2 rounded-2xl border-4 border-[#1A1033] p-2.5 shadow-[4px_4px_0_#1A1033]"
+                      className="flex flex-col gap-2 rounded-3xl border border-slate-200/80 p-2.5 shadow-md"
                     >
                       <div className="flex items-start justify-between gap-1.5">
                         <div className="min-w-0">
-                          <span className="inline-block max-w-full truncate rounded-full border-2 border-[#1A1033] bg-[#FFE14D] px-2 py-0.5 text-[10px] font-black text-[#1A1033]">
+                          <span className="inline-block max-w-full truncate rounded-lg bg-white/90 px-2 py-0.5 text-[10px] font-extrabold text-slate-900 shadow-sm">
                             {m.mode === 'online' ? '🌐' : '📱'} {m.gameNama}
                           </span>
-                          <p className="mt-0.5 truncate text-[10px] font-bold opacity-80">{formatTanggal(m.t)}</p>
+                          <p className="mt-0.5 truncate text-[10px] font-semibold opacity-80">{formatTanggal(m.t)}</p>
                         </div>
                         <button
                           type="button"
                           onClick={() => { getar(15, 'impactLight'); putarSuara('remove', { volume: 0.75 }); hapusMemory(m.id); }}
                           aria-label="Hapus kenangan"
-                          className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 border-[#1A1033] bg-white text-[#1A1033] hover:bg-[#FF5CA8] hover:text-white"
+                          className="grid h-7 w-7 shrink-0 place-items-center rounded-xl bg-white/90 text-slate-700 hover:bg-rose-500 hover:text-white"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -334,7 +334,7 @@ export default function MemoriesCard() {
                       <button
                         type="button"
                         onClick={() => { getar(12, 'impactLight'); putarSuara('panelTap', { volume: 0.65 }); setZoomFoto(m); }}
-                        className={`relative aspect-square w-full overflow-hidden rounded-xl border-[3px] border-[#1A1033] ${adalahGambar ? 'bg-white' : 'bg-black'}`}
+                        className={`relative aspect-square w-full overflow-hidden rounded-2xl ${adalahGambar ? 'bg-white' : 'bg-slate-900'}`}
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -345,19 +345,19 @@ export default function MemoriesCard() {
                         {m.nilai && (
                           <span
                             style={{ background: b.aksen }}
-                            className="absolute right-1.5 top-1.5 rounded-full border-2 border-[#1A1033] px-1.5 py-0.5 text-[10px] font-black text-[#1A1033]"
+                            className="absolute right-1.5 top-1.5 rounded-lg px-2 py-0.5 text-[10px] font-extrabold text-slate-900 shadow-sm"
                           >
                             {m.nilai}
                           </span>
                         )}
                       </button>
 
-                      <div className="flex items-center justify-between gap-1.5 text-[11px] font-black">
+                      <div className="flex items-center justify-between gap-1.5 px-0.5 text-xs font-extrabold">
                         <div className="min-w-0">
                           <p className="truncate">{m.avatar} {m.pemainNama}</p>
-                          {m.target && <p className="truncate text-[10px] font-bold opacity-80">{m.target}</p>}
+                          {m.target && <p className="truncate text-[10px] font-semibold opacity-80">{m.target}</p>}
                         </div>
-                        {m.hex && <span className="h-4 w-4 shrink-0 rounded border-2 border-[#1A1033]" style={{ background: m.hex }} />}
+                        {m.hex && <span className="h-4 w-4 shrink-0 rounded-md border border-slate-300" style={{ background: m.hex }} />}
                       </div>
                     </div>
                   );
@@ -389,26 +389,25 @@ export default function MemoriesCard() {
         const b = ambilBorder(zoomFoto.border);
         const adalahGambar = zoomFoto.gameId === 'gambar_cepat' || zoomFoto.gameId === 'sambung_gambar';
         return (
-          <div className="fixed inset-0 z-[115] flex items-center justify-center bg-black/85 p-4" onClick={() => { putarSuara('switchOff', { volume: 0.6 }); setZoomFoto(null); }}>
-            <div className="anim-pop flex max-h-[92dvh] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-3xl border-4 border-[#1A1033] bg-[#FFF8E7] p-4 text-[#1A1033] shadow-[8px_8px_0_#1A1033]" onClick={(e) => e.stopPropagation()}>
+          <div className="fixed inset-0 z-[115] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm" onClick={() => { putarSuara('switchOff', { volume: 0.6 }); setZoomFoto(null); }}>
+            <div className="anim-pop flex max-h-[92dvh] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-3xl border border-slate-200 bg-white p-4 text-slate-900 shadow-2xl" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center justify-between gap-2">
-                <p className="truncate text-base font-black">{zoomFoto.avatar} {zoomFoto.pemainNama} — {zoomFoto.target || zoomFoto.gameNama}</p>
+                <p className="font-display truncate text-base font-extrabold">{zoomFoto.avatar} {zoomFoto.pemainNama} — {zoomFoto.target || zoomFoto.gameNama}</p>
                 <button
                   type="button"
                   onClick={() => { getar(10, 'impactLight'); putarSuara('switchOff', { volume: 0.6 }); setZoomFoto(null); }}
                   aria-label="Tutup pratinjau"
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2 border-[#1A1033] bg-[#FF5CA8] font-black text-white"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 hover:bg-rose-500 hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              {/* Pratinjau Foto dengan Bingkai Terpilih */}
               <div
                 style={gayaBingkaiKartu(b)}
-                className={`flex flex-col gap-2 rounded-2xl border-4 border-[#1A1033] p-3 shadow-[4px_4px_0_#1A1033] ${b.polaroid ? 'pb-5' : ''}`}
+                className={`flex flex-col gap-2 rounded-3xl border border-slate-200 p-3 shadow-md ${b.polaroid ? 'pb-5' : ''}`}
               >
-                <div className={`relative aspect-square w-full overflow-hidden rounded-xl border-[3px] border-[#1A1033] ${adalahGambar ? 'bg-white' : 'bg-black'}`}>
+                <div className={`relative aspect-square w-full overflow-hidden rounded-2xl ${adalahGambar ? 'bg-white' : 'bg-slate-900'}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={zoomFoto.foto}
@@ -418,22 +417,21 @@ export default function MemoriesCard() {
                   {zoomFoto.nilai && (
                     <span
                       style={{ background: b.aksen }}
-                      className="absolute right-2 top-2 rounded-full border-2 border-[#1A1033] px-2.5 py-0.5 text-xs font-black text-[#1A1033]"
+                      className="absolute right-2 top-2 rounded-lg px-2.5 py-0.5 text-xs font-extrabold text-slate-900 shadow-sm"
                     >
                       {zoomFoto.nilai}
                     </span>
                   )}
                 </div>
-                <div className="flex items-center justify-between gap-2 px-1 text-xs font-black">
+                <div className="flex items-center justify-between gap-2 px-1 text-xs font-extrabold">
                   <span className="truncate">{zoomFoto.avatar} {zoomFoto.pemainNama} · {zoomFoto.target || zoomFoto.gameNama}</span>
                   <span className="shrink-0 opacity-80">{formatTanggal(zoomFoto.t)}</span>
                 </div>
               </div>
 
-              {/* Pilihan Banyak Border */}
               <div className="flex flex-col gap-1.5">
-                <p className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wide opacity-80">
-                  <Sparkles className="h-3.5 w-3.5" />
+                <p className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                  <Sparkles className="h-3.5 w-3.5 text-[#2563EB]" />
                   <span>Pilih Border ({b.nama})</span>
                 </p>
                 <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
@@ -444,12 +442,12 @@ export default function MemoriesCard() {
                         key={pil.id}
                         type="button"
                         onClick={() => gantiBorder(pil.id)}
-                        className={`flex shrink-0 flex-col items-center gap-1 rounded-xl border-[3px] px-2.5 py-1.5 text-[11px] font-black transition active:translate-y-[1px] ${
-                          aktif ? 'border-[#1A1033] bg-[#FFE14D] text-[#1A1033] shadow-[2px_2px_0_#1A1033]' : 'border-[#1A1033]/35 bg-white text-[#1A1033]'
+                        className={`flex shrink-0 flex-col items-center gap-1 rounded-2xl border px-2.5 py-1.5 text-[11px] font-extrabold transition active:scale-95 ${
+                          aktif ? 'border-[#2563EB] bg-blue-50 text-[#2563EB] ring-2 ring-blue-500/20' : 'border-slate-200 bg-slate-50 text-slate-700'
                         }`}
                       >
                         <span
-                          className="h-5 w-8 rounded-md border-2 border-[#1A1033]"
+                          className="h-5 w-8 rounded-lg border border-slate-300"
                           style={pil.gradasi ? { background: `linear-gradient(135deg, ${pil.gradasi.join(', ')})` } : { background: pil.luar }}
                         />
                         <span>{pil.nama}</span>
@@ -459,13 +457,12 @@ export default function MemoriesCard() {
                 </div>
               </div>
 
-              {/* Tombol Unduh PNG + Tutup */}
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={unduhFoto}
                   disabled={unduhStatus === 'proses'}
-                  className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl border-4 border-[#1A1033] bg-[#2EE6A6] px-3 py-2 text-sm font-black text-[#1A1033] shadow-[4px_4px_0_#1A1033] active:translate-y-[2px] disabled:opacity-60"
+                  className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl bg-emerald-500 px-3 py-2 text-sm font-extrabold text-white shadow-md transition hover:bg-emerald-600 active:scale-[0.98] disabled:opacity-60"
                 >
                   {unduhStatus === 'selesai' ? <Check className="h-4 w-4 shrink-0" /> : <Download className="h-4 w-4 shrink-0" />}
                   <span>{unduhStatus === 'proses' ? 'Menyimpan…' : unduhStatus === 'selesai' ? 'Terunduh!' : 'Unduh Foto'}</span>
@@ -478,7 +475,7 @@ export default function MemoriesCard() {
                     hapusMemory(zoomFoto.id);
                     setZoomFoto(null);
                   }}
-                  className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl border-4 border-[#1A1033] bg-white px-3 py-2 text-sm font-black text-[#1A1033] shadow-[4px_4px_0_#1A1033] active:translate-y-[2px]"
+                  className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-extrabold text-rose-600 transition hover:bg-rose-50 active:scale-[0.98]"
                 >
                   <Trash2 className="h-4 w-4 shrink-0" />
                   <span>Hapus</span>

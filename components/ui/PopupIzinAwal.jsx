@@ -41,31 +41,35 @@ export default function PopupIzinAwal() {
   const camOk = p.izinKamera === 'diberikan';
 
   return (
-    <div className="fixed inset-0 z-[130] grid place-items-center bg-[#1A1033]/80 p-5 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-label="Izin Mikrofon dan Kamera">
-      <div className="anim-pop w-full max-w-sm rounded-3xl border-4 border-[#1A1033] bg-[#FFF8E7] p-6 text-center text-[#1A1033] shadow-[8px_8px_0_#1A1033]">
+    <div className="fixed inset-0 z-[130] grid place-items-center bg-slate-950/65 p-5 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Izin Mikrofon dan Kamera">
+      <div className="anim-pop w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 text-center text-slate-900 shadow-2xl">
         <div className="mb-2 text-5xl">🎙️📷</div>
-        <h2 className="text-2xl font-black leading-tight">Izinkan Mikrofon & Kamera</h2>
-        <p className="mt-2 text-sm font-bold opacity-80">
-          Beberapa game butuh mikrofon & kamera. Izinkan sekarang supaya saat main nanti tidak terganggu!
+        <h2 className="font-display text-2xl font-extrabold leading-tight">Izinkan Mikrofon &amp; Kamera</h2>
+        <p className="mt-2 text-sm font-medium text-slate-500">
+          Beberapa game butuh mikrofon &amp; kamera. Izinkan sekarang supaya saat main nanti tidak terganggu!
         </p>
 
         <div className="mt-4 flex flex-col gap-2">
           <button
             disabled={meminta || micOk}
             onClick={async () => { setMeminta(true); const s = await mintaIzinMikrofon(); if (s === 'diberikan') putarSuara('switchOn', { volume: 0.7 }); setMeminta(false); }}
-            className={`flex min-h-[52px] items-center justify-between rounded-2xl border-4 border-[#1A1033] px-4 py-2 font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px] ${micOk ? 'bg-[#2EE6A6]' : 'bg-white'}`}
+            className={`flex min-h-[50px] items-center justify-between rounded-2xl border px-4 py-2 text-sm font-extrabold transition active:scale-[0.98] ${
+              micOk ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100'
+            }`}
           >
             <span>🎙️ Izinkan Mikrofon</span>
-            <span className="text-sm">{micOk ? '✅ Diizinkan' : 'Ketuk'}</span>
+            <span className="text-xs">{micOk ? '✅ Diizinkan' : 'Ketuk'}</span>
           </button>
 
           <button
             disabled={meminta || camOk}
             onClick={async () => { setMeminta(true); const s = await mintaIzinKamera(); if (s === 'diberikan') putarSuara('switchOn', { volume: 0.7 }); setMeminta(false); }}
-            className={`flex min-h-[52px] items-center justify-between rounded-2xl border-4 border-[#1A1033] px-4 py-2 font-black shadow-[3px_3px_0_#1A1033] active:translate-y-[2px] ${camOk ? 'bg-[#2EE6A6]' : 'bg-white'}`}
+            className={`flex min-h-[50px] items-center justify-between rounded-2xl border px-4 py-2 text-sm font-extrabold transition active:scale-[0.98] ${
+              camOk ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100'
+            }`}
           >
             <span>📷 Izinkan Kamera</span>
-            <span className="text-sm">{camOk ? '✅ Diizinkan' : 'Ketuk'}</span>
+            <span className="text-xs">{camOk ? '✅ Diizinkan' : 'Ketuk'}</span>
           </button>
         </div>
 
@@ -73,14 +77,14 @@ export default function PopupIzinAwal() {
           <button
             disabled={meminta}
             onClick={async () => { setMeminta(true); await mintaIzinKameraMikrofon(); putarSuara('switchOn', { volume: 0.7 }); setMeminta(false); tutup(); }}
-            className="min-h-[56px] rounded-2xl border-4 border-[#1A1033] bg-[#5B2EFF] px-5 py-3 text-lg font-black text-white shadow-[4px_4px_0_#1A1033] active:translate-y-[2px]"
+            className="min-h-[52px] rounded-2xl bg-[#2563EB] px-5 py-3 text-base font-extrabold text-white shadow-md transition hover:brightness-105 active:scale-[0.98]"
           >
             {meminta ? 'Meminta izin…' : '✅ Izinkan Keduanya & Mulai'}
           </button>
           <button
             disabled={meminta}
             onClick={tutup}
-            className="min-h-[44px] rounded-xl border-2 border-[#1A1033] bg-white px-4 py-2 text-sm font-black"
+            className="min-h-[42px] rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-extrabold text-slate-600 hover:bg-slate-100"
           >
             Lanjutkan
           </button>
