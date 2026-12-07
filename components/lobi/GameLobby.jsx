@@ -20,7 +20,7 @@ const AVATAR = ['😎', '🤠', '🥳', '🤪', '😈', '🐱', '🦊', '🐸', 
 
 export function GameLobby({ mode, onUbahMode }) {
   const {
-    buatRoom, gabung, cariRoom, cariRoomMatch, terhubung, setGalat, idPemain,
+    buatRoom, gabung, cariRoom, cariRoomMatch, terhubung, sambungUlang, setGalat, idPemain,
     teman, tambahTemanProfil, hapusTemanProfil, menungguPersetujuan, batalkanMenunggu, daftarGame,
   } = usePermainan();
   const { beritahu } = usePopUp();
@@ -62,7 +62,7 @@ export function GameLobby({ mode, onUbahMode }) {
   }, []);
 
   useEffect(() => {
-    if (modal !== 'gabung' || subGabung !== 'kode' || !isOnline || !terhubung) {
+    if (modal !== 'gabung' || subGabung !== 'kode' || !isOnline) {
       setInfoRoomKode(null);
       return;
     }
@@ -360,7 +360,7 @@ export function GameLobby({ mode, onUbahMode }) {
 
             {subGabung !== 'kode' ? (
               <div className="flex flex-col gap-3">
-                <Tombol muat warna="#10B981" disabled={memuat || !terhubung} onClick={aksiCariMatch}>
+                <Tombol muat warna="#10B981" disabled={memuat || !isOnline} onClick={aksiCariMatch}>
                   <Search className="h-5 w-5" />
                   <span>{memuat ? 'Mencari…' : 'Cari Room Publik'}</span>
                 </Tombol>
@@ -404,7 +404,7 @@ export function GameLobby({ mode, onUbahMode }) {
                 <Tombol
                   muat
                   warna="#2563EB"
-                  disabled={memuat || !terhubung}
+                  disabled={memuat || !isOnline}
                   onClick={() => aksiGabung(Boolean(new URLSearchParams(window.location.search).get('kode')))}
                 >
                   {memuat ? 'Menggabung…' : 'Gabung Sekarang'}
@@ -463,7 +463,26 @@ export function GameLobby({ mode, onUbahMode }) {
               </label>
             </div>
 
-            <Tombol muat warna="#2563EB" disabled={memuat || !terhubung} onClick={aksiBuat}>
+            {(!isOnline || !terhubung || !idPemain) && (
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-900">
+                <span>
+                  {!isOnline
+                    ? '⚠️ Kamu sedang offline.'
+                    : '🔌 Koneksi server belum aktif. Klik tombol untuk mencoba.'}
+                </span>
+                {isOnline && (
+                  <button
+                    type="button"
+                    onClick={sambungUlang}
+                    className="shrink-0 rounded-xl bg-amber-200 px-2.5 py-1 text-[11px] font-extrabold text-amber-950 active:scale-95"
+                  >
+                    Hubungkan
+                  </button>
+                )}
+              </div>
+            )}
+
+            <Tombol muat warna="#2563EB" disabled={memuat || !isOnline} onClick={aksiBuat}>
               {memuat ? 'Membuat kode unik…' : 'Buat Ruangan & Kode Unik'}
             </Tombol>
           </div>

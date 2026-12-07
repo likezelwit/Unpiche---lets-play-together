@@ -7,7 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import {
   ref, onValue, onChildAdded, get, set, update, remove, push, runTransaction, onDisconnect, serverTimestamp,
-  query, orderByChild, startAt,
+  query, orderByChild, startAt, goOnline, goOffline,
 } from 'firebase/database';
 import { ambilFirebase } from '@/lib/firebase';
 import GAME from '@/engine/games/index.js';
@@ -129,6 +129,8 @@ export function PermainanProvider({ children }) {
       }
     };
 
+    try { goOnline(db); } catch {}
+
     mulaiBatas();
     const stopAuth = onAuthStateChanged(auth, (u) => {
       if (u) {
@@ -148,7 +150,12 @@ export function PermainanProvider({ children }) {
     });
     const stopOffset = onValue(ref(db, '.info/serverTimeOffset'), (s) => { offset.current = s.val() || 0; });
 
-    const onOnline = () => { setGalat(''); mulaiBatas(); cobaMasukAnonim(); };
+    const onOnline = () => {
+      setGalat('');
+      try { goOnline(db); } catch {}
+      mulaiBatas();
+      cobaMasukAnonim();
+    };
     const onOffline = () => {
       clearTimeout(batas);
       setTerhubung(false);
@@ -165,6 +172,63 @@ export function PermainanProvider({ children }) {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     };
+  }, []);
+
+  const denganBatas = useCallback((janji, ms = 10000) => {
+    let t;
+    return Promise.race([
+      janji,
+      new Promise((_, reject) => {
+        t = setTimeout(() => reject(new Error('timeout')), ms);
+      }),
+    ]).finally(() => clearTimeout(t));
+  }, []);
+
+  const pastikanSiap = useCallback(async () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return { ok: false, pesan: 'Tidak ada koneksi internet. Mode Online membutuhkan internet.' };
+    }
+    let x = fb.current;
+    if (!x) {
+      try {
+        x = ambilFirebase();
+        fb.current = x;
+      } catch (e) {
+        return { ok: false, pesan: pesanGalat(e, 'bug') };
+      }
+    }
+    const { auth, db } = x;
+    try { goOnline(db); } catch {}
+    let uid = auth.currentUser?.uid || idPemain;
+    if (!uid) {
+      try {
+        const cred = await denganBatas(signInAnonymously(auth), 8000);
+        uid = cred?.user?.uid || auth.currentUser?.uid || null;
+        if (uid) setIdPemain(uid);
+      } catch (e) {
+        return { ok: false, pesan: pesanGalat(e, e?.code === 'auth/operation-not-allowed' ? 'izin' : 'bug') };
+      }
+    }
+    if (!uid) return { ok: false, pesan: PESAN_TIDAK_MERESPON };
+    return { ok: true, db, uid };
+  }, [idPemain, denganBatas]);
+
+  const sambungUlang = useCallback(() => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setGalat('Tidak ada koneksi internet. Mode Online / Mabar wajib memakai internet.');
+      return;
+    }
+    try {
+      const x = fb.current || ambilFirebase();
+      fb.current = x;
+      goOffline(x.db);
+      goOnline(x.db);
+      if (!x.auth.currentUser) {
+        signInAnonymously(x.auth).then((cred) => {
+          if (cred?.user?.uid) setIdPemain(cred.user.uid);
+        }).catch(() => {});
+      }
+    } catch {}
   }, []);
 
   // ───────────── Daftar Teman Lokal ─────────────
@@ -776,22 +840,20 @@ export function PermainanProvider({ children }) {
 
   // ───────────── Masuk / buat room ─────────────
   const gabung = useCallback(async (kodeMasuk, nama, avatar = '😎', viaLink = false) => {
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      return { ok: false, pesan: 'Tidak ada koneksi internet. Mode Online membutuhkan internet.' };
-    }
-    const { db } = fb.current || {};
-    if (!db || !idPemain) return { ok: false, pesan: PESAN_TIDAK_MERESPON };
+    const siapKoneksi = await pastikanSiap();
+    if (!siapKoneksi.ok) return { ok: false, pesan: siapKoneksi.pesan };
+    const { db, uid: uidPakai } = siapKoneksi;
     const k = normalisasiKode(kodeMasuk);
     if (!kodeRoomSah(k)) return { ok: false, pesan: PESAN_TIDAK_VALID };
     nama = bersihTeks(nama, 16);
     avatar = bersihTeks(avatar, 16) || '😎';
     if (nama.length < 2) return { ok: false, pesan: PESAN_TIDAK_VALID };
     try {
-      const [metaS, pemainSayaS, waitSayaS] = await Promise.all([
+      const [metaS, pemainSayaS, waitSayaS] = await denganBatas(Promise.all([
         get(ref(db, `rooms/${k}/meta`)),
-        get(ref(db, `rooms/${k}/pemain/${idPemain}`)),
-        get(ref(db, `rooms/${k}/waitingRoom/${idPemain}`)).catch(() => null),
-      ]);
+        get(ref(db, `rooms/${k}/pemain/${uidPakai}`)),
+        get(ref(db, `rooms/${k}/waitingRoom/${uidPakai}`)).catch(() => null),
+      ]), 10000);
       if (!metaS.exists()) {
         tulisSesi(null);
         remove(ref(db, `roomsPublic/${k}`)).catch(() => {});
@@ -812,8 +874,8 @@ export function PermainanProvider({ children }) {
 
       // Periksa akses SEBELUM apa pun (berlaku bahkan jika pemainSayaS pernah ada, mencegah bypass!)
       const siapa = meta.siapaBisaGabung || (meta.izinViaLinkTeman ? 'undangan' : 'semua');
-      if (siapa === 'teman' && idPemain !== meta.idHost) {
-        const temanSnap = await get(ref(db, `rooms/${k}/teman/${idPemain}`)).catch(() => null);
+      if (siapa === 'teman' && uidPakai !== meta.idHost) {
+        const temanSnap = await get(ref(db, `rooms/${k}/teman/${uidPakai}`)).catch(() => null);
         if (!temanSnap?.exists()) {
           tulisSesi(null);
           return { ok: false, pesan: 'Room ini khusus teman host. Pastikan UID kamu sudah ditambahkan!' };
@@ -821,7 +883,7 @@ export function PermainanProvider({ children }) {
       }
       // Untuk 'undangan': boleh lewat kode unik atau tautan undangan (yang tidak tampil di Ruangan Global publik).
       // Namun jika game sedang berjalan dan room bukan publik, blokir orang random luar yang belum pernah masuk!
-      if (siapa === 'undangan' && sedangBermain && !pemainSayaS.exists() && !waitSayaS?.exists() && idPemain !== meta.idHost && !viaLink) {
+      if (siapa === 'undangan' && sedangBermain && !pemainSayaS.exists() && !waitSayaS?.exists() && uidPakai !== meta.idHost && !viaLink) {
         tulisSesi(null);
         return { ok: false, pesan: 'Permainan privat sedang berjalan. Gunakan link undangan atau tunggu selesai di lobi.' };
       }
@@ -842,7 +904,7 @@ export function PermainanProvider({ children }) {
           return { ok: false, pesan: 'Permainan sedang berjalan dan host tidak mengizinkan menonton.' };
         }
         // Pastikan host masih terhubung jika mau masuk di tengah game agar tidak terjebak di layar "Menyiapkan permainan"
-        if (sedangBermain && idPemain !== meta.idHost) {
+        if (sedangBermain && uidPakai !== meta.idHost) {
           const hostSesiSnap = await get(ref(db, `rooms/${k}/pemain/${meta.idHost}/sesi`)).catch(() => null);
           if (!hostSesiSnap?.exists()) {
             tulisSesi(null);
@@ -855,32 +917,32 @@ export function PermainanProvider({ children }) {
           return { ok: false, pesan: `Room sudah penuh (maks. ${maks} pemain).` };
         }
 
-        if (meta.perluPersetujuanHost && idPemain !== meta.idHost) {
-          await set(ref(db, `rooms/${k}/menunggu/${idPemain}`), {
+        if (meta.perluPersetujuanHost && uidPakai !== meta.idHost) {
+          await set(ref(db, `rooms/${k}/menunggu/${uidPakai}`), {
             nama, avatar, penonton: sedangBermain, t: Date.now(),
           });
           setMenungguPersetujuan({ kode: k, nama, avatar });
           return { ok: true, menunggu: true };
         }
 
-        await set(ref(db, `rooms/${k}/pemain/${idPemain}`), {
+        await set(ref(db, `rooms/${k}/pemain/${uidPakai}`), {
           nama, avatar, siap: false, penonton: sedangBermain, urut: serverTimestamp(), gabungPada: serverTimestamp(),
         });
       } else {
         // Jika kembali ke sesi yang sedang BERMAIN tetapi state/host tidak tersedia, jangan biarkan terjebak di Menyiapkan permainan
-        if (sedangBermain && idPemain !== meta.idHost) {
+        if (sedangBermain && uidPakai !== meta.idHost) {
           const [hostSesiSnap, stateSayaSnap] = await Promise.all([
             get(ref(db, `rooms/${k}/pemain/${meta.idHost}/sesi`)).catch(() => null),
-            get(ref(db, `rooms/${k}/state/${idPemain}`)).catch(() => null),
+            get(ref(db, `rooms/${k}/state/${uidPakai}`)).catch(() => null),
           ]);
           if (!hostSesiSnap?.exists() && !stateSayaSnap?.exists()) {
             tulisSesi(null);
-            remove(ref(db, `rooms/${k}/pemain/${idPemain}`)).catch(() => {});
+            remove(ref(db, `rooms/${k}/pemain/${uidPakai}`)).catch(() => {});
             return { ok: false, pesan: 'Permainan sebelumnya sudah tidak aktif.' };
           }
         }
         const existing = pemainSayaS.val();
-        await update(ref(db, `rooms/${k}/pemain/${idPemain}`), {
+        await update(ref(db, `rooms/${k}/pemain/${uidPakai}`), {
           nama,
           avatar,
           ...(existing?.gabungPada ? {} : { gabungPada: serverTimestamp() }),
@@ -896,7 +958,7 @@ export function PermainanProvider({ children }) {
       tulisSesi(null);
       return { ok: false, pesan: pesanGalat(e) };
     }
-  }, [idPemain]);
+  }, [pastikanSiap, denganBatas]);
 
   const batalkanMenunggu = useCallback(() => {
     const { db } = fb.current || {};
@@ -927,11 +989,9 @@ export function PermainanProvider({ children }) {
   }, [kode, idPemain, room]);
 
   const buatRoom = useCallback(async (nama, avatar = '😎', opsiRoom = {}) => {
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      return { ok: false, pesan: 'Tidak ada koneksi internet. Mode Online membutuhkan internet.' };
-    }
-    const { db } = fb.current || {};
-    if (!db || !idPemain) return { ok: false, pesan: PESAN_TIDAK_MERESPON };
+    const siapKoneksi = await pastikanSiap();
+    if (!siapKoneksi.ok) return { ok: false, pesan: siapKoneksi.pesan };
+    const { db, uid: uidHost } = siapKoneksi;
     nama = bersihTeks(nama, 16);
     avatar = bersihTeks(avatar, 16) || '😎';
     if (nama.length < 2) return { ok: false, pesan: PESAN_TIDAK_VALID };
@@ -946,7 +1006,7 @@ export function PermainanProvider({ children }) {
       for (let i = 0; i < 8; i++) {
         const k = kodeAcak();
         const meta = {
-          idHost: idPemain, mode: 'hangout', status: 'LOBI',
+          idHost: uidHost, mode: 'hangout', status: 'LOBI',
           pengaturan: { ronde: 3, durasi: 60 }, dibuat: Date.now(),
           maksPeserta: maks,
           jumlahPemain: 1,
@@ -955,11 +1015,17 @@ export function PermainanProvider({ children }) {
           izinkanMenonton,
           perluPersetujuanHost,
         };
-        const hasil = await runTransaction(ref(db, `rooms/${k}/meta`), (cur) => (cur ? undefined : meta));
+        const hasil = await denganBatas(
+          runTransaction(ref(db, `rooms/${k}/meta`), (cur) => (cur ? undefined : meta)),
+          10000
+        );
         if (!hasil.committed) continue;
-        await set(ref(db, `rooms/${k}/pemain/${idPemain}`), {
-          nama, avatar, siap: false, penonton: false, urut: serverTimestamp(), gabungPada: serverTimestamp(),
-        });
+        await denganBatas(
+          set(ref(db, `rooms/${k}/pemain/${uidHost}`), {
+            nama, avatar, siap: false, penonton: false, urut: serverTimestamp(), gabungPada: serverTimestamp(),
+          }),
+          10000
+        );
         if (temanRef.current.length) {
           const petaTeman = Object.fromEntries(temanRef.current.map((t) => [t.uid, true]));
           await set(ref(db, `rooms/${k}/teman`), petaTeman).catch(() => {});
@@ -973,7 +1039,7 @@ export function PermainanProvider({ children }) {
       }
       return { ok: false, pesan: PESAN_TIDAK_MERESPON };
     } catch (e) { return { ok: false, pesan: pesanGalat(e) }; }
-  }, [idPemain, sinkronRoomsPublic]);
+  }, [pastikanSiap, denganBatas, sinkronRoomsPublic]);
 
   // Sambung ulang otomatis setelah refresh
   const sudahCoba = useRef(false);
@@ -1037,13 +1103,11 @@ export function PermainanProvider({ children }) {
 
   /** Cari room kosong terbuka (Matchmaking). */
   const cariRoomMatch = useCallback(async (nama, avatar = '😎') => {
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      return { ok: false, pesan: 'Tidak ada koneksi internet. Mode Online membutuhkan internet.' };
-    }
-    const { db } = fb.current || {};
-    if (!db || !idPemain) return { ok: false, pesan: PESAN_TIDAK_MERESPON };
+    const siapKoneksi = await pastikanSiap();
+    if (!siapKoneksi.ok) return { ok: false, pesan: siapKoneksi.pesan };
+    const { db } = siapKoneksi;
     try {
-      const snap = await get(ref(db, 'roomsPublic'));
+      const snap = await denganBatas(get(ref(db, 'roomsPublic')), 10000);
       if (!snap.exists()) return { ok: false, pesan: 'Belum ada room publik yang terbuka saat ini.' };
       const entries = Object.entries(snap.val() || {})
         .sort((a, b) => (b[1]?.dibuat || 0) - (a[1]?.dibuat || 0));
@@ -1070,19 +1134,17 @@ export function PermainanProvider({ children }) {
       }
       return { ok: false, pesan: 'Semua room publik sedang penuh atau sedang bermain.' };
     } catch (e) { return { ok: false, pesan: pesanGalat(e) }; }
-  }, [idPemain, gabung]);
+  }, [pastikanSiap, denganBatas, gabung]);
 
   /** Cari room berdasarkan kode. Memeriksa hak akses teman / status aktif agar user tidak tersesat. */
   const cariRoom = useCallback(async (kodeMasuk) => {
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      return { ok: false, pesan: 'Tidak ada koneksi internet. Mode Online membutuhkan internet.' };
-    }
-    const { db } = fb.current || {};
-    if (!db || !idPemain) return { ok: false, pesan: PESAN_TIDAK_MERESPON };
+    const siapKoneksi = await pastikanSiap();
+    if (!siapKoneksi.ok) return { ok: false, pesan: siapKoneksi.pesan };
+    const { db, uid: uidPakai } = siapKoneksi;
     const k = normalisasiKode(kodeMasuk);
     if (!kodeRoomSah(k)) return { ok: false, pesan: PESAN_TIDAK_VALID };
     try {
-      const metaS = await get(ref(db, `rooms/${k}/meta`));
+      const metaS = await denganBatas(get(ref(db, `rooms/${k}/meta`)), 8000);
       if (!metaS.exists()) return { ok: false, pesan: 'Room tidak ditemukan.' };
       const meta = metaS.val();
       const jml = Number(meta.jumlahPemain) || 1;
@@ -1091,8 +1153,8 @@ export function PermainanProvider({ children }) {
         return { ok: false, pesan: 'Room sudah ditutup.' };
       }
       const siapa = meta.siapaBisaGabung || (meta.izinViaLinkTeman ? 'undangan' : 'semua');
-      if (siapa === 'teman' && meta.idHost !== idPemain) {
-        const temanSnap = await get(ref(db, `rooms/${k}/teman/${idPemain}`)).catch(() => null);
+      if (siapa === 'teman' && meta.idHost !== uidPakai) {
+        const temanSnap = await get(ref(db, `rooms/${k}/teman/${uidPakai}`)).catch(() => null);
         if (!temanSnap?.exists()) {
           return { ok: false, pesan: 'Room ini khusus teman host.' };
         }
@@ -1102,7 +1164,7 @@ export function PermainanProvider({ children }) {
       }
       return { ok: true, kode: k, mode: meta.mode, status: meta.status, siapaBisaGabung: siapa };
     } catch (e) { return { ok: false, pesan: pesanGalat(e) }; }
-  }, [idPemain]);
+  }, [pastikanSiap, denganBatas]);
 
   /** Host: ganti kode room. */
   const gantiKodeRoom = useCallback(async () => {
@@ -1446,7 +1508,7 @@ export function PermainanProvider({ children }) {
   }, [pilihMode]);
 
   const nilai = useMemo(() => ({
-    idPemain, terhubung, room, gameState, hitungMundur: room?.hitung ?? null, galat, daftarGame, chat, reaksi, teman,
+    idPemain, terhubung, sambungUlang, room, gameState, hitungMundur: room?.hitung ?? null, galat, daftarGame, chat, reaksi, teman,
     daftarMenunggu, menungguPersetujuan,
     daftarWaitingRoom, diWaitingRoom, waitingRoomList,
     bisaKickHost, sisaKickHostDetik,
@@ -1494,7 +1556,7 @@ export function PermainanProvider({ children }) {
       mesin.current?.kembaliKeLobi();
     },
   }), [
-    idPemain, terhubung, room, gameState, galat, daftarGame, chat, reaksi, teman, daftarMenunggu, menungguPersetujuan,
+    idPemain, terhubung, sambungUlang, room, gameState, galat, daftarGame, chat, reaksi, teman, daftarMenunggu, menungguPersetujuan,
     daftarWaitingRoom, diWaitingRoom, waitingRoomList, bisaKickHost, sisaKickHostDetik,
     gabung, buatRoom, keluar, keluarWaitingRoom, kode, cariRoom, cariRoomMatch, gantiKodeRoom,
     kirimChat, kirimReaksi, voteGame, setujuGame, sarankanGame, pilihMode, hapusGameRoom, togglePengamat, kickPemain,

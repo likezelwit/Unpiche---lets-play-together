@@ -22,7 +22,7 @@ const KATEGORI_BY_GAME = Object.fromEntries(DAFTAR_OFFLINE.map((g) => [g.id, g.k
 
 export default function MabarPanel({ onPergiProfil, gelap = false, kartuKelas = '' }) {
   const {
-    buatRoom, gabung, cariRoom, cariRoomMatch, terhubung, setGalat, idPemain,
+    buatRoom, gabung, cariRoom, cariRoomMatch, terhubung, sambungUlang, setGalat, idPemain,
     teman, tambahTemanProfil, hapusTemanProfil, menungguPersetujuan, batalkanMenunggu, daftarGame,
   } = usePermainan();
   const { beritahu } = usePopUp();
@@ -110,7 +110,7 @@ export default function MabarPanel({ onPergiProfil, gelap = false, kartuKelas = 
 
   // Cek detail kode room di modal Gabung Kode
   useEffect(() => {
-    if (modal !== 'kode' || !isOnline || !terhubung) {
+    if (modal !== 'kode' || !isOnline) {
       setInfoRoomKode(null);
       return;
     }
@@ -379,7 +379,7 @@ export default function MabarPanel({ onPergiProfil, gelap = false, kartuKelas = 
 
           <button
             type="button"
-            disabled={!isOnline || !terhubung || memuat}
+            disabled={!isOnline || memuat}
             onClick={() => eksekusiCariMatch()}
             className="inline-flex items-center gap-1.5 rounded-2xl bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-600 active:scale-95 disabled:opacity-45"
           >
@@ -446,10 +446,19 @@ export default function MabarPanel({ onPergiProfil, gelap = false, kartuKelas = 
             </p>
           </div>
         ) : (!terhubung || memuatRooms) && roomsGlobal.length === 0 ? (
-          <div className={`rounded-3xl border p-8 text-center ${kartuKelas}`}>
+          <div className={`flex flex-col items-center gap-2.5 rounded-3xl border p-8 text-center ${kartuKelas}`}>
             <p className="text-3xl">🔌</p>
-            <p className="mt-2 font-display text-lg font-extrabold">Menghubungkan ke server global…</p>
-            <p className="mt-1 text-xs opacity-70">Memuat daftar ruangan yang sedang aktif.</p>
+            <p className="font-display text-lg font-extrabold">Menghubungkan ke server global…</p>
+            <p className="text-xs opacity-70">Memuat daftar ruangan yang sedang aktif.</p>
+            {!terhubung && (
+              <button
+                type="button"
+                onClick={() => { putarSuara('panelTap1', { volume: 0.55 }); sambungUlang(); }}
+                className="mt-1 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-extrabold text-[#2563EB] active:scale-95"
+              >
+                Coba Sambungkan Ulang
+              </button>
+            )}
           </div>
         ) : roomFiltered.length === 0 ? (
           <div className={`flex flex-col items-center gap-3 rounded-3xl border p-8 text-center ${kartuKelas}`}>
@@ -624,7 +633,26 @@ export default function MabarPanel({ onPergiProfil, gelap = false, kartuKelas = 
               </label>
             </div>
 
-            <Tombol muat warna="#2563EB" disabled={memuat || !terhubung} onClick={() => eksekusiBuat()}>
+            {(!isOnline || !terhubung || !idPemain) && (
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-900">
+                <span>
+                  {!isOnline
+                    ? '⚠️ Kamu sedang offline. Aktifkan internet dulu.'
+                    : '🔌 Koneksi server belum aktif. Klik tombol untuk langsung mencoba.'}
+                </span>
+                {isOnline && (
+                  <button
+                    type="button"
+                    onClick={sambungUlang}
+                    className="shrink-0 rounded-xl bg-amber-200 px-2.5 py-1 text-[11px] font-extrabold text-amber-950 active:scale-95"
+                  >
+                    Hubungkan
+                  </button>
+                )}
+              </div>
+            )}
+
+            <Tombol muat warna="#2563EB" disabled={memuat || !isOnline} onClick={() => eksekusiBuat()}>
               {memuat ? 'Membuat ruangan…' : 'Buat Ruangan & Kode Unik'}
             </Tombol>
           </div>
@@ -674,7 +702,7 @@ export default function MabarPanel({ onPergiProfil, gelap = false, kartuKelas = 
             <Tombol
               muat
               warna="#2563EB"
-              disabled={memuat || !terhubung || kode.length < 4}
+              disabled={memuat || !isOnline || kode.length < 4}
               onClick={() => eksekusiGabung(kode, profil.nama, profil.avatar, Boolean(new URLSearchParams(window.location.search).get('kode')))}
             >
               {memuat ? 'Menggabung…' : 'Gabung Sekarang'}
