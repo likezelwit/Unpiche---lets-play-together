@@ -1,11 +1,13 @@
 'use client';
 // Racik Warna versi 1 HP: satu warna acak per ronde; tiap pemain bergiliran meracik warna serupa lewat slider.
 import { useMemo, useRef, useState } from 'react';
-import { Layar, Tombol } from '@/components/ui';
+import { Lock } from 'lucide-react';
+import { Tombol } from '@/components/ui';
 import ComboStreak, { hitungKelipatanCombo } from '@/components/ui/ComboStreak';
+import { ArenaHUD, ArenaKartu, ArenaLayar } from '@/components/game/ArenaKit';
 import PenyetelWarna, { RACIK_AWAL } from '@/components/warna/PenyetelWarna';
 import PapanRonde from '@/components/warna/PapanRonde';
-import { BarSisa, OperHP, useTimer, acak, tukarGiliranAntrean } from '../kit';
+import { OperHP, useTimer, acak, tukarGiliranAntrean } from '../kit';
 import { hslKeHex, kemiripan, warnaAcak, SKALA_RACIK } from '@/engine/warna.js';
 import { getar, putarSuara } from '@/lib/efek';
 
@@ -47,6 +49,7 @@ export default function RacikWarnaOff({ pemain, opsi, meta, tambah, selesai }) {
     setHasil((x) => [...x, { id: cur.id, nama: cur.nama, hex: h, pct }]);
     if (i + 1 < urutan.length) { setI(i + 1); setFase('oper'); } else setFase('papan');
   }
+
   function berikut() {
     if (ronde >= opsi.ronde) return selesai();
     setRonde(ronde + 1); setTarget(warnaAcak()); setI(0); setHasil([]); setTopCombo(0); setFase('oper');
@@ -54,16 +57,21 @@ export default function RacikWarnaOff({ pemain, opsi, meta, tambah, selesai }) {
 
   if (fase === 'papan') {
     return (
-      <Layar warna={meta.warna}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-bold">Ronde {ronde} dari {opsi.ronde}</p>
-          <ComboStreak streak={topCombo} compact labelBonus="Bonus" />
-        </div>
+      <ArenaLayar tema="lab">
+        <ArenaHUD
+          ikon="🏆"
+          judul={`Ronde ${ronde} dari ${opsi.ronde}`}
+          sub={meta.nama}
+          kanan={<ComboStreak streak={topCombo} compact labelBonus="Bonus" />}
+        />
         <PapanRonde targetHex={target} hasil={[...hasil].sort((a, b) => b.pct - a.pct)} />
-        <Tombol warna="#1A1033" onClick={berikut}>{ronde >= opsi.ronde ? 'Lihat hasil akhir 🏆' : 'Ronde berikutnya ➜'}</Tombol>
-      </Layar>
+        <Tombol warna="#2563EB" className="shrink-0" onClick={berikut}>
+          {ronde >= opsi.ronde ? 'Lihat Hasil Akhir 🏆' : 'Ronde Berikutnya ➜'}
+        </Tombol>
+      </ArenaLayar>
     );
   }
+
   if (fase === 'oper') {
     return (
       <OperHP
@@ -77,16 +85,51 @@ export default function RacikWarnaOff({ pemain, opsi, meta, tambah, selesai }) {
       />
     );
   }
+
+  const detik = Math.ceil(t.sisa / 1000);
+  const persen = durasi ? Math.min(100, (t.sisa / durasi) * 100) : 0;
+  const mepet = detik <= 3;
+
   return (
-    <Layar warna={meta.warna}>
-      <p className="font-bold">{cur.avatar} {cur.nama} · ronde {ronde} dari {opsi.ronde}</p>
-      <BarSisa sisa={t.sisa} total={durasi} />
-      <div className="grid flex-1 grid-rows-2 overflow-hidden rounded-2xl border-4 border-[#1A1033]">
-        <div style={{ background: target }} className="grid place-items-center"><span className="rounded-lg bg-[#1A1033]/70 px-2 py-1 text-sm font-black text-white">TARGET</span></div>
-        <div style={{ background: hex }} className="grid place-items-center"><span className="rounded-lg bg-[#1A1033]/70 px-2 py-1 text-sm font-black text-white">RACIKANMU</span></div>
+    <ArenaLayar tema="lab">
+      <ArenaHUD
+        ikon={cur.avatar}
+        judul={`${cur.nama}`}
+        sub={`Ronde ${ronde} dari ${opsi.ronde}`}
+        kanan={
+          <span className={`rounded-2xl px-3 py-1.5 text-sm font-black tabular-nums ${mepet ? 'anim-denyut bg-rose-500 text-white' : 'border border-white/15 bg-white/12 text-white'}`}>
+            {detik}d
+          </span>
+        }
+      />
+      <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/15 p-0.5">
+        <div className="h-full rounded-full transition-[width] duration-100 ease-linear" style={{ width: `${persen}%`, background: mepet ? '#FB7185' : '#38BDF8' }} />
       </div>
-      <PenyetelWarna hsl={hsl} onUbah={setHsl} />
-      <Tombol cepat tanpaSuara warna="#1A1033" onClick={kunci}>🔒 Kunci jawaban</Tombol>
-    </Layar>
+
+      <div className="relative grid min-h-[120px] flex-1 grid-rows-2 overflow-hidden rounded-3xl border border-white/25 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.55)]">
+        <div style={{ background: target }} className="relative flex items-center justify-center">
+          <span className="rounded-full bg-slate-950/65 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-white backdrop-blur-sm">
+            Target Warna
+          </span>
+        </div>
+        <div style={{ background: hex }} className="relative flex items-center justify-center border-t border-white/25">
+          <span className="rounded-full bg-slate-950/65 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-white backdrop-blur-sm">
+            Racikanmu
+          </span>
+        </div>
+      </div>
+
+      <ArenaKartu varian="kaca" className="flex shrink-0 flex-col gap-3 !p-3.5">
+        <PenyetelWarna hsl={hsl} onUbah={setHsl} />
+        <button
+          type="button"
+          onClick={kunci}
+          className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-[#2563EB] px-4 py-2.5 font-display text-base font-extrabold text-white shadow-[0_8px_20px_-4px_rgba(37,99,235,0.55)] transition hover:bg-blue-500 active:scale-[0.97]"
+        >
+          <Lock className="h-4 w-4" />
+          <span>Kunci Jawaban</span>
+        </button>
+      </ArenaKartu>
+    </ArenaLayar>
   );
 }

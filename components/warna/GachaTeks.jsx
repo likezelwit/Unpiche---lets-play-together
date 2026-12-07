@@ -5,8 +5,9 @@ import { useEffect, useState } from 'react';
 import { putarSuara, getar } from '@/lib/efek';
 
 export default function GachaTeks({ kandidat, target, onSelesai }) {
-  const [teks, setTeks] = useState('🎰 Mengocok target…');
+  const [teks, setTeks] = useState('Mengocok target…');
   const [akhir, setAkhir] = useState(false);
+
   useEffect(() => {
     const loopSpin = putarSuara('spinningSlots', { volume: 0.65, loop: true });
     let langkah = 0, tt;
@@ -28,12 +29,28 @@ export default function GachaTeks({ kandidat, target, onSelesai }) {
     jalan();
     return () => { loopSpin.stop(); clearTimeout(tt); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-      <div className={`w-full rounded-3xl border-4 border-[#1A1033] bg-white p-8 shadow-[5px_5px_0_#1A1033] ${akhir ? 'anim-pop' : ''}`}>
-        <p className="break-words text-4xl font-black leading-tight">{teks}</p>
+    <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
+      <div
+        className={`relative w-full overflow-hidden rounded-3xl border px-6 py-9 shadow-[0_20px_50px_-14px_rgba(0,0,0,0.45)] transition ${
+          akhir
+            ? 'anim-pop border-emerald-300/60 bg-gradient-to-b from-white to-emerald-50 text-slate-900'
+            : 'border-white/20 bg-white/10 text-white backdrop-blur-md'
+        }`}
+      >
+        <span
+          className={`mb-3 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-wider ${
+            akhir ? 'bg-emerald-500 text-white' : 'bg-white/15 text-emerald-200'
+          }`}
+        >
+          {akhir ? '🎯 Target Terpilih' : '📡 Radar Mengacak Target'}
+        </span>
+        <p className="break-words font-display text-3xl font-extrabold leading-tight sm:text-4xl">{teks}</p>
       </div>
-      <p className="font-black">{akhir ? '🎯 Target terpilih! Siap-siap…' : '🎰 Mengocok target…'}</p>
+      <p className="text-sm font-extrabold text-white/85">
+        {akhir ? 'Cepat cari bendanya sekarang!' : 'Siapkan kamera & matamu…'}
+      </p>
     </div>
   );
 }

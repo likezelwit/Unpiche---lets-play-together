@@ -1,23 +1,29 @@
 'use client';
-// Suara Terbalik (online) — alur revisi:
-//   pembicara rekam → animasi "Lagi dibalik…" → card VN muncul (bisa diklik berulang untuk putar suara terbalik) →
-//   pemain lain klik "tiru" → rekam tiruan → animasi balik → card VN tiruan → pembicara nilai benar/salah.
-import { useEffect, useState } from 'react';
+// Suara Terbalik (online):
+// pembicara rekam → animasi "Lagi dibalik…" → card VN → pemain lain "tiru" → rekam tiruan → balik → card VN tiruan → pembicara nilai.
+import { useEffect } from 'react';
+import { Mic, RotateCcw, Square, Volume2 } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
-import { Layar, Tombol, BarWaktu, Pesan, Kartu } from '@/components/ui';
+import { Pesan } from '@/components/ui';
+import { ArenaHUD, ArenaKartu, ArenaLayar } from '@/components/game/ArenaKit';
 import { usePerekamTerbalik } from '@/hooks/usePerekamTerbalik';
 import { putarSuara } from '@/lib/efek';
 
-// Komponen card VN (mirip voice note WhatsApp): lingkaran besar yang bisa diklik untuk putar.
-function CardVN({ onPutar, label = 'Putar suara', warna = '#5B2EFF', animasi = false }) {
+function CardVN({ onPutar, label = 'Putar suara', warna = '#7C3AED', animasi = false }) {
   return (
     <div className="flex flex-col items-center gap-3 text-center">
-      <button onClick={() => { putarSuara('panelTap2', { volume: 0.55 }); onPutar?.(); }} aria-label={label}
-        className={`grid h-28 w-28 place-items-center rounded-full border-4 border-[#1A1033] shadow-[5px_5px_0_#1A1033] active:translate-y-[2px] ${animasi ? 'anim-denyut' : ''}`}
-        style={{ background: warna }}>
-        <span className="text-5xl">🔊</span>
+      <button
+        type="button"
+        onClick={() => { putarSuara('panelTap2', { volume: 0.55 }); onPutar?.(); }}
+        aria-label={label}
+        className={`grid h-28 w-28 place-items-center rounded-full border-4 border-white/40 text-white shadow-[0_14px_35px_rgba(0,0,0,0.45)] transition hover:scale-105 active:scale-95 ${animasi ? 'anim-denyut' : ''}`}
+        style={{ background: warna }}
+      >
+        <Volume2 className="h-12 w-12" />
       </button>
-      <p className="font-bold">Ketuk untuk memutar · bisa berkali-kali</p>
+      <p className="rounded-full bg-white/12 px-3 py-1 text-xs font-bold text-white/85 backdrop-blur-sm">
+        Ketuk untuk memutar · bisa berkali-kali
+      </p>
     </div>
   );
 }
@@ -26,19 +32,16 @@ export default function SuaraTerbalik({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
   const sayaPembicara = s.pembicaraId === idPemain;
   const rekam = usePerekamTerbalik(6);
-  const rekamTiruan = usePerekamTerbalik(6); // perekam terpisah untuk tiruan pemain lain
+  const rekamTiruan = usePerekamTerbalik(6);
 
-  // Pembicara selesai rekam → kirim sinyal siap. (Engine lalu masuk fase membalik → vn.)
   useEffect(() => {
     if (sayaPembicara && s.fase === 'rekam' && rekam.status === 'siap') aksi('rekaman_siap');
   }, [rekam.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Peniru selesai rekam tiruan → kirim sinyal tiruan_siap.
   useEffect(() => {
     if (s.sayaPeniru && s.fase === 'tiru' && rekamTiruan.status === 'siap') aksi('tiruan_siap');
   }, [rekamTiruan.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Bunyi kaset berputar balik saat animasi membalik.
   useEffect(() => {
     if (s.fase === 'membalik' || s.fase === 'membalik_tiruan') {
       const h = putarSuara('flippingRewind', { volume: 0.85, loop: true });
@@ -49,124 +52,242 @@ export default function SuaraTerbalik({ s, meta }) {
     }
   }, [s.fase, s.pemenangId]);
 
-  if (s.fase === 'selesai') return <Layar warna={meta.warna}><Pesan emoji="🎉" judul="Semua giliran selesai!" /></Layar>;
+  if (s.fase === 'selesai') {
+    return (
+      <ArenaLayar tema="suara">
+        <Pesan emoji="🎉" judul="Semua giliran selesai!" />
+      </ArenaLayar>
+    );
+  }
+
   if (s.fase === 'hasil') {
     return (
-      <Layar warna={meta.warna}>
-        <Pesan emoji={s.pemenangId ? '🎯' : '🤷'} judul={s.pemenangId ? `${s.pemenangNama} menebak benar!` : 'Tidak ada yang berhasil'} />
-        <Kartu className="text-center"><p className="text-sm font-black">Kalimat aslinya</p><p className="text-3xl font-black">{s.frasa}</p></Kartu>
-      </Layar>
+      <ArenaLayar tema="suara">
+        <ArenaHUD ikon="⏪" judul={meta?.nama || 'Suara Terbalik'} sub={`Giliran ${s.giliran}/${s.total}`} />
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4">
+          <ArenaKartu varian="kaca" className="w-full text-center">
+            <div className="anim-pop text-5xl">{s.pemenangId ? '🎯' : '🤷'}</div>
+            <h2 className="mt-2 font-display text-2xl font-extrabold text-white">
+              {s.pemenangId ? `${s.pemenangNama} Berhasil!` : 'Belum Ada yang Berhasil'}
+            </h2>
+          </ArenaKartu>
+          <ArenaKartu varian="kacaTerang" className="w-full text-center">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-slate-400">Kalimat Asli</p>
+            <p className="mt-1 font-display text-2xl font-extrabold text-slate-900 sm:text-3xl">{s.frasa}</p>
+          </ArenaKartu>
+        </div>
+      </ArenaLayar>
     );
   }
 
-  // Fase animasi "Lagi dibalik…"
   if (s.fase === 'membalik' || s.fase === 'membalik_tiruan') {
     return (
-      <Layar warna={meta.warna}>
+      <ArenaLayar tema="suara">
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <div className="anim-goyang text-8xl">🔄</div>
-          <h2 className="text-3xl font-black">Lagi dibalik…</h2>
-          <p className="text-lg font-bold">Suara sedang diputar balik, tunggu sebentar.</p>
+          <div className="grid h-28 w-28 place-items-center rounded-full bg-purple-500/25 ring-4 ring-purple-300/40">
+            <RotateCcw className="h-14 w-14 animate-spin text-purple-200" style={{ animationDirection: 'reverse' }} />
+          </div>
+          <h2 className="font-display text-3xl font-extrabold text-white">Lagi Dibalik…</h2>
+          <p className="text-sm font-semibold text-white/75">Kaset audio sedang diputar terbalik, tunggu sebentar.</p>
         </div>
-      </Layar>
+      </ArenaLayar>
     );
   }
 
-  // Fase VN: card voice-note muncul, bisa diklik putar. Pembicara menunggu; pemain lain bisa tekan "tiru".
   if (s.fase === 'vn') {
     return (
-      <Layar warna={meta.warna}>
-        <p className="font-bold">Giliran {s.giliran} dari {s.total}</p>
-        {sayaPembicara ? (
-          <>
-            <Pesan emoji="🧑‍⚖️" judul="Tunggu peniru…" isi="Pemain lain akan menirukan suara terbalikmu. Kamu menilai nanti." anim={false} />
-            {s.vnSiap && <CardVN onPutar={() => rekam.putar()} label="Putar suara terbalikmu" warna="#7986CB" />}
-          </>
-        ) : s.penonton ? (
-          <>
-            <Pesan emoji="👁️" judul="Mode Menonton" isi={`Menonton giliran ${s.pembicaraNama}.`} anim={false} />
-            {s.vnSiap && <CardVN onPutar={() => rekam.putar()} label="Putar suara terbalik" warna="#7986CB" />}
-          </>
-        ) : (
-          <>
-            <Pesan emoji="🔊" judul="Dengarkan & tirukan!" isi={`Suara terbalik dari ${s.pembicaraNama}. Putar berulang, lalu tekan tiru & rekam suaramu.`} anim={false} />
-            {s.vnSiap && <CardVN onPutar={() => rekam.putar()} label="Putar suara terbalik" warna="#7986CB" animasi />}
-            <Tombol warna="#1A1033" className="!py-8 !text-2xl" onClick={() => aksi('tiru')}>🎙️ Tiru & rekam</Tombol>
-          </>
+      <ArenaLayar tema="suara">
+        <ArenaHUD ikon="🔊" judul={meta?.nama || 'Suara Terbalik'} sub={`Giliran ${s.giliran}/${s.total}`} sisaMs={s.sisaMs} totalMs={60000} versi={s._n} />
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 text-center">
+          <ArenaKartu varian="kaca" className="w-full">
+            <h2 className="font-display text-xl font-extrabold text-white sm:text-2xl">
+              {sayaPembicara
+                ? 'Tunggu Peniru…'
+                : s.penonton
+                  ? `Menonton Giliran ${s.pembicaraNama}`
+                  : 'Dengarkan & Tirukan!'}
+            </h2>
+            <p className="mt-1 text-xs font-semibold text-white/75 sm:text-sm">
+              {sayaPembicara
+                ? 'Pemain lain akan menirukan suara terbalikmu.'
+                : s.penonton
+                  ? 'Putar suara terbalik yang direkam.'
+                  : `Suara terbalik dari ${s.pembicaraNama}. Putar ulang lalu tiru!`}
+            </p>
+          </ArenaKartu>
+          {s.vnSiap && (
+            <CardVN
+              onPutar={() => rekam.putar()}
+              label={sayaPembicara ? 'Putar suara terbalikmu' : 'Putar suara terbalik'}
+              warna="#7C3AED"
+              animasi={!sayaPembicara && !s.penonton}
+            />
+          )}
+        </div>
+        {!sayaPembicara && !s.penonton && (
+          <button
+            type="button"
+            onClick={() => aksi('tiru')}
+            className="inline-flex min-h-[56px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-amber-400 px-5 py-3 font-display text-lg font-extrabold text-slate-950 shadow-lg transition hover:bg-amber-300 active:scale-[0.97]"
+          >
+            <Mic className="h-5 w-5" />
+            <span>Tiru & Rekam</span>
+          </button>
         )}
-        <BarWaktu sisaMs={s.sisaMs} totalMs={60000} versi={s._n} />
-      </Layar>
+      </ArenaLayar>
     );
   }
 
-  // Fase tiru: pemain lain merekam tiruan.
   if (s.fase === 'tiru') {
     return (
-      <Layar warna={meta.warna}>
-        <p className="font-bold">Giliran {s.giliran} dari {s.total}</p>
-        {s.sayaPeniru ? (
-          <>
-            <Pesan emoji="🎙️" judul="Tirukan suara terbaliknya!" isi="Rekam suaramu meniru persis seperti suara terbalik tadi." anim={false} />
-            {rekamTiruan.status === 'galat' && <p className="rounded-xl bg-[#FF5CA8] p-3 font-bold">Mikrofon gagal merekam. Coba rekam ulang atau tunggu waktu habis.</p>}
-            {rekamTiruan.status === 'merekam'
-              ? <Tombol tanpaSuara warna="#FF3B3B" className="!py-8" onClick={() => { putarSuara('cassetteClose', { volume: 0.75 }); rekamTiruan.berhenti(); }}>⏹ Selesai merekam</Tombol>
-              : <Tombol tanpaSuara warna="#1A1033" className="!py-8" disabled={rekamTiruan.status === 'siap'} onClick={() => { putarSuara('cassetteOpen', { volume: 0.75 }); rekamTiruan.mulaiRekam(); }}>🎙️ Rekam tiruan (maks. 6 dtk)</Tombol>}
-          </>
-        ) : (
-          <Pesan emoji="👂" judul={`${s.peniruNama} sedang meniru…`} isi="Tunggu sampai selesai, nanti pembicara menilai." />
+      <ArenaLayar tema="suara">
+        <ArenaHUD ikon="🎙️" judul="Rekam Tiruan" sub={`Giliran ${s.giliran}/${s.total}`} sisaMs={s.sisaMs} totalMs={12000} versi={s._n} />
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
+          <ArenaKartu varian="kaca" className="w-full">
+            <div className="text-5xl">{s.sayaPeniru ? '🎙️' : '👂'}</div>
+            <h2 className="mt-2 font-display text-2xl font-extrabold text-white">
+              {s.sayaPeniru ? 'Tirukan Suara Terbaliknya!' : `${s.peniruNama} Sedang Meniru…`}
+            </h2>
+            <p className="mt-1.5 text-sm font-semibold text-white/75">
+              {s.sayaPeniru ? 'Rekam suaramu meniru persis suara terbalik tadi.' : 'Tunggu selesai, pembicara akan menilai.'}
+            </p>
+          </ArenaKartu>
+          {s.sayaPeniru && rekamTiruan.status === 'galat' && (
+            <p className="rounded-2xl bg-rose-500/85 p-3 text-xs font-extrabold text-white">
+              Mikrofon gagal merekam. Coba ulang atau tunggu waktu habis.
+            </p>
+          )}
+        </div>
+        {s.sayaPeniru && (
+          rekamTiruan.status === 'merekam' ? (
+            <button
+              type="button"
+              onClick={() => { putarSuara('cassetteClose', { volume: 0.75 }); rekamTiruan.berhenti(); }}
+              className="inline-flex min-h-[56px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-rose-500 px-5 py-3 font-display text-lg font-extrabold text-white shadow-lg active:scale-[0.97]"
+            >
+              <Square className="h-5 w-5 fill-current" />
+              <span>Selesai Merekam</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={rekamTiruan.status === 'siap'}
+              onClick={() => { putarSuara('cassetteOpen', { volume: 0.75 }); rekamTiruan.mulaiRekam(); }}
+              className="inline-flex min-h-[56px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#2563EB] px-5 py-3 font-display text-lg font-extrabold text-white shadow-lg active:scale-[0.97] disabled:opacity-50"
+            >
+              <Mic className="h-5 w-5" />
+              <span>Rekam Tiruan (Maks. 6 dtk)</span>
+            </button>
+          )
         )}
-        <BarWaktu sisaMs={s.sisaMs} totalMs={12000} versi={s._n} />
-      </Layar>
+      </ArenaLayar>
     );
   }
 
-  // Fase VN tiruan: card VN tiruan muncul. Pembicara nilai benar/salah.
   if (s.fase === 'vn_tiruan') {
     return (
-      <Layar warna={meta.warna}>
-        <p className="font-bold">Giliran {s.giliran} dari {s.total}</p>
-        {sayaPembicara ? (
-          <>
-            <Pesan emoji="🧑‍⚖️" judul={`${s.peniruNama} menirukan suaramu`} isi="Putar tiruannya. Kalau mirip → Benar, kalau tak mirip → Salah." anim={false} />
-            {s.vnTiruanSiap && <CardVN onPutar={() => rekamTiruan.putar()} label="Putar tiruan" warna="#2EE6A6" />}
-            {/* Pembicara pakai rekamTiruan pemain lain? Tidak — tiruan direkam di HP peniru, bukan pembicara.
-                Untuk online, tiruan tidak dikirim ke pembicara (audio besar). Maka pembicara hanya menilai berdasar
-                pengakuan peniru / suara lisan. Beri tombol benar/salah. */}
-            <div className="grid grid-cols-2 gap-3">
-              <Tombol tanpaSuara warna="#FF5CA8" terang={false} onClick={() => { putarSuara('fart', { volume: 0.75 }); aksi('nilai', { benar: false }); }}>❌ Salah</Tombol>
-              <Tombol tanpaSuara warna="#2EE6A6" terang={false} onClick={() => { putarSuara('ding', { volume: 0.85 }); aksi('nilai', { benar: true }); }}>✅ Benar</Tombol>
-            </div>
-          </>
-        ) : s.sayaPeniru ? (
-          <>
-            <Pesan emoji="🙏" judul="Tunggu pembicara menilai…" isi={`${s.pembicaraNama} akan mendengarkan tiruanmu.`} />
-            {s.vnTiruanSiap && <CardVN onPutar={() => rekamTiruan.putar()} label="Putar tiruanmu" warna="#2EE6A6" />}
-          </>
-        ) : (
-          <Pesan emoji="👀" judul={`${s.peniruNama} meniru suara ${s.pembicaraNama}`} isi="Tunggu pembicara menilai." />
+      <ArenaLayar tema="suara">
+        <ArenaHUD ikon="🧑‍⚖️" judul="Putar & Nilai Tiruan" sub={`Giliran ${s.giliran}/${s.total}`} sisaMs={s.sisaMs} totalMs={30000} versi={s._n} />
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 text-center">
+          <ArenaKartu varian="kaca" className="w-full">
+            <h2 className="font-display text-xl font-extrabold text-white sm:text-2xl">
+              {sayaPembicara
+                ? `${s.peniruNama} Menirukan Suaramu`
+                : s.sayaPeniru
+                  ? 'Tunggu Pembicara Menilai…'
+                  : `${s.peniruNama} Meniru ${s.pembicaraNama}`}
+            </h2>
+            <p className="mt-1 text-xs font-semibold text-white/75 sm:text-sm">
+              {sayaPembicara
+                ? 'Putar tiruannya. Jika mirip = Benar, jika meleset = Salah.'
+                : 'Hasil penilaian segera diumumkan.'}
+            </p>
+          </ArenaKartu>
+          {sayaPembicara && s.vnTiruanSiap && <CardVN onPutar={() => rekamTiruan.putar()} label="Putar tiruan" warna="#10B981" animasi />}
+          {s.sayaPeniru && s.vnTiruanSiap && <CardVN onPutar={() => rekamTiruan.putar()} label="Putar tiruanmu" warna="#10B981" />}
+        </div>
+        {sayaPembicara && (
+          <div className="grid shrink-0 grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => { putarSuara('fart', { volume: 0.75 }); aksi('nilai', { benar: false }); }}
+              className="min-h-[54px] rounded-2xl bg-rose-500 px-4 py-3 font-display text-base font-extrabold text-white shadow-lg active:scale-[0.97]"
+            >
+              ❌ Salah
+            </button>
+            <button
+              type="button"
+              onClick={() => { putarSuara('ding', { volume: 0.85 }); aksi('nilai', { benar: true }); }}
+              className="min-h-[54px] rounded-2xl bg-emerald-500 px-4 py-3 font-display text-base font-extrabold text-white shadow-lg active:scale-[0.97]"
+            >
+              ✅ Benar
+            </button>
+          </div>
         )}
-        <BarWaktu sisaMs={s.sisaMs} totalMs={30000} versi={s._n} />
-      </Layar>
+      </ArenaLayar>
     );
   }
 
-  // Fase rekam (default awal).
+  // Fase rekam awal
   return (
-    <Layar warna={meta.warna}>
-      <p className="font-bold">Giliran {s.giliran} dari {s.total}</p>
-      {sayaPembicara ? (
-        <>
-          <Kartu className="text-center"><p className="text-sm font-black">Ucapkan kalimat ini</p><p className="text-3xl font-black">{s.frasa}</p></Kartu>
-          {rekam.status === 'galat' && <p className="rounded-xl bg-[#FF5CA8] p-3 font-bold">Mikrofon gagal merekam. Coba rekam ulang atau lewati giliran.</p>}
-          {rekam.status === 'merekam'
-            ? <Tombol tanpaSuara warna="#FF3B3B" className="!py-8" onClick={() => { putarSuara('cassetteClose', { volume: 0.75 }); rekam.berhenti(); }}>⏹ Selesai merekam</Tombol>
-            : <Tombol tanpaSuara warna="#1A1033" className="!py-8" disabled={rekam.status === 'siap'} onClick={() => { putarSuara('cassetteOpen', { volume: 0.75 }); rekam.mulaiRekam(); }}>🎙️ Rekam (maks. 6 detik)</Tombol>}
-          <Tombol warna="#FFFFFF" terang={false} kecil onClick={() => aksi('lewati')}>Lewati giliran</Tombol>
-        </>
-      ) : (
-        <Pesan emoji="🎙️" judul={`${s.pembicaraNama} sedang merekam…`} isi="Siapkan telingamu!" />
+    <ArenaLayar tema="suara">
+      <ArenaHUD ikon="🎙️" judul={meta?.nama || 'Suara Terbalik'} sub={`Giliran ${s.giliran}/${s.total}`} sisaMs={s.sisaMs} totalMs={40000} versi={s._n} />
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
+        {sayaPembicara ? (
+          <>
+            <ArenaKartu varian="kacaTerang" className="w-full !p-5">
+              <span className="inline-block rounded-full bg-purple-100 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-purple-700">
+                Ucapkan Kalimat Ini
+              </span>
+              <p className="mt-2 font-display text-2xl font-extrabold text-slate-900 sm:text-3xl">{s.frasa}</p>
+            </ArenaKartu>
+            {rekam.status === 'galat' && (
+              <p className="rounded-2xl bg-rose-500/90 p-3 text-xs font-extrabold text-white">
+                Mikrofon gagal merekam. Coba ulang atau lewati giliran.
+              </p>
+            )}
+          </>
+        ) : (
+          <ArenaKartu varian="kaca" className="w-full">
+            <div className="text-5xl">🎙️</div>
+            <h2 className="mt-2 font-display text-2xl font-extrabold text-white">
+              {s.pembicaraNama} Sedang Merekam…
+            </h2>
+            <p className="mt-1.5 text-sm font-semibold text-white/75">Siapkan telingamu!</p>
+          </ArenaKartu>
+        )}
+      </div>
+      {sayaPembicara && (
+        <div className="flex shrink-0 flex-col gap-2">
+          {rekam.status === 'merekam' ? (
+            <button
+              type="button"
+              onClick={() => { putarSuara('cassetteClose', { volume: 0.75 }); rekam.berhenti(); }}
+              className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-rose-500 px-5 py-3 font-display text-lg font-extrabold text-white shadow-lg active:scale-[0.97]"
+            >
+              <Square className="h-5 w-5 fill-current" />
+              <span>Selesai Merekam</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={rekam.status === 'siap'}
+              onClick={() => { putarSuara('cassetteOpen', { volume: 0.75 }); rekam.mulaiRekam(); }}
+              className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-amber-400 px-5 py-3 font-display text-lg font-extrabold text-slate-950 shadow-lg active:scale-[0.97] disabled:opacity-50"
+            >
+              <Mic className="h-5 w-5" />
+              <span>Rekam (Maks. 6 dtk)</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => aksi('lewati')}
+            className="min-h-[44px] rounded-2xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-extrabold text-white/90 hover:bg-white/20"
+          >
+            Lewati Giliran
+          </button>
+        </div>
       )}
-      <BarWaktu sisaMs={s.sisaMs} totalMs={40000} versi={s._n} />
-    </Layar>
+    </ArenaLayar>
   );
 }

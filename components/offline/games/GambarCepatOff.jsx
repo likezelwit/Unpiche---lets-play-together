@@ -3,7 +3,8 @@
 // Semua pemain mendapat 1 kata target yang sama, menggambar bergiliran rahasia, lalu seluruh karya dinilai 0–5 bintang bersama!
 import { useEffect, useRef, useState } from 'react';
 import { Check, Clock, Maximize2, Minimize2, Star } from 'lucide-react';
-import { Layar, Tombol, Kartu } from '@/components/ui';
+import { Tombol } from '@/components/ui';
+import { ArenaHUD, ArenaKartu, ArenaLayar } from '@/components/game/ArenaKit';
 import { OperHP, useTimer, acak, tukarGiliranAntrean } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
 import KanvasGambar, { KanvasTampil, strokesKeDataUrl } from '@/components/gambar/KanvasGambar';
@@ -131,20 +132,20 @@ export default function GambarCepatOff({ pemain, opsi, meta, tambah, selesai }) 
     const terakhir = nilaiIdx + 1 >= antrean.length;
 
     return (
-      <Layar warna={meta.warna}>
-        <div className="text-center text-white">
-          <p className="text-xs font-extrabold uppercase tracking-wider opacity-85">
-            Karya {nilaiIdx + 1} / {antrean.length} · Kata: {kata}
-          </p>
-          <h2 className="font-display text-2xl font-extrabold drop-shadow">
-            {targetPemain.avatar} {targetPemain.nama || 'Pemain'}
-          </h2>
+      <ArenaLayar tema="studio">
+        <ArenaHUD
+          gelap={false}
+          ikon={targetPemain.avatar}
+          judul={targetPemain.nama || 'Pemain'}
+          sub={`Karya ${nilaiIdx + 1}/${antrean.length} · Kata: ${kata}`}
+        />
+
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          <KanvasTampil strokes={karya[idTarget] || []} className="h-full max-h-full w-full" />
         </div>
 
-        <KanvasTampil strokes={karya[idTarget] || []} className="aspect-[16/10] w-full" />
-
-        <Kartu className="flex flex-col items-center gap-3 text-center">
-          <p className="text-sm font-extrabold text-slate-700">Beri nilai karya ini (1–5 bintang):</p>
+        <ArenaKartu className="flex shrink-0 flex-col items-center gap-2 text-center !p-3">
+          <p className="text-xs font-extrabold text-slate-700 sm:text-sm">Beri nilai karya ini (1–5 bintang):</p>
           <div className="flex items-center justify-center gap-2">
             {[1, 2, 3, 4, 5].map((n) => {
               const aktif = n <= nilaiSaatIni;
@@ -158,21 +159,21 @@ export default function GambarCepatOff({ pemain, opsi, meta, tambah, selesai }) 
                     setBintang((b) => ({ ...b, [idTarget]: n }));
                   }}
                   aria-label={`${n} bintang`}
-                  className={`grid h-12 w-12 place-items-center rounded-2xl border transition active:scale-90 ${
+                  className={`grid h-11 w-11 place-items-center rounded-2xl border transition active:scale-90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#2563EB]/35 ${
                     aktif ? 'border-amber-300 bg-amber-100 text-amber-500 shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-300'
                   }`}
                 >
-                  <Star className={`h-6 w-6 ${aktif ? 'fill-current' : ''}`} />
+                  <Star className={`h-5 w-5 ${aktif ? 'fill-current' : ''}`} />
                 </button>
               );
             })}
           </div>
           <p className="text-xs font-bold text-[#2563EB] tabular-nums">Nilai dipilih: +{nilaiSaatIni} poin</p>
-        </Kartu>
+        </ArenaKartu>
 
         <Tombol
           warna="#2563EB"
-          className="mt-auto"
+          className="shrink-0"
           onClick={() => {
             if (!terakhir) {
               putarSuara('panelTap', { volume: 0.6 });
@@ -184,14 +185,14 @@ export default function GambarCepatOff({ pemain, opsi, meta, tambah, selesai }) 
         >
           {terakhir ? '🏆 Selesai & Lihat Skor' : 'Karya Berikutnya ➜'}
         </Tombol>
-      </Layar>
+      </ArenaLayar>
     );
   }
 
   const rotasi = fullScreen && isPortrait;
   const studio = (
-    <div className={`flex h-full w-full flex-col gap-2 bg-[#FF8A65] py-2 text-slate-900 ${fullScreen ? 'pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))]' : 'px-2.5'}`}>
-      <div className="flex shrink-0 items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
+    <div className={`flex h-full w-full flex-col gap-2 bg-slate-900 py-2 text-slate-900 ${fullScreen ? 'pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))]' : 'px-2.5'}`}>
+      <div className={`flex shrink-0 items-center justify-between gap-2 rounded-2xl border border-white/15 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md ${fullScreen ? '' : 'ml-14'}`}>
         <div className="min-w-0">
           <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Gambar Kata</span>
           <span className="block truncate text-sm font-extrabold text-[#2563EB]">{kata}</span>
@@ -260,7 +261,7 @@ export default function GambarCepatOff({ pemain, opsi, meta, tambah, selesai }) 
   }
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-var(--bar,3.5rem))] w-full max-w-2xl flex-col overflow-hidden">
+    <div className="mx-auto flex h-full w-full max-w-2xl flex-col overflow-hidden">
       {studio}
     </div>
   );

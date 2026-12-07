@@ -2,8 +2,10 @@
 // components/ui/Muat.jsx — Loading untuk setiap tindakan. Durasinya mengikuti kecepatan HP & koneksi pengguna:
 // cepat → ±0,2 detik; lambat → lebih lama. Sambil loading layar terkunci (sekaligus jadi "cooldown" anti ketuk ganda).
 // Selain itu, ada cooldown universal 0,5 detik untuk SEMUA tombol (termasuk `cepat`/tombol juri) supaya tak kepencet ganda.
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { infoKecepatan, putarSuara } from '@/lib/efek';
+import { petakanPesanGalat } from '@/lib/validasi';
+import { usePopUp } from './index';
 
 const PESAN = ['Menyiapkan…', 'Mengocok kartu…', 'Memanaskan mesin…', 'Merapikan meja…', 'Sebentar ya…', 'Menyalakan lampu…'];
 const EMOJI = ['🎲', '🎯', '🃏', '🎪', '🎨', '🕹️'];
@@ -19,6 +21,7 @@ export function MuatProvider({ otomatis = false, children }) {
   const sibukRef = useRef(false);
   const dorong = useRef(0);
   const cooldownAktif = useRef(false); // true selama 0,5 detik setelah ketukan tombol apa pun
+  const { beritahu } = usePopUp();
 
   const jalankan = useCallback(async (fn, { pesan } = {}) => {
     if (sibukRef.current) return;
@@ -30,13 +33,25 @@ export function MuatProvider({ otomatis = false, children }) {
     const mulai = performance.now();
     await new Promise((r) => setTimeout(r, durasi));
     let hasil;
-    try { hasil = await fn?.(); } catch (e) { console.error(e); }
+    let errorTangkapan = null;
+    try {
+      hasil = await fn?.();
+    } catch (e) {
+      errorTangkapan = e;
+    }
     const sisa = 200 - (performance.now() - mulai - durasi); // jeda kecil agar transisi layar terlihat
     if (sisa > 0) await new Promise((r) => setTimeout(r, sisa));
     sibukRef.current = false; setSibuk(false);
     setTampil(null);
+    if (errorTangkapan) {
+      beritahu({
+        judul: 'Terjadi Kendala',
+        isi: petakanPesanGalat(errorTangkapan, 'bug'),
+        emoji: '⚠️',
+      });
+    }
     return hasil;
-  }, []);
+  }, [beritahu]);
 
   // Cooldown 0,5 detik universal: kunci tombol apa pun (termasuk `cepat`) selama 0,5 dtk setelah ditekan.
   // Mencegah ketukan ganda pada tombol sensor/juri/oper yang efeknya berbahaya jika beruntun.

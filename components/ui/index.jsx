@@ -10,16 +10,20 @@ import { getar, getarDetikTerakhir, putarSuara } from '@/lib/efek';
 
 export const INK = '#0F172A';
 
-export function Layar({ warna = '#F4F7FC', lebar = 'game', children, className = '' }) {
+export function Layar({ warna = '#F4F7FC', lebar = 'game', arena = false, children, className = '' }) {
   const p = usePengaturan();
   const tema = WARNA_TEMA[p.tema] || WARNA_TEMA.ungu;
   const pakaiTema = !warna || warna === '#FFF8E7' || warna === '#F4F7FC';
   const bg = pakaiTema ? tema.latar : warna;
   const fg = pakaiTema ? tema.teks : INK;
   const maxWidthClass = lebar === 'dashboard' ? 'max-w-5xl' : 'max-w-lg';
+  const outerH = arena ? 'h-[calc(100dvh-var(--bar,0px))] overflow-hidden' : 'min-h-[calc(100dvh-var(--bar,0px))]';
+  const mainClass = arena
+    ? `mx-auto flex h-full w-full ${maxWidthClass} flex-col gap-2.5 overflow-hidden px-3.5 py-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-5 ${className}`
+    : `mx-auto flex min-h-[calc(100dvh-var(--bar,0px))] w-full ${maxWidthClass} flex-col gap-4 px-4 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 ${className}`;
   return (
-    <div style={{ background: bg, color: fg }} className="min-h-[calc(100dvh-var(--bar,0px))] w-full transition-colors duration-200">
-      <main className={`mx-auto flex min-h-[calc(100dvh-var(--bar,0px))] w-full ${maxWidthClass} flex-col gap-4 px-4 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 ${className}`}>
+    <div style={{ background: bg, color: fg }} className={`${outerH} w-full transition-colors duration-200`}>
+      <main className={mainClass}>
         {children}
       </main>
     </div>
@@ -44,9 +48,9 @@ export function Tombol({ warna = '#2563EB', terang = true, kecil = false, cepat 
       {...props}
       onClick={klik}
       style={{ background: warnaPakai, color: terang ? '#FFFFFF' : INK, ...style }}
-      className={`inline-flex items-center justify-center gap-2 rounded-2xl font-extrabold transition-all duration-150 active:scale-[0.97] disabled:opacity-45 disabled:shadow-none ${
+      className={`inline-flex items-center justify-center gap-2 rounded-2xl font-extrabold transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#2563EB]/35 disabled:opacity-45 disabled:shadow-none ${
         isPutih ? 'border border-slate-200 shadow-sm hover:bg-slate-50' : 'shadow-[0_6px_16px_-4px_rgba(15,23,42,0.22)] hover:brightness-105'
-      } ${kecil ? 'min-h-[46px] px-4 py-2.5 text-sm sm:text-base' : 'min-h-[56px] px-5 py-3.5 text-lg sm:text-xl'} ${className}`}
+      } ${kecil ? 'min-h-[44px] px-4 py-2 text-sm sm:text-base' : 'min-h-[52px] px-5 py-3 text-base sm:min-h-[56px] sm:text-lg'} ${className}`}
     >
       {children}
     </button>
@@ -112,7 +116,7 @@ export function Chip({ aktif, children, onClick, className = '', ...props }) {
       {...props}
       aria-pressed={aktif}
       onClick={(e) => { getar(10, 'impactLight'); putarSuara('panelTap1', { volume: 0.6 }); onClick?.(e); }}
-      className={`min-h-[40px] rounded-xl border px-3.5 py-1.5 text-sm font-bold transition-all active:scale-95 ${
+      className={`min-h-[40px] rounded-xl border px-3.5 py-1.5 text-sm font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#2563EB]/35 ${
         aktif
           ? 'border-[#2563EB] bg-[#2563EB] text-white shadow-sm shadow-blue-500/25'
           : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'

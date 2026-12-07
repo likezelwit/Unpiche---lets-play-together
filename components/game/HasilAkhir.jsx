@@ -6,11 +6,11 @@ import { Layar, Tombol, usePopUp } from '@/components/ui';
 import { ChatBubble, PanelChat, TitikMerah } from '@/components/ui/ChatBubble';
 import VoiceBar from '@/components/ui/VoiceBar';
 import PapanHasil from '@/components/efek/PapanHasil';
+import { petakanPesanGalat } from '@/lib/validasi';
 
 export default function HasilAkhir() {
   const { room, idPemain, kembaliLobi, mulai, keluar, daftarGame, chat, kirimChat } = usePermainan();
-  const { tanya } = usePopUp();
-  const [galat, setGalat] = useState('');
+  const { tanya, beritahu } = usePopUp();
   const [bukaChat, setBukaChat] = useState(false);
   const [terakhirBaca, setTerakhirBaca] = useState(0);
 
@@ -25,20 +25,25 @@ export default function HasilAkhir() {
   const papan = (room.hasil?.papanSkor ?? []).map((p) => ({ ...p, total: poinLobby[p.id] ?? p.total ?? p.skor }));
   const sayaHost = room.idHost === idPemain;
 
-  const mainLagi = async () => { const r = await mulai(); if (r && r.ok === false) setGalat(r.pesan || 'Tidak bisa memulai lagi.'); };
+  const mainLagi = async () => {
+    const r = await mulai();
+    if (r && r.ok === false) {
+      await beritahu({ judul: 'Tidak Bisa Memulai', isi: petakanPesanGalat(r.pesan, 'bug'), emoji: '⚠️' });
+    }
+  };
   const keluarRoom = async () => {
     const ok = await tanya({ judul: 'Keluar dari room?', isi: 'Kamu akan keluar dan dihapus dari daftar pemain.', emoji: '🚪', labelYa: 'Ya, keluar', labelTidak: 'Batal' });
     if (ok) keluar();
   };
 
   return (
-    <Layar warna={meta?.warna ?? '#F4F7FC'}>
+    <Layar arena warna={meta?.warna ?? '#F4F7FC'}>
       <ChatBubble chat={chat} terakhirDilihat={terakhirBaca} />
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex shrink-0 items-center justify-between gap-2">
         <button
           type="button"
           onClick={keluarRoom}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl bg-rose-500 px-3 text-xs font-extrabold text-white shadow-sm active:scale-95"
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl bg-rose-500 px-3.5 text-xs font-extrabold text-white shadow-sm active:scale-95"
         >
           <LogOut className="h-3.5 w-3.5" />
           <span>Keluar</span>
@@ -47,7 +52,7 @@ export default function HasilAkhir() {
           type="button"
           onClick={() => setBukaChat(true)}
           aria-label="Buka chat room"
-          className="relative inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl bg-white px-3 text-xs font-extrabold text-slate-900 shadow-sm active:scale-95"
+          className="relative inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl bg-white px-3.5 text-xs font-extrabold text-slate-900 shadow-sm active:scale-95"
         >
           <MessageCircle className="h-3.5 w-3.5 text-[#2563EB]" />
           <span>Chat</span>
@@ -55,11 +60,15 @@ export default function HasilAkhir() {
         </button>
       </div>
 
-      <VoiceBar ringkas onBukaChat={() => setBukaChat(true)} />
+      <div className="shrink-0">
+        <VoiceBar ringkas onBukaChat={() => setBukaChat(true)} />
+      </div>
 
-      <PapanHasil papan={papan} idSaya={idPemain} judul={`Hasil ${meta?.nama ?? ''}`} ringkasan={room.hasil?.ringkasan} namaGame={meta?.nama} modeGame="online" />
-      {galat && <p role="alert" className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">{galat}</p>}
-      <div className="mt-auto">
+      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pr-0.5">
+        <PapanHasil papan={papan} idSaya={idPemain} judul={`Hasil ${meta?.nama ?? ''}`} ringkasan={room.hasil?.ringkasan} namaGame={meta?.nama} modeGame="online" />
+      </div>
+
+      <div className="shrink-0 pt-1">
         {sayaHost
           ? (
             <div className="grid grid-cols-2 gap-3">
@@ -81,4 +90,3 @@ export default function HasilAkhir() {
     </Layar>
   );
 }
-

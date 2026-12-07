@@ -301,7 +301,7 @@ export default function MemoriesCard() {
               <Kartu className="my-auto py-10 text-center">
                 <p className="text-4xl">📷</p>
                 <p className="mt-2 font-display text-lg font-extrabold">Belum ada foto atau gambar</p>
-                <p className="mt-1 text-xs font-medium text-slate-500">Mainkan Cocokkan Warna, Cari Barangnya, Gambar Cepat, atau ambil Foto Pemenang di papan skor!</p>
+                <p className="mt-1 text-xs font-medium text-slate-500">Mainkan Berburu Warna, Cari Barangnya, Gambar Cepat, atau ambil Foto Pemenang di papan skor!</p>
               </Kartu>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

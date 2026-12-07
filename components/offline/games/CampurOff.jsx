@@ -2,7 +2,8 @@
 // components/offline/games/CampurOff.jsx — Mode Campur versi 1 HP rame-rame:
 // Playlist acak mini-game cepat dari koleksi UnpicHe, skor diakumulasikan ke hasil akhir!
 import { useEffect, useState } from 'react';
-import { Layar, Tombol } from '@/components/ui';
+import { Tombol } from '@/components/ui';
+import { ArenaHUD, ArenaKartu, ArenaLayar } from '@/components/game/ArenaKit';
 import VisualGame from '@/components/ui/VisualGame';
 import GAME from '@/engine/games/index.js';
 import { acak } from '../kit';
@@ -55,27 +56,27 @@ export default function CampurOff({ pemain, opsi, meta, skor, tambah, selesai })
 
   if (!subMeta) {
     return (
-      <Layar warna={meta.warna} className="justify-center">
+      <ArenaLayar tema="pesta" className="justify-center">
         <Tombol warna="#2563EB" onClick={() => selesai('Mode Campur selesai!')}>Lihat Hasil</Tombol>
-      </Layar>
+      </ArenaLayar>
     );
   }
 
   if (jeda) {
     return (
-      <Layar warna={subMeta.warna || meta.warna} className="justify-center text-center">
-        <div className="mx-auto flex flex-col items-center gap-4">
-          <span className="text-xs font-extrabold uppercase tracking-widest text-slate-900/70">
-            Mini-Game {idx + 1} dari {playlist.length}
-          </span>
-          <div className="aspect-[4/3] w-48 overflow-hidden rounded-3xl border-4 border-white bg-white shadow-xl">
-            <VisualGame id={subMeta.id} gambar={subMeta.gambar} nama={subMeta.nama} eager paksaAnimasi />
-          </div>
-          <h2 className="font-display text-3xl font-extrabold text-slate-950">{subMeta.nama}</h2>
-          <p className="max-w-sm text-sm font-semibold text-slate-800">{subMeta.deskripsi}</p>
-          <Tombol warna="#2563EB" onClick={() => setJeda(false)}>Main Sekarang ➜</Tombol>
+      <ArenaLayar tema="pesta">
+        <ArenaHUD ikon="🎲" judul="Mode Campur" sub={`Mini-Game ${idx + 1} dari ${playlist.length}`} />
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center text-center">
+          <ArenaKartu varian="kaca" className="w-full !p-5">
+            <div className="mx-auto aspect-[4/3] w-48 overflow-hidden rounded-2xl border border-white/25 bg-white shadow-xl sm:w-52">
+              <VisualGame id={subMeta.id} gambar={subMeta.gambar} nama={subMeta.nama} eager paksaAnimasi />
+            </div>
+            <h2 className="mt-4 font-display text-2xl font-extrabold text-white sm:text-3xl">{subMeta.nama}</h2>
+            <p className="mt-1.5 text-sm font-semibold text-white/75">{subMeta.deskripsi}</p>
+          </ArenaKartu>
         </div>
-      </Layar>
+        <Tombol warna="#2563EB" className="shrink-0" onClick={() => setJeda(false)}>Main Sekarang ➜</Tombol>
+      </ArenaLayar>
     );
   }
 

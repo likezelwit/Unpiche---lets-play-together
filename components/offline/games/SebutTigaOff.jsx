@@ -1,10 +1,11 @@
 'use client';
 // Sebut N versi 1 HP: sebut N hal dari kategori sebelum waktu habis; teman-teman menilai bersama.
-// N (sebutan) bisa diatur host sampai 50. ronde & timer fleksibel.
 import { useRef, useState } from 'react';
-import { Layar, Tombol, Pesan } from '@/components/ui';
+import { Check, Hand, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { Tombol } from '@/components/ui';
 import ComboStreak, { hitungKelipatanCombo } from '@/components/ui/ComboStreak';
-import { BarSisa, OperHP, useTimer, acak, buatAntrean, tukarGiliranAntrean } from '../kit';
+import { ArenaHUD, ArenaKartu, ArenaLayar } from '@/components/game/ArenaKit';
+import { OperHP, useTimer, acak, buatAntrean, tukarGiliranAntrean } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
 import { getar, putarSuara } from '@/lib/efek';
 
@@ -33,9 +34,9 @@ export default function SebutTigaOff({ pemain, opsi, meta, tambah, selesai }) {
         pemain={pemainIni}
         warna={meta.warna}
         kecilNomor={`Giliran ${gi + 1} dari ${antrean.length}`}
-        judul="Giliran menyebut:"
+        judul="Giliran Menyebut:"
         isi={`Kamu punya ${opsi.durasi} detik untuk menyebut ${sebutan} hal.`}
-        tombol="Aku siap — tampilkan kategori"
+        tombol="Aku Siap — Tampilkan Kategori"
         onGantiPemain={(arah) => setAntrean((a) => tukarGiliranAntrean(a, gi, pemain, arah))}
         onSiap={() => {
           const raw = daftar.current.pop() ?? `Sebut ${sebutan} benda di sekitarmu`;
@@ -48,66 +49,128 @@ export default function SebutTigaOff({ pemain, opsi, meta, tambah, selesai }) {
       />
     );
   }
+
   if (fase === 'hasil') {
     return (
-      <Layar warna={meta.warna}>
-        <div className="flex justify-center">
-          <ComboStreak streak={curStreak} compact />
+      <ArenaLayar tema="pesta">
+        <ArenaHUD ikon="🗣️" judul={meta.nama} sub={`Giliran ${gi + 1}/${antrean.length}`} kanan={<ComboStreak streak={curStreak} compact />} />
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          <ArenaKartu varian="kaca" className="w-full text-center">
+            <div className="anim-pop text-6xl">{lolos ? '✅' : '❌'}</div>
+            <h2 className="mt-3 font-display text-2xl font-extrabold text-white">
+              {lolos ? `${pemainIni.nama} Dapat ${poinDidapat} Poin!` : 'Belum Berhasil'}
+            </h2>
+          </ArenaKartu>
         </div>
-        <Pesan emoji={lolos ? '✅' : '❌'} judul={lolos ? `${pemainIni.nama} dapat ${poinDidapat} poin!` : 'Belum berhasil'} />
-        <Tombol warna="#1A1033" onClick={berikut}>{gi + 1 >= antrean.length ? 'Lihat hasil akhir 🏆' : 'Giliran berikutnya ➜'}</Tombol>
-      </Layar>
+        <Tombol warna="#2563EB" className="shrink-0" onClick={berikut}>
+          {gi + 1 >= antrean.length ? 'Lihat Hasil Akhir 🏆' : 'Giliran Berikutnya ➜'}
+        </Tombol>
+      </ArenaLayar>
     );
   }
+
   if (fase === 'nilai') {
     const potensiPoin = hitungKelipatanCombo(curStreak + 1);
     return (
-      <Layar warna={meta.warna}>
-        <p className="text-lg font-black">{kategori}</p>
-        <div className="flex justify-center">
-          <ComboStreak streak={curStreak} compact />
+      <ArenaLayar tema="pesta">
+        <ArenaHUD ikon="🧑‍⚖️" judul="Penilaian Juri" sub={`${pemainIni.avatar} ${pemainIni.nama}`} kanan={<ComboStreak streak={curStreak} compact />} />
+        <ArenaKartu varian="kacaTerang" className="shrink-0 !p-3.5 text-center">
+          <p className="font-display text-lg font-extrabold text-slate-900 sm:text-xl">{kategori}</p>
+        </ArenaKartu>
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          <ArenaKartu varian="kaca" className="w-full text-center">
+            <div className="text-5xl">🧑‍⚖️</div>
+            <h2 className="mt-2 font-display text-2xl font-extrabold text-white">
+              Apakah {pemainIni.nama} Berhasil?
+            </h2>
+            <p className="mt-1.5 text-sm font-semibold text-white/75">
+              Harus {sebutan} jawaban benar & sesuai kategori.
+            </p>
+          </ArenaKartu>
         </div>
-        <Pesan emoji="🧑‍⚖️" judul={`Apakah ${pemainIni.nama} berhasil?`} isi={`Harus ${sebutan} jawaban benar & sesuai kategori.`} anim={false} />
-        <div className="grid grid-cols-2 gap-3">
-          <Tombol tanpaSuara warna="#FF5CA8" terang={false} onClick={() => {
-            getar(35, 'impactLight');
-            putarSuara('fart', { volume: 0.75 });
-            streakRef.current[pemainIni.id] = 0;
-            setPoinDidapat(0);
-            setLolos(false);
-            setFase('hasil');
-          }}>👎 Tidak</Tombol>
-          <Tombol tanpaSuara warna="#2EE6A6" terang={false} onClick={() => {
-            const nextStreak = (streakRef.current[pemainIni.id] || 0) + 1;
-            streakRef.current[pemainIni.id] = nextStreak;
-            const mult = hitungKelipatanCombo(nextStreak);
-            getar(nextStreak >= 2 ? [25, 20, 45] : 25, 'impactMedium');
-            putarSuara('ding', { volume: 0.8 });
-            tambah(pemainIni.id, mult);
-            setPoinDidapat(mult);
-            setLolos(true);
-            setFase('hasil');
-          }}>👍 Sah (+{potensiPoin})</Tombol>
+        <div className="grid shrink-0 grid-cols-2 gap-2.5 pt-1">
+          <button
+            type="button"
+            onClick={() => {
+              getar(35, 'impactLight');
+              putarSuara('fart', { volume: 0.75 });
+              streakRef.current[pemainIni.id] = 0;
+              setPoinDidapat(0);
+              setLolos(false);
+              setFase('hasil');
+            }}
+            className="inline-flex min-h-[54px] items-center justify-center gap-2 rounded-2xl bg-rose-500 px-4 py-3 font-display text-base font-extrabold text-white shadow-lg transition hover:bg-rose-400 active:scale-[0.97]"
+          >
+            <ThumbsDown className="h-5 w-5" />
+            <span>Tidak</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const nextStreak = (streakRef.current[pemainIni.id] || 0) + 1;
+              streakRef.current[pemainIni.id] = nextStreak;
+              const mult = hitungKelipatanCombo(nextStreak);
+              getar(nextStreak >= 2 ? [25, 20, 45] : 25, 'impactMedium');
+              putarSuara('ding', { volume: 0.8 });
+              tambah(pemainIni.id, mult);
+              setPoinDidapat(mult);
+              setLolos(true);
+              setFase('hasil');
+            }}
+            className="inline-flex min-h-[54px] items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 py-3 font-display text-base font-extrabold text-white shadow-lg transition hover:bg-emerald-400 active:scale-[0.97]"
+          >
+            <ThumbsUp className="h-5 w-5" />
+            <span>Sah (+{potensiPoin})</span>
+          </button>
         </div>
-      </Layar>
+      </ArenaLayar>
     );
   }
+
+  const detik = Math.ceil(t.sisa / 1000);
+  const persen = durasi ? Math.min(100, (t.sisa / durasi) * 100) : 0;
+  const mepet = detik <= 3;
+
   return (
-    <Layar warna={meta.warna}>
-      <BarSisa sisa={t.sisa} total={durasi} />
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-        <p className="text-lg font-bold">{pemainIni.avatar} {pemainIni.nama}</p>
-        <div key={kategori} className="anim-pop text-4xl font-black leading-tight">{kategori}</div>
-        <p className="text-xl font-black">Sebut {sebutan} jawaban!</p>
+    <ArenaLayar tema="pesta">
+      <ArenaHUD
+        ikon={pemainIni.avatar}
+        judul={pemainIni.nama}
+        sub={`Sebut ${sebutan} jawaban!`}
+        kanan={
+          <span className={`rounded-2xl px-3 py-1.5 text-sm font-black tabular-nums ${mepet ? 'anim-denyut bg-rose-500 text-white' : 'border border-white/15 bg-white/12 text-white'}`}>
+            {detik}d
+          </span>
+        }
+      />
+      <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/15 p-0.5">
+        <div className="h-full rounded-full transition-[width] duration-100 ease-linear" style={{ width: `${persen}%`, background: mepet ? '#FB7185' : '#FBBF24' }} />
+      </div>
+
+      <ArenaKartu varian="kacaTerang" key={kategori} className="anim-pop shrink-0 !p-4 text-center">
+        <p className="font-display text-2xl font-extrabold leading-tight text-slate-900 sm:text-3xl">{kategori}</p>
+      </ArenaKartu>
+
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 text-center">
         <button
           type="button"
           onClick={() => { getar(12, 'impactLight'); putarSuara('plus', { volume: 0.65 }); setHitung((c) => Math.min(sebutan, c + 1)); }}
-          className="mt-1 rounded-2xl border-4 border-[#1A1033] bg-white px-6 py-3 text-2xl font-black tabular-nums shadow-[4px_4px_0_#1A1033] active:translate-y-[2px]"
+          className="flex h-36 w-36 flex-col items-center justify-center rounded-full border-4 border-amber-300/80 bg-white/15 text-white shadow-[0_0_40px_rgba(251,191,36,0.28)] backdrop-blur-md transition active:scale-95"
         >
-          ✋ Hitung: {hitung} / {sebutan}
+          <Hand className="h-6 w-6 text-amber-300" />
+          <span className="mt-1 font-display text-4xl font-black tabular-nums">{hitung}/{sebutan}</span>
+          <span className="text-[11px] font-bold text-white/80">Ketuk Hitung</span>
         </button>
       </div>
-      <Tombol cepat tanpaSuara warna="#1A1033" onClick={() => { t.henti(); getar(25, 'impactMedium'); putarSuara('whistle', { volume: 0.7 }); setFase('nilai'); }}>Sudah {sebutan}! ✋</Tombol>
-    </Layar>
+
+      <button
+        type="button"
+        onClick={() => { t.henti(); getar(25, 'impactMedium'); putarSuara('whistle', { volume: 0.7 }); setFase('nilai'); }}
+        className="inline-flex min-h-[54px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-5 py-3 font-display text-lg font-extrabold text-white shadow-lg transition hover:bg-emerald-400 active:scale-[0.97]"
+      >
+        <Check className="h-5 w-5" />
+        <span>Sudah {sebutan}!</span>
+      </button>
+    </ArenaLayar>
   );
 }

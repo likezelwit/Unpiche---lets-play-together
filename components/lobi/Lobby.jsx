@@ -21,6 +21,7 @@ import EditorKataKustom from '@/components/ui/EditorKataKustom';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useProfil } from '@/lib/profil';
 import { getar, putarSuara } from '@/lib/efek';
+import { petakanPesanGalat } from '@/lib/validasi';
 import GameLobby from './GameLobby';
 
 const KURSI_PER_HALAMAN = 10; // 5x2
@@ -152,12 +153,6 @@ function RuangTunggu() {
   }, [chat.length]);
 
   useEffect(() => {
-    if (!galat) return;
-    const t = setTimeout(() => setGalat(''), 4000);
-    return () => clearTimeout(t);
-  }, [galat, setGalat]);
-
-  useEffect(() => {
     if (!infoAksi) return;
     const t = setTimeout(() => setInfoAksi(''), 2800);
     return () => clearTimeout(t);
@@ -225,14 +220,16 @@ function RuangTunggu() {
     setMengajukan(true);
     const b = await mulai();
     setMengajukan(false);
-    if (!b.ok) setGalat(b.pesan);
+    if (!b.ok) {
+      beritahu({ judul: 'Tidak Bisa Memulai', isi: petakanPesanGalat(b.pesan, 'bug'), emoji: '⚠️' });
+    }
   }
 
   async function aksiGantiKode() {
     setGantiKodeMuat(true);
     const r = await gantiKodeRoom();
     setGantiKodeMuat(false);
-    if (!r.ok) beritahu({ judul: 'Gagal mengganti kode', isi: r.pesan, emoji: '⚠️' });
+    if (!r.ok) beritahu({ judul: 'Tidak Bisa Mengganti Kode', isi: petakanPesanGalat(r.pesan, 'bug'), emoji: '⚠️' });
   }
 
   function togglePinPemain(uid) {
@@ -285,14 +282,12 @@ function RuangTunggu() {
         </button>
       </header>
 
-      {(galat || infoAksi) && (
+      {infoAksi && (
         <p
-          role="alert"
-          className={`rounded-2xl border px-4 py-2.5 text-xs font-bold sm:text-sm ${
-            galat ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-blue-200 bg-blue-50 text-[#2563EB]'
-          }`}
+          role="status"
+          className="rounded-2xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs font-bold text-[#2563EB] sm:text-sm"
         >
-          {galat || infoAksi}
+          {infoAksi}
         </p>
       )}
 
@@ -600,7 +595,8 @@ function RuangTunggu() {
                     const target = targetMenuPemain;
                     setMenuPemainId(null);
                     const res = await laporkanPemain(target);
-                    setInfoAksi(res.ok ? `Pengguna ${target.nama} berhasil dilaporkan.` : 'Gagal mengirim laporan.');
+                    if (res.ok) setInfoAksi(`Pengguna ${target.nama} berhasil dilaporkan.`);
+                    else setGalat(petakanPesanGalat(res.pesan, 'bug'));
                   }}
                   className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-amber-700 hover:bg-amber-50"
                 >
@@ -633,7 +629,7 @@ function RuangTunggu() {
                       putarSuara('takeEject', { volume: 0.7 });
                       const res = await pindahKeWaitingRoom(target.id);
                       if (res.ok) setInfoAksi(`${target.nama} dipindahkan ke waiting room.`);
-                      else setGalat(res.pesan || 'Gagal memindahkan ke waiting room.');
+                      else setGalat(petakanPesanGalat(res.pesan, 'izin'));
                     }}
                     className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-slate-700 hover:bg-slate-100"
                   >

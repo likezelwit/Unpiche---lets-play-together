@@ -3,8 +3,9 @@
 // Tiap pemain bergiliran menggambar 1x (acak merata, tak ada yang menggambar 2x).
 // Penggambar intip kata rahasia dulu, lalu menggambar dengan KanvasGambar (2 jari zoom/geser, alat di KIRI, mendukung Full Screen landscape).
 import { useEffect, useRef, useState } from 'react';
-import { Check, Clock, Maximize2, Minimize2 } from 'lucide-react';
-import { Layar, Tombol, Kartu } from '@/components/ui';
+import { Check, Clock, Eye, EyeOff, Maximize2, Minimize2 } from 'lucide-react';
+import { Tombol } from '@/components/ui';
+import { ArenaHUD, ArenaKartu, ArenaLayar } from '@/components/game/ArenaKit';
 import { OperHP, useTimer, acak, tukarGiliranAntrean } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
 import KanvasGambar, { KanvasTampil } from '@/components/gambar/KanvasGambar';
@@ -117,31 +118,39 @@ export default function TebakGambarOff({ pemain, opsi, meta, tambah, selesai }) 
 
   if (fase === 'intip') {
     return (
-      <Layar warna={meta.warna} className="justify-center">
-        <Kartu className="flex flex-col items-center gap-3 text-center">
-          <p className="text-sm font-black uppercase opacity-70">Kata untuk {penggambar.nama}</p>
-          <p className="break-words text-5xl font-black text-[#5B2EFF]">{kata}</p>
-          <p className="text-sm font-bold opacity-80">Hafalkan baik-baik, lalu mulai menggambar. Kata akan disembunyikan di kanvas!</p>
-        </Kartu>
-        <Tombol warna="#1A1033" onClick={mulaiMenggambar}>🎨 Mulai Menggambar!</Tombol>
-      </Layar>
+      <ArenaLayar tema="studio">
+        <ArenaHUD gelap={false} ikon="🎨" judul={`Giliran ${gi + 1}/${antrean.length}`} sub={`Kata rahasia ${penggambar.nama}`} />
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
+          <ArenaKartu className="w-full text-center">
+            <span className="inline-block rounded-full bg-blue-50 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#2563EB]">
+              Kata untuk {penggambar.nama}
+            </span>
+            <p className="mt-4 break-words font-display text-4xl font-extrabold text-slate-900 sm:text-5xl">{kata}</p>
+            <p className="mt-3 text-sm font-semibold text-slate-500">
+              Hafalkan baik-baik! Kata akan disembunyikan saat kanvas terbuka.
+            </p>
+          </ArenaKartu>
+        </div>
+        <Tombol warna="#2563EB" className="shrink-0" onClick={mulaiMenggambar}>🎨 Mulai Menggambar!</Tombol>
+      </ArenaLayar>
     );
   }
 
   if (fase === 'nilai') {
     const lain = pemain.filter((p) => p.id !== penggambar.id);
     return (
-      <Layar warna={meta.warna}>
-        <div className="text-center">
-          <p className="text-sm font-black opacity-75">Karya {penggambar.nama}</p>
-          <h2 className="text-3xl font-black">Jawabannya: {kata}</h2>
+      <ArenaLayar tema="studio">
+        <ArenaHUD gelap={false} ikon="🎨" judul={`Jawabannya: ${kata}`} sub={`Karya ${penggambar.nama}`} />
+
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          <KanvasTampil strokes={strokes} className="h-full max-h-full w-full" />
         </div>
 
-        <KanvasTampil strokes={strokes} className="aspect-[16/10] w-full" />
-
-        <Kartu className="flex flex-col gap-2">
-          <p className="text-sm font-black">👆 Ketuk pemain yang berhasil menebak (urut paling cepat):</p>
-          <div className="grid grid-cols-2 gap-2">
+        <ArenaKartu className="flex max-h-[34dvh] shrink-0 flex-col gap-2 !p-3">
+          <p className="shrink-0 text-xs font-extrabold text-slate-700 sm:text-sm">
+            👆 Ketuk pemain yang berhasil menebak (urut tercepat):
+          </p>
+          <div className="no-scrollbar grid min-h-0 flex-1 grid-cols-2 gap-2 overflow-y-auto pr-0.5">
             {lain.map((p) => {
               const urut = penebakUrut.indexOf(p.id);
               const terpilih = urut >= 0;
@@ -151,50 +160,61 @@ export default function TebakGambarOff({ pemain, opsi, meta, tambah, selesai }) 
                   key={p.id}
                   type="button"
                   onClick={() => togglePenebak(p.id)}
-                  className={`flex min-h-[48px] items-center justify-between gap-2 rounded-xl border-4 border-[#1A1033] px-3 py-2 text-left text-sm font-black transition active:translate-y-[1px] ${
-                    terpilih ? 'bg-[#DCFCE7] text-[#15803D] shadow-[3px_3px_0_#1A1033]' : 'bg-white text-[#1A1033]'
+                  className={`flex min-h-[44px] items-center justify-between gap-2 rounded-2xl border px-3 py-1.5 text-left text-xs font-extrabold transition active:scale-[0.97] sm:text-sm ${
+                    terpilih
+                      ? 'border-emerald-400 bg-emerald-50 text-emerald-800 shadow-sm'
+                      : 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100'
                   }`}
                 >
                   <span className="truncate">{p.avatar} {p.nama}</span>
-                  {terpilih && <span className="shrink-0 rounded-full bg-[#16A34A] px-2 py-0.5 text-[11px] text-white">#{urut + 1} (+{poin})</span>}
+                  {terpilih && (
+                    <span className="shrink-0 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] text-white">
+                      #{urut + 1} (+{poin})
+                    </span>
+                  )}
                 </button>
               );
             })}
           </div>
-        </Kartu>
+        </ArenaKartu>
 
-        <Tombol warna="#1A1033" className="mt-auto" onClick={simpanDanLanjut}>
+        <Tombol warna="#2563EB" className="shrink-0" onClick={simpanDanLanjut}>
           {gi + 1 >= antrean.length ? '🏆 Lihat Hasil Akhir' : 'Giliran Berikutnya ➜'}
         </Tombol>
-      </Layar>
+      </ArenaLayar>
     );
   }
 
   // FASE MENGGAMBAR
   const rotasi = fullScreen && isPortrait;
   const studio = (
-    <div className={`flex h-full w-full flex-col gap-2 bg-[#64B5F6] py-2 text-[#1A1033] ${fullScreen ? 'pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))]' : 'px-2.5'}`}>
-      <div className="flex shrink-0 items-center justify-between gap-2 rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] px-3 py-1.5 shadow-[3px_3px_0_#1A1033]">
+    <div className={`flex h-full w-full flex-col gap-2 bg-slate-900 py-2 text-slate-900 ${fullScreen ? 'pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))]' : 'px-2.5'}`}>
+      <div className={`flex shrink-0 items-center justify-between gap-2 rounded-2xl border border-white/15 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md ${fullScreen ? '' : 'ml-14'}`}>
         <button
           type="button"
           onClick={() => { putarSuara('panelTap2', { volume: 0.55 }); setIntipDiKanvas((v) => !v); }}
-          className="min-w-0 rounded-xl border-2 border-[#1A1033] bg-white px-2.5 py-1 text-left active:translate-y-[1px]"
+          className="flex min-w-0 items-center gap-2 rounded-xl bg-slate-100 px-2.5 py-1 text-left transition hover:bg-slate-200 active:scale-95"
         >
-          <span className="block text-[10px] font-black leading-none opacity-65">{intipDiKanvas ? 'Ketuk sembunyikan' : '👁️ Intip kata'}</span>
-          <span className="mt-0.5 block truncate text-sm font-black text-[#5B2EFF]">
-            {intipDiKanvas ? kata : '••••••'}
-          </span>
+          {intipDiKanvas ? <EyeOff className="h-4 w-4 shrink-0 text-slate-500" /> : <Eye className="h-4 w-4 shrink-0 text-[#2563EB]" />}
+          <div className="min-w-0">
+            <span className="block text-[10px] font-bold leading-none text-slate-400">
+              {intipDiKanvas ? 'Sembunyikan' : 'Intip Kata'}
+            </span>
+            <span className="mt-0.5 block truncate text-sm font-extrabold text-[#2563EB]">
+              {intipDiKanvas ? kata : '••••••'}
+            </span>
+          </div>
         </button>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] px-2.5 py-1 text-xs font-black tabular-nums sm:text-sm">
+          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl bg-amber-100 px-2.5 py-1 text-xs font-extrabold tabular-nums text-amber-900 sm:text-sm">
             <Clock className="h-3.5 w-3.5" />
             {Math.ceil(t.sisa / 1000)}d
           </span>
           <button
             type="button"
             onClick={selesaiMenggambar}
-            className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#2EE6A6] px-2.5 text-xs font-black text-[#1A1033] active:translate-y-[1px]"
+            className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-xl bg-emerald-500 px-3 text-xs font-extrabold text-white shadow-sm active:scale-95"
           >
             <Check className="h-3.5 w-3.5" />
             <span>Selesai</span>
@@ -206,7 +226,7 @@ export default function TebakGambarOff({ pemain, opsi, meta, tambah, selesai }) 
               if (fullScreen) keluarFullScreen();
               else masukFullScreen();
             }}
-            className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#1A1033] px-2.5 text-xs font-black text-white active:translate-y-[1px]"
+            className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-xl bg-slate-900 px-2.5 text-xs font-extrabold text-white active:scale-95"
           >
             {fullScreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
             <span>{fullScreen ? 'Normal' : 'Full'}</span>
@@ -227,7 +247,7 @@ export default function TebakGambarOff({ pemain, opsi, meta, tambah, selesai }) 
 
   if (fullScreen) {
     return (
-      <div className="fixed inset-0 z-[105] overflow-hidden bg-[#1A1033]">
+      <div className="fixed inset-0 z-[105] overflow-hidden bg-slate-950">
         {rotasi ? (
           <div
             style={{
@@ -249,7 +269,7 @@ export default function TebakGambarOff({ pemain, opsi, meta, tambah, selesai }) 
   }
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-var(--bar,3.5rem))] w-full max-w-2xl flex-col overflow-hidden">
+    <div className="mx-auto flex h-full w-full max-w-2xl flex-col overflow-hidden">
       {studio}
     </div>
   );

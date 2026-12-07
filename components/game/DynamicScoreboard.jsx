@@ -258,7 +258,7 @@ export function DynamicScoreboard({ ringkas = true, bicaraMap = {} }) {
                 <Trophy className="h-5 w-5 text-amber-500" />
                 <div>
                   <h3 className="font-display text-lg font-extrabold leading-tight">Papan Skor Live</h3>
-                  <p className="text-[11px] font-semibold text-slate-500">Pembaruan real-time dari Firebase</p>
+                  <p className="text-[11px] font-semibold text-slate-500">Pembaruan skor langsung secara real-time</p>
                 </div>
               </div>
               <button

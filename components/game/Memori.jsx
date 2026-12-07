@@ -1,19 +1,20 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { usePermainan } from '@/context/PermainanContext';
-import { Layar, BarWaktu, Pesan } from '@/components/ui';
+import { Pesan } from '@/components/ui';
+import { ArenaHUD, ArenaKartu, ArenaLayar } from '@/components/game/ArenaKit';
 import { getar, putarSuara } from '@/lib/efek';
 
 const PAD = [
-  { warna: '#E53935', nama: 'Merah' },
-  { warna: '#1E88E5', nama: 'Biru' },
-  { warna: '#FDD835', nama: 'Kuning' },
-  { warna: '#43A047', nama: 'Hijau' },
-  { warna: '#8E24AA', nama: 'Ungu' },
-  { warna: '#FB8C00', nama: 'Oranye' },
-  { warna: '#EC407A', nama: 'Pink' },
-  { warna: '#00ACC1', nama: 'Cyan' },
-  { warna: '#795548', nama: 'Cokelat' },
+  { warna: '#EF4444', glow: 'rgba(239,68,68,0.65)', nama: 'Merah' },
+  { warna: '#3B82F6', glow: 'rgba(59,130,246,0.65)', nama: 'Biru' },
+  { warna: '#FACC15', glow: 'rgba(250,204,21,0.65)', nama: 'Kuning' },
+  { warna: '#22C55E', glow: 'rgba(34,197,94,0.65)', nama: 'Hijau' },
+  { warna: '#A855F7', glow: 'rgba(168,85,247,0.65)', nama: 'Ungu' },
+  { warna: '#FB923C', glow: 'rgba(251,146,60,0.65)', nama: 'Oranye' },
+  { warna: '#EC4899', glow: 'rgba(236,72,153,0.65)', nama: 'Pink' },
+  { warna: '#06B6D4', glow: 'rgba(6,182,212,0.65)', nama: 'Cyan' },
+  { warna: '#A16207', glow: 'rgba(161,98,7,0.65)', nama: 'Cokelat' },
 ];
 
 export default function Memori({ s, meta }) {
@@ -24,7 +25,6 @@ export default function Memori({ s, meta }) {
   const jumlahWarna = Math.min(PAD.length, s.jumlahWarna || 4);
   const padsAktif = PAD.slice(0, jumlahWarna);
 
-  // Animasikan urutan dari server: tiap langkah menyala `langkahMs`
   useEffect(() => {
     setMasukan([]);
     if (s.fase !== 'tonton' || !s.urutan) return;
@@ -51,7 +51,8 @@ export default function Memori({ s, meta }) {
     if (s.penonton || s.fase !== 'ulang' || !s.sayaHidup || sudahKirim) return;
     getar(22, 'impactLight');
     putarSuara('button2', { volume: 0.7, rate: 0.85 + i * 0.08 });
-    setNyala(i); setTimeout(() => setNyala(null), 180);
+    setNyala(i);
+    setTimeout(() => setNyala(null), 180);
     const baru = [...masukan, i];
     setMasukan(baru);
     if (baru.length === s.panjang) aksi('kirim', { urutan: baru });
@@ -59,26 +60,85 @@ export default function Memori({ s, meta }) {
 
   if (s.fase === 'selesai') {
     const menang = s.pemenang.some((p) => p.id === idPemain);
-    return <Layar warna={meta.warna}><Pesan emoji={menang ? '🏆' : '🧠'} judul={menang ? 'Ingatanmu tajam!' : 'Permainan selesai'} isi={`Pemenang: ${s.pemenang.map((p) => p.nama).join(', ')}`} /></Layar>;
+    return (
+      <ArenaLayar tema="neon">
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          <ArenaKartu varian="kaca" className="w-full text-center">
+            <div className="anim-pop text-6xl">{menang ? '🏆' : '🧠'}</div>
+            <h2 className="mt-3 font-display text-2xl font-extrabold text-white sm:text-3xl">
+              {menang ? 'Ingatanmu Tajam!' : 'Permainan Selesai'}
+            </h2>
+            <p className="mt-1.5 text-sm font-bold text-white/80">
+              Pemenang: {s.pemenang.map((p) => p.nama).join(', ') || '—'}
+            </p>
+          </ArenaKartu>
+        </div>
+      </ArenaLayar>
+    );
   }
 
-  const judul = s.fase === 'tonton' ? 'Perhatikan urutannya…' : s.fase === 'ulang'
-    ? (s.penonton ? '👁️ Mode Menonton' : !s.sayaHidup ? '👻 Kamu tersingkir — menonton' : sudahKirim ? 'Menunggu pemain lain…' : `Ulangi! ${masukan.length}/${s.panjang}`)
-    : s.eliminasi.length ? `Tersingkir: ${s.eliminasi.map((e) => e.nama).join(', ')}` : 'Semua benar! 🎉';
+  const judul = s.fase === 'tonton'
+    ? '👀 Perhatikan urutannya…'
+    : s.fase === 'ulang'
+      ? (s.penonton
+        ? '👁️ Mode Menonton'
+        : !s.sayaHidup
+          ? '👻 Kamu tersingkir — menonton'
+          : sudahKirim
+            ? '⏳ Menunggu pemain lain…'
+            : `⚡ Ulangi! ${masukan.length}/${s.panjang}`)
+      : s.eliminasi.length
+        ? `💥 Tersingkir: ${s.eliminasi.map((e) => e.nama).join(', ')}`
+        : '🎉 Semua benar!';
+
+  const bisaTekan = !s.penonton && s.fase === 'ulang' && s.sayaHidup && !sudahKirim;
 
   return (
-    <Layar warna={meta.warna}>
-      <p className="font-bold">Ronde {s.ronde} · {jumlahWarna} warna · {s.hidupJumlah} pemain bertahan</p>
-      <h2 className="text-center text-3xl font-black leading-tight">{judul}</h2>
-      <div className={`grid flex-1 gap-3 ${jumlahWarna > 6 ? 'grid-cols-3' : 'grid-cols-2'}`}>
-        {padsAktif.map((p, i) => (
-          <button key={p.nama} onClick={() => tekan(i)} aria-label={p.nama} disabled={s.penonton || s.fase !== 'ulang' || !s.sayaHidup || sudahKirim}
-            style={{ background: p.warna, opacity: nyala === i ? 1 : 0.45, transform: nyala === i ? 'scale(1.04)' : 'scale(1)' }}
-            className="min-h-24 rounded-3xl border-4 border-[#1A1033] shadow-[5px_5px_0_#1A1033] transition-all duration-100" />
-        ))}
+    <ArenaLayar tema="neon">
+      <ArenaHUD
+        ikon="🧠"
+        judul={meta?.nama || 'Memori Warna'}
+        sub={`Ronde ${s.ronde} · ${jumlahWarna} warna · ${s.hidupJumlah} bertahan`}
+        sisaMs={s.fase === 'ulang' ? s.sisaMs : 0}
+        totalMs={s.fase === 'ulang' ? 6000 + s.panjang * 1800 : 0}
+        versi={s._n}
+      />
+
+      <div className="shrink-0 rounded-2xl border border-white/12 bg-white/8 px-4 py-2 text-center backdrop-blur-md">
+        <h2 className="font-display text-lg font-extrabold leading-tight text-white sm:text-xl">
+          {judul}
+        </h2>
       </div>
-      {s.fase === 'ulang' && <BarWaktu sisaMs={s.sisaMs} totalMs={6000 + s.panjang * 1800} versi={s._n} />}
-    </Layar>
+
+      <div className={`grid min-h-0 flex-1 gap-3 ${jumlahWarna > 6 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        {padsAktif.map((p, i) => {
+          const aktif = nyala === i;
+          return (
+            <button
+              key={p.nama}
+              type="button"
+              onClick={() => tekan(i)}
+              aria-label={p.nama}
+              disabled={!bisaTekan}
+              style={{
+                background: p.warna,
+                opacity: aktif ? 1 : 0.42,
+                transform: aktif ? 'scale(1.03)' : 'scale(1)',
+                boxShadow: aktif
+                  ? `0 0 36px ${p.glow}, inset 0 0 18px rgba(255,255,255,0.55)`
+                  : 'inset 0 2px 10px rgba(255,255,255,0.2)',
+              }}
+              className="min-h-0 rounded-3xl border border-white/25 transition-all duration-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/60 disabled:cursor-default"
+            />
+          );
+        })}
+      </div>
+
+      {s.fase === 'tonton' && (
+        <p className="shrink-0 text-center text-xs font-bold text-white/65">
+          Fokus pada urutan cahaya & nada sebelum giliran mengulang!
+        </p>
+      )}
+    </ArenaLayar>
   );
 }
-

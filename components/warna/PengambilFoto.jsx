@@ -1,17 +1,18 @@
 'use client';
-// Bidik benda → jepret → kirim. Kemiripan TIDAK ditampilkan di sini: hasil baru muncul setelah semua pemain selesai dan sistem mengecek.
-//
-// Revisi (sesuai permintaan):
-//   • Jendela foto (video) jadi KOTAK (aspect-square), bukan memanjang seperti sebelumnya.
-//   • Kotak putih (titik bidik) diperbesar (h-24 w-24 = 96px, sebelumnya 48px).
-//   • Border kotak putih & latar belakang area kamera ikut warna target (`warnaTarget`) — bukan putih statis.
-//     Saat kotak diarahkan ke benda, area kamera akan "berwarna" mengikuti target → membantu pemain menyamakan.
+// Bidik benda → jepret → kirim (FULL LAYAR). Kemiripan TIDAK ditampilkan di sini: hasil baru muncul setelah semua pemain selesai dan sistem mengecek.
 import { useEffect, useRef, useState } from 'react';
+import { Camera, RefreshCw, RotateCcw, Send } from 'lucide-react';
 import { useKamera } from '@/hooks/useKamera';
-import { Tombol } from '@/components/ui';
 import { putarSuara, getar, preloadSuara } from '@/lib/efek';
 
-export default function PengambilFoto({ onKirim, kirimLabel = 'Kirim foto ✅', batas, warnaTarget, tanpaBidik = false }) {
+export default function PengambilFoto({
+  onKirim,
+  kirimLabel = 'Kirim Foto',
+  batas,
+  overlayAtas,
+  warnaTarget,
+  tanpaBidik = false,
+}) {
   const kamera = useKamera();
   const [hasil, setHasil] = useState(null); // { hex, foto }
   const [kilat, setKilat] = useState(false);
@@ -19,72 +20,160 @@ export default function PengambilFoto({ onKirim, kirimLabel = 'Kirim foto ✅', 
   const inputFile = useRef(null);
 
   useEffect(() => { preloadSuara('camera'); kamera.mulai(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const efekJepret = () => { setKilat(true); putarSuara('camera', { volume: 0.95 }); getar(35); setTimeout(() => setKilat(false), 180); };
-  const jepret = () => { const h = kamera.jepret(efekJepret); if (h) setHasil(h); };
-  const dariFile = async (e) => { const f = e.target.files?.[0]; if (!f) return; const h = await kamera.dariFile(f); if (h) { efekJepret(); setHasil(h); } e.target.value = ''; };
+  const efekJepret = () => {
+    setKilat(true);
+    putarSuara('camera', { volume: 0.95 });
+    getar(35);
+    setTimeout(() => setKilat(false), 180);
+  };
+  const jepret = () => {
+    const h = kamera.jepret(efekJepret);
+    if (h) setHasil(h);
+  };
+  const dariFile = async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const h = await kamera.dariFile(f);
+    if (h) { efekJepret(); setHasil(h); }
+    e.target.value = '';
+  };
 
-  // Warna border & glow kotak bidik = warna target (bila ada). Bila tak ada, default putih.
-  const warnaBorder = warnaTarget || '#FFFFFF';
-  // Warna teks petunjuk di atas video: kontras dengan warna target.
-  const teksGelap = warnaTarget && (() => { try { const h = warnaTarget.replace('#', ''); const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16); return (r * 299 + g * 587 + b * 114) / 1000 > 150; } catch { return false; } })();
+  const warnaBorder = warnaTarget || '#38BDF8';
 
   if (hasil) {
     return (
-      <div className="flex flex-1 flex-col gap-3">
-        {/* Foto utuh termasuk area di luar kotak putih ikut terfoto & terlihat */}
-        <div className="relative mx-auto aspect-square w-full max-w-sm items-center justify-center overflow-hidden rounded-2xl border-4 bg-black" style={{ borderColor: warnaBorder, boxShadow: `0 0 0 3px ${warnaTarget ? warnaTarget + '40' : '#1A1033'}` }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={hasil.foto} alt="Hasil foto" className="h-full w-full object-contain" />
-          {!tanpaBidik && (
-            <div className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-md border-4 shadow-[0_0_0_3px_rgba(0,0,0,0.5)]" style={{ borderColor: warnaBorder }} aria-hidden />
-          )}
+      <div className="relative h-full w-full overflow-hidden bg-slate-950">
+        {/* Foto hasil full layar */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={hasil.foto} alt="Hasil foto" className="h-full w-full object-cover" />
+
+        {overlayAtas && (
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-end pl-16 pr-4 pt-[max(0.6rem,env(safe-area-inset-top))]">
+            <div className="pointer-events-auto">{overlayAtas}</div>
+          </div>
+        )}
+
+        {!tanpaBidik && (
+          <div
+            className="pointer-events-none absolute left-1/2 top-1/2 h-32 w-32 -translate-x-1/2 -translate-y-1/2 rounded-3xl border-4 shadow-[0_0_0_9999px_rgba(0,0,0,0.28)] sm:h-40 sm:w-40"
+            style={{ borderColor: warnaBorder }}
+            aria-hidden
+          />
+        )}
+
+        <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2.5 bg-gradient-to-t from-slate-950/92 via-slate-950/65 to-transparent px-4 pb-[max(1.1rem,env(safe-area-inset-bottom))] pt-10">
+          <p className="mx-auto rounded-full bg-slate-950/70 px-4 py-1 text-center text-xs font-extrabold text-white backdrop-blur-md">
+            {tanpaBidik ? 'Siap dinilai teman-teman' : 'Kotak tengah = warna yang diukur'}
+          </p>
+          <div className="mx-auto grid w-full max-w-lg grid-cols-2 gap-3">
+            <button
+              type="button"
+              disabled={sedangKirim}
+              onClick={() => { putarSuara('reset', { volume: 0.7 }); setHasil(null); }}
+              className="inline-flex min-h-[54px] items-center justify-center gap-2 rounded-2xl border border-white/25 bg-white px-4 py-3 text-base font-extrabold text-slate-900 shadow-lg transition active:scale-95 disabled:opacity-50"
+            >
+              <RotateCcw className="h-4 w-4" />
+              <span>Ulangi</span>
+            </button>
+            <button
+              type="button"
+              disabled={sedangKirim}
+              onClick={() => {
+                if (sedangKirim) return;
+                setSedangKirim(true);
+                putarSuara('takeClose', { volume: 0.75 });
+                onKirim(hasil);
+              }}
+              className="inline-flex min-h-[54px] items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 py-3 text-base font-extrabold text-white shadow-[0_8px_24px_-4px_rgba(16,185,129,0.65)] transition hover:bg-emerald-400 active:scale-95 disabled:opacity-50"
+            >
+              <Send className="h-4 w-4" />
+              <span>{sedangKirim ? 'Mengirim…' : kirimLabel}</span>
+            </button>
+          </div>
+          {batas && <div className="mx-auto w-full max-w-lg">{batas}</div>}
         </div>
-        <p className="text-center text-sm font-bold">
-          {tanpaBidik
-            ? 'Foto barang sudah siap dikirim untuk dinilai teman-teman.'
-            : 'Seluruh gambar ikut terfoto! Kotak tengah = titik warna yang diukur.'}
-        </p>
-        <div className="grid grid-cols-2 gap-3">
-          <Tombol cepat tanpaSuara warna="#FFFFFF" terang={false} disabled={sedangKirim} className="!py-4 !text-xl" onClick={() => { putarSuara('reset', { volume: 0.7 }); setHasil(null); }}>🔄 Ulangi</Tombol>
-          <Tombol cepat tanpaSuara warna="#1A1033" disabled={sedangKirim} className="!py-4 !text-xl" onClick={() => {
-            if (sedangKirim) return;
-            setSedangKirim(true);
-            putarSuara('takeClose', { volume: 0.75 });
-            onKirim(hasil);
-          }}>{sedangKirim ? 'Mengirim…' : kirimLabel}</Tombol>
-        </div>
-        {batas}
       </div>
     );
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-3">
-      <div className="relative mx-auto aspect-square w-full max-w-sm items-center justify-center overflow-hidden rounded-2xl border-4 bg-black" style={{ borderColor: warnaBorder }}>
-        <video ref={kamera.pasangVideo} playsInline muted autoPlay className={`h-full w-full object-cover ${kamera.status === 'siap' ? '' : 'hidden'}`} />
-        {kilat && <div className="absolute inset-0 bg-white" />}
-        {kamera.status === 'siap' && (
-          <>
-            {!tanpaBidik && (
-              <div className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-md border-4 shadow-[0_0_0_3px_rgba(0,0,0,0.5)]" style={{ borderColor: warnaBorder }} aria-hidden />
-            )}
-            <p className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-sm font-black [text-shadow:0_1px_3px_#000]" style={{ color: teksGelap ? '#1A1033' : '#fff' }}>
-              {tanpaBidik ? 'Arahkan kamera ke barangnya' : 'Arahkan kotak ke bendanya'}
-            </p>
-          </>
-        )}
-        {kamera.status === 'minta' && <p className="p-6 text-center font-bold text-white">Menyiapkan kamera…</p>}
-        {kamera.status === 'galat' && (
-          <div className="flex flex-col items-center gap-3 p-6 text-center text-white">
-            <p className="font-bold">Gunakan kamera bawaan perangkat untuk mengambil foto:</p>
-            <Tombol cepat warna="#FFE14D" terang={false} kecil onClick={() => inputFile.current?.click()}>📷 Buka kamera HP</Tombol>
-            <Tombol cepat warna="#FFFFFF" terang={false} kecil onClick={kamera.mulai}>Coba kamera langsung</Tombol>
-          </div>
-        )}
-      </div>
+    <div className="relative h-full w-full overflow-hidden bg-slate-950">
+      <video
+        ref={kamera.pasangVideo}
+        playsInline
+        muted
+        autoPlay
+        className={`h-full w-full object-cover ${kamera.status === 'siap' ? '' : 'hidden'}`}
+      />
+      {kilat && <div className="absolute inset-0 z-30 bg-white" />}
+
+      {overlayAtas && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-end pl-16 pr-4 pt-[max(0.6rem,env(safe-area-inset-top))]">
+          <div className="pointer-events-auto">{overlayAtas}</div>
+        </div>
+      )}
+
+      {kamera.status === 'siap' && !tanpaBidik && (
+        <div
+          className="pointer-events-none absolute left-1/2 top-1/2 h-32 w-32 -translate-x-1/2 -translate-y-1/2 rounded-3xl border-4 shadow-[0_0_0_9999px_rgba(0,0,0,0.24)] sm:h-40 sm:w-40"
+          style={{ borderColor: warnaBorder }}
+          aria-hidden
+        />
+      )}
+
+      {kamera.status === 'minta' && (
+        <div className="absolute inset-0 grid place-items-center p-6 text-center">
+          <p className="rounded-2xl bg-white/10 px-5 py-3 text-base font-bold text-white/85 backdrop-blur-md">
+            Menyiapkan kamera…
+          </p>
+        </div>
+      )}
+
+      {kamera.status === 'galat' && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-white">
+          <p className="max-w-sm text-sm font-bold text-white/85 sm:text-base">
+            Kamera langsung tidak tersedia. Gunakan kamera bawaan perangkat:
+          </p>
+          <button
+            type="button"
+            onClick={() => inputFile.current?.click()}
+            className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-amber-400 px-6 py-3 text-base font-extrabold text-slate-950 shadow-lg active:scale-95"
+          >
+            <Camera className="h-5 w-5" />
+            <span>Buka Kamera HP</span>
+          </button>
+          <button
+            type="button"
+            onClick={kamera.mulai}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl bg-white/15 px-4 py-2 text-sm font-bold text-white hover:bg-white/25"
+          >
+            <RefreshCw className="h-4 w-4" />
+            <span>Coba kamera langsung</span>
+          </button>
+        </div>
+      )}
+
       <input ref={inputFile} type="file" accept="image/*" capture="environment" className="hidden" onChange={dariFile} />
-      <Tombol cepat warna="#1A1033" className="!py-5 !text-3xl" disabled={kamera.status !== 'siap'} onClick={jepret}>📸 Jepret!</Tombol>
-      {batas}
+
+      <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2.5 bg-gradient-to-t from-slate-950/92 via-slate-950/65 to-transparent px-4 pb-[max(1.1rem,env(safe-area-inset-bottom))] pt-10">
+        {kamera.status === 'siap' && (
+          <p className="mx-auto rounded-full bg-slate-950/70 px-4 py-1 text-center text-xs font-extrabold text-white backdrop-blur-md">
+            {tanpaBidik ? 'Arahkan lensa ke barangnya' : 'Paskan benda di kotak bidik'}
+          </p>
+        )}
+        <div className="mx-auto flex w-full max-w-lg flex-col gap-2.5">
+          <button
+            type="button"
+            disabled={kamera.status !== 'siap'}
+            onClick={jepret}
+            className="inline-flex min-h-[58px] w-full items-center justify-center gap-2 rounded-2xl bg-[#2563EB] px-6 py-3 font-display text-lg font-extrabold text-white shadow-[0_10px_28px_-6px_rgba(37,99,235,0.7)] transition hover:bg-blue-500 active:scale-[0.97] disabled:opacity-45"
+          >
+            <Camera className="h-5 w-5" />
+            <span>Jepret Foto</span>
+          </button>
+          {batas}
+        </div>
+      </div>
     </div>
   );
 }

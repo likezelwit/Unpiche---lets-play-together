@@ -6,7 +6,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Lock, Send, Clock } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
-import { Layar, BarWaktu, Kartu, Pesan, Detik } from '@/components/ui';
+import { Detik } from '@/components/ui';
+import { ArenaHUD, ArenaKartu, ArenaLayar } from '@/components/game/ArenaKit';
 import { useSisaMs } from '@/hooks/useSisaMs';
 import KanvasGambar, { KanvasTampil, strokesKeDataUrl } from '@/components/gambar/KanvasGambar';
 import { putarSuara } from '@/lib/efek';
@@ -140,58 +141,67 @@ export default function GambarCepat({ s, meta }) {
   if (s.fase === 'selesai') {
     const daftar = s.rekap || [];
     return (
-      <Layar warna={meta.warna}>
-        <Pesan emoji="⚡" judul="Penilaian Selesai!" isi={`Kata: "${s.kata}"`} />
-        <Kartu className="flex flex-col gap-2">
-          <p className="text-sm font-black">⭐ Peringkat Karya Terbaik</p>
+      <ArenaLayar tema="studio">
+        <ArenaHUD gelap={false} ikon="⚡" judul="Penilaian Selesai!" sub={`Kata: "${s.kata}"`} />
+        <ArenaKartu className="no-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto !p-3.5">
+          <p className="shrink-0 text-xs font-extrabold uppercase tracking-wider text-slate-400">⭐ Peringkat Karya Terbaik</p>
           {daftar
             .slice()
             .sort((a, b) => b.rata - a.rata)
             .map((r, i) => (
-              <div key={r.id} className="flex items-center justify-between rounded-xl border-2 border-[#1A1033] bg-[#FFF8E7] px-3 py-2 text-sm font-black">
+              <div
+                key={r.id}
+                className={`flex items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm font-extrabold ${
+                  i === 0 ? 'bg-amber-50 text-amber-900 ring-1 ring-amber-200' : 'bg-slate-50 text-slate-900'
+                }`}
+              >
                 <span>{i + 1}. {r.nama}</span>
-                <span className="tabular-nums">⭐ {r.rata}/5</span>
+                <span className="tabular-nums text-amber-600">⭐ {r.rata}/5</span>
               </div>
             ))}
-        </Kartu>
-      </Layar>
+        </ArenaKartu>
+      </ArenaLayar>
     );
   }
 
   // ───────────── FASE NILAI (10 detik per gambar, 0–5 bintang, karya sendiri bar bintang hilang) ─────────────
   if (s.fase === 'nilai') {
     return (
-      <Layar warna={meta.warna}>
-        <div className="flex items-center justify-between gap-2">
-          <span className="rounded-full border-2 border-[#1A1033] bg-white px-3 py-1 text-xs font-black tabular-nums">
-            Karya {s.urutanKe}/{s.totalGambar}
-          </span>
-          <span className="rounded-full border-2 border-[#1A1033] bg-[#FFE14D] px-3 py-1 text-xs font-black">
-            Kata: {s.kata}
-          </span>
+      <ArenaLayar tema="studio">
+        <ArenaHUD
+          gelap={false}
+          ikon="🎨"
+          judul={`Karya ${s.targetNama}`}
+          sub={`Karya ${s.urutanKe}/${s.totalGambar} · Kata: ${s.kata}`}
+          kanan={
+            <span className="rounded-xl bg-slate-100 px-2.5 py-1 text-[11px] font-extrabold tabular-nums text-slate-600">
+              {s.sudahNilai}/{s.totalPenilai} nilai
+            </span>
+          }
+          sisaMs={s.sisaMs}
+          totalMs={10000}
+          versi={s._n}
+        />
+
+        <div className="min-h-0 flex-1">
+          <KanvasTampil strokes={s.targetStrokes} className="h-full w-full" />
         </div>
-
-        <Kartu className="flex flex-col gap-2 !p-3">
-          <div className="flex items-center justify-between">
-            <p className="text-lg font-black">🎨 Karya {s.targetNama}</p>
-            <span className="text-xs font-bold tabular-nums opacity-70">{s.sudahNilai}/{s.totalPenilai} menilai</span>
-          </div>
-          <KanvasTampil strokes={s.targetStrokes} className="aspect-[16/10] w-full" />
-        </Kartu>
-
-        <BarWaktu sisaMs={s.sisaMs} totalMs={10000} versi={s._n} />
 
         {/* Gambar sendiri tidak bisa dinilai sendiri → bar bintang otomatis hilang! */}
         {s.targetPemilik ? (
-          <Kartu className="bg-[#FFE14D] text-center">
-            <p className="text-base font-black">🖌️ Ini gambar buatanmu sendiri!</p>
-            <p className="text-xs font-bold opacity-80">Teman-teman sedang memberi bintang untuk karyamu.</p>
-          </Kartu>
+          <div className="shrink-0 rounded-3xl border border-amber-200 bg-amber-50 p-3.5 text-center text-amber-950 shadow-sm">
+            <p className="text-sm font-extrabold sm:text-base">🖌️ Ini gambar buatanmu sendiri!</p>
+            <p className="text-xs font-semibold opacity-75">Teman-teman sedang memberi bintang untuk karyamu.</p>
+          </div>
         ) : s.penonton ? (
-          <Kartu className="text-center text-sm font-black">👁️ Mode menonton</Kartu>
+          <div className="shrink-0 rounded-2xl bg-white p-3 text-center text-sm font-extrabold text-slate-700 shadow-sm">
+            👁️ Mode menonton
+          </div>
         ) : (
-          <Kartu className="flex flex-col gap-2 text-center">
-            <p className="text-sm font-black">Beri bintang untuk karya {s.targetNama} (0–5 ⭐)</p>
+          <ArenaKartu className="flex shrink-0 flex-col gap-2 !p-3 text-center">
+            <p className="text-xs font-extrabold text-slate-700 sm:text-sm">
+              Beri bintang untuk karya {s.targetNama} (0–5 ⭐)
+            </p>
             <div className="grid grid-cols-6 gap-1.5">
               {[0, 1, 2, 3, 4, 5].map((b) => {
                 const aktif = s.suaraSaya === b;
@@ -203,43 +213,43 @@ export default function GambarCepat({ s, meta }) {
                       putarSuara('selectBlobby', { volume: 0.7, rate: 0.9 + b * 0.05 });
                       aksi('nilai', { bintang: b });
                     }}
-                    className={`flex min-h-[52px] flex-col items-center justify-center rounded-xl border-4 border-[#1A1033] text-sm font-black transition active:translate-y-[2px] ${
-                      aktif ? 'bg-[#FFE14D] shadow-[3px_3px_0_#1A1033]' : 'bg-white'
+                    className={`flex min-h-[48px] flex-col items-center justify-center rounded-2xl border text-xs font-extrabold transition active:scale-90 sm:min-h-[52px] sm:text-sm ${
+                      aktif
+                        ? 'border-amber-400 bg-amber-300 text-slate-950 shadow-md'
+                        : 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100'
                     }`}
                   >
-                    <span className="text-base">{b === 0 ? '🚫' : '⭐'}</span>
+                    <span className="text-sm sm:text-base">{b === 0 ? '🚫' : '⭐'}</span>
                     <span>{b}</span>
                   </button>
                 );
               })}
             </div>
             {s.suaraSaya !== null && (
-              <p className="text-xs font-black text-[#15803D]">✅ Kamu memberi {s.suaraSaya} bintang!</p>
+              <p className="text-xs font-extrabold text-emerald-600">✅ Kamu memberi {s.suaraSaya} bintang!</p>
             )}
-          </Kartu>
+          </ArenaKartu>
         )}
-      </Layar>
+      </ArenaLayar>
     );
   }
 
   // ───────────── FASE MENGGAMBAR: LANGSUNG FULLSCREEN & LANDSCAPE ─────────────
   const rotasi = isPortrait;
   const studio = (
-    <div className="flex h-full w-full flex-col gap-2 bg-[#FF8A65] py-2 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] text-[#1A1033]">
-      {/* Bar Atas: KATA (kiri) · SUBMIT/KIRIM (tengah, terkunci s/d separuh waktu) · WAKTU (kanan) */}
-      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] px-3 py-1.5 shadow-[3px_3px_0_#1A1033]">
-        {/* KIRI: Kata yang harus digambar */}
+    <div className="flex h-full w-full flex-col gap-2 bg-slate-900 py-2 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] text-slate-900">
+      {/* Bar Atas: KATA (kiri) · SUBMIT/KIRIM (tengah) · WAKTU (kanan) */}
+      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-2xl border border-white/15 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md">
         <div className="min-w-0 text-left">
-          <span className="block text-[10px] font-black uppercase leading-none opacity-65">Kata</span>
-          <p className="mt-0.5 truncate text-sm font-black leading-tight text-[#5B2EFF] sm:text-base">{s.kata}</p>
+          <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Kata</span>
+          <p className="truncate font-display text-sm font-extrabold leading-tight text-[#2563EB] sm:text-base">{s.kata}</p>
         </div>
 
-        {/* TENGAH: Submit / Kirim */}
         <div className="flex justify-center">
           {s.penonton ? (
-            <span className="whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] px-3 py-1 text-xs font-black">👁️ Menonton</span>
+            <span className="whitespace-nowrap rounded-xl bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-900">👁️ Menonton</span>
           ) : s.sayaKirim ? (
-            <span className="whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#2EE6A6] px-3 py-1.5 text-xs font-black tabular-nums">
+            <span className="whitespace-nowrap rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-extrabold tabular-nums text-white">
               ✅ Terkirim ({s.sudahKirim?.length ?? 0})
             </span>
           ) : (
@@ -247,22 +257,21 @@ export default function GambarCepat({ s, meta }) {
               type="button"
               disabled={terkunci}
               onClick={kirimGambar}
-              className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#1A1033] px-3.5 text-xs font-black shadow-[2px_2px_0_#1A1033] transition active:translate-y-[1px] sm:text-sm ${
+              className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-extrabold shadow-sm transition active:scale-95 sm:text-sm ${
                 terkunci
-                  ? 'cursor-not-allowed bg-slate-200 text-slate-600 opacity-85 shadow-none'
-                  : 'bg-[#2EE6A6] text-[#1A1033]'
+                  ? 'cursor-not-allowed bg-slate-200 text-slate-500 shadow-none'
+                  : 'bg-emerald-500 text-white hover:bg-emerald-400'
               }`}
             >
               {terkunci ? <Lock className="h-3.5 w-3.5 shrink-0" /> : <Send className="h-3.5 w-3.5 shrink-0" />}
-              <span className="tabular-nums">{terkunci ? `Kirim (${Math.ceil(kunciSisaMs / 1000)}d)` : 'Submit / Kirim'}</span>
+              <span className="tabular-nums">{terkunci ? `Kirim (${Math.ceil(kunciSisaMs / 1000)}d)` : 'Kirim Karya'}</span>
             </button>
           )}
         </div>
 
-        {/* KANAN: Waktu */}
         <div className="flex flex-col items-end text-right">
-          <span className="text-[10px] font-black uppercase leading-none opacity-65">Waktu</span>
-          <span className="mt-0.5 inline-flex items-center gap-1 whitespace-nowrap rounded-lg border-2 border-[#1A1033] bg-[#FFE14D] px-2.5 py-0.5 text-xs font-black tabular-nums sm:text-sm">
+          <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Waktu</span>
+          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold tabular-nums text-amber-900 sm:text-sm">
             <Clock className="h-3.5 w-3.5 shrink-0" />
             <Detik sisaMs={s.sisaMs} versi={s._n} />d
           </span>
@@ -271,9 +280,9 @@ export default function GambarCepat({ s, meta }) {
 
       {/* Kanvas + Alat di SISI KIRI */}
       {s.sayaKirim ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl border-4 border-[#1A1033] bg-white p-4 text-center shadow-[4px_4px_0_#1A1033]">
-          <p className="text-2xl font-black text-[#15803D]">🎉 Gambarmu sudah terkirim!</p>
-          <p className="text-sm font-bold opacity-75">Menunggu teman lain selesai menggambar sebelum sesi penilaian bintang.</p>
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-3xl border border-slate-200 bg-white p-4 text-center shadow-lg">
+          <p className="font-display text-2xl font-extrabold text-emerald-600">🎉 Gambarmu Terkirim!</p>
+          <p className="text-sm font-semibold text-slate-500">Menunggu teman lain selesai sebelum sesi penilaian bintang.</p>
           <KanvasTampil strokes={lokalStrokes} className="aspect-[16/10] max-h-[60%] w-auto" />
         </div>
       ) : (
@@ -298,7 +307,7 @@ export default function GambarCepat({ s, meta }) {
   );
 
   return (
-    <div className="fixed inset-0 z-[105] overflow-hidden bg-[#1A1033]">
+    <div className="fixed inset-0 z-[105] overflow-hidden bg-slate-950">
       {rotasi ? (
         <div
           style={{

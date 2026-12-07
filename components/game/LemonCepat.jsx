@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Citrus, CupSoda, Droplets, Flame, Hand, Shuffle, Snowflake, Sparkles } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
-import { Layar, BarWaktu, Kartu, Pesan, Detik } from '@/components/ui';
+import { Detik } from '@/components/ui';
+import { ArenaHUD, ArenaKartu, ArenaLayar } from '@/components/game/ArenaKit';
 import ComboStreak from '@/components/ui/ComboStreak';
 import { RESEP_LEMON, STASIUN_LEMON, URUTAN_BAKU } from '@/engine/games/lemonCepat.js';
 import { getar, putarSuara } from '@/lib/efek';
@@ -71,24 +72,24 @@ export function ArenaLemon({
   const diacak = urutanTombol.some((id, idx) => id !== URUTAN_BAKU[idx]);
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex min-h-0 flex-1 flex-col justify-between gap-2">
       {/* Tiket Pesanan Dinamis */}
-      <div className="rounded-2xl border-4 border-[#1A1033] bg-white p-2.5 shadow-[4px_4px_0_#1A1033]">
-        <div className="mb-2 flex items-center justify-between gap-2">
+      <div className="shrink-0 rounded-2xl border border-slate-200 bg-white/95 p-2.5 text-slate-900 shadow-sm backdrop-blur-md">
+        <div className="mb-1.5 flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
-            <span className="text-lg">{resep?.ikon || '🍋'}</span>
-            <p className="truncate text-xs font-black sm:text-sm">
+            <span className="text-base">{resep?.ikon || '🍋'}</span>
+            <p className="truncate text-xs font-extrabold sm:text-sm">
               Order #{cup + 1}: {resep?.nama || 'Es Lemon'}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
             {diacak && (
-              <span className="inline-flex items-center gap-0.5 rounded-full border-2 border-[#1A1033] bg-[#FF5CA8] px-2 py-0.5 text-[10px] font-black text-white">
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-extrabold text-white">
                 <Shuffle className="h-3 w-3" />
                 <span>Acak!</span>
               </span>
             )}
-            <span className="rounded-full border-2 border-[#1A1033] bg-[#FFE14D] px-2 py-0.5 text-[10px] font-black">
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
               +{resep?.poin || 2} pts
             </span>
           </div>
@@ -101,18 +102,18 @@ export function ArenaLemon({
             return (
               <div
                 key={`${l.id}_${idx}`}
-                className={`inline-flex items-center gap-1 rounded-xl border-2 border-[#1A1033] px-2 py-1 text-[11px] font-black tabular-nums transition ${
+                className={`inline-flex items-center gap-1 rounded-xl px-2 py-0.5 text-[10px] font-extrabold tabular-nums transition sm:text-[11px] ${
                   aktif
-                    ? 'bg-[#FFE14D] text-[#1A1033] shadow-[2px_2px_0_#1A1033]'
+                    ? 'bg-amber-300 text-slate-950 shadow-sm ring-1 ring-amber-400'
                     : selesai
-                      ? 'bg-[#2EE6A6] text-[#1A1033]'
-                      : 'bg-[#FFF8E7] text-[#1A1033]/55'
+                      ? 'bg-emerald-500 text-white'
+                      : 'bg-slate-100 text-slate-500'
                 }`}
               >
                 <span>{selesai ? '✓' : `${idx + 1}.`}</span>
                 <span>{l.label}</span>
                 {l.target > 1 && (
-                  <span className="rounded bg-white/80 px-1 text-[10px]">
+                  <span className="rounded bg-black/10 px-1 text-[9px]">
                     {selesai ? `${l.target}/${l.target}` : aktif ? `${ketuk}/${l.target}` : `×${l.target}`}
                   </span>
                 )}
@@ -123,14 +124,14 @@ export function ArenaLemon({
       </div>
 
       {/* Meja Racik Visual */}
-      <Kartu className={`relative flex flex-col items-center gap-2.5 overflow-hidden !bg-[#FFFDF5] py-3 ${goyang ? 'anim-goyang' : ''}`}>
-        <div className="flex w-full items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full border-2 border-[#1A1033] bg-[#FFE14D] px-3 py-1 text-xs font-black tabular-nums">
+      <div className={`relative flex min-h-0 flex-1 flex-col items-center justify-between gap-1.5 overflow-hidden rounded-3xl border border-slate-200/90 bg-white/95 p-3 text-slate-900 shadow-lg ${goyang ? 'anim-goyang' : ''}`}>
+        <div className="flex w-full shrink-0 items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums text-amber-900">
             <CupSoda className="h-3.5 w-3.5" />
             <span>{cup} Cup Jadi</span>
           </span>
           {tingkat === 'rush' && (
-            <span className="inline-flex items-center gap-1 rounded-full border-2 border-[#1A1033] bg-[#FF5CA8] px-2.5 py-0.5 text-[11px] font-black text-white">
+            <span className="inline-flex items-center gap-1 rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-extrabold text-white">
               <Flame className="h-3 w-3" />
               <span>RUSH</span>
             </span>
@@ -139,45 +140,44 @@ export function ArenaLemon({
         </div>
 
         {/* Ilustrasi Cup Dinamis */}
-        <div className="relative my-0.5 flex h-36 w-full flex-col items-center justify-end">
+        <div className="relative flex h-28 w-full flex-col items-center justify-end sm:h-32">
           {baruSelesai && (
-            <div className="anim-naik pointer-events-none absolute top-0 z-20 inline-flex items-center gap-1 rounded-full border-2 border-[#1A1033] bg-[#2EE6A6] px-3 py-1 text-xs font-black text-[#1A1033] shadow-[2px_2px_0_#1A1033]">
+            <div className="anim-naik pointer-events-none absolute top-0 z-20 inline-flex items-center gap-1 rounded-full bg-emerald-500 px-3 py-1 text-xs font-extrabold text-white shadow-md">
               <Sparkles className="h-3.5 w-3.5" />
               <span>Pesanan Selesai!</span>
             </div>
           )}
 
           {tumpah && (
-            <div className="anim-pop pointer-events-none absolute top-0 z-20 rounded-full border-2 border-[#1A1033] bg-[#FF5CA8] px-3 py-1 text-xs font-black text-white shadow-[2px_2px_0_#1A1033]">
+            <div className="anim-pop pointer-events-none absolute top-0 z-20 rounded-full bg-rose-500 px-3 py-1 text-xs font-extrabold text-white shadow-md">
               💦 Tumpah! Ulangi cup ini dari awal!
             </div>
           )}
 
           {!sudahCup ? (
-            <div className="flex h-24 w-24 flex-col items-center justify-center rounded-b-3xl rounded-t-xl border-4 border-dashed border-[#1A1033]/40 bg-[#FFF8E7] text-center">
-              <CupSoda className="h-6 w-6 opacity-45" />
-              <span className="mt-1 px-1 text-[10px] font-black opacity-60">1. Ambil Cup</span>
+            <div className="flex h-24 w-24 flex-col items-center justify-center rounded-b-3xl rounded-t-xl border-2 border-dashed border-slate-300 bg-slate-50 text-center">
+              <CupSoda className="h-6 w-6 text-slate-400" />
+              <span className="mt-1 px-1 text-[10px] font-extrabold text-slate-500">1. Ambil Cup</span>
             </div>
           ) : (
             <div className="relative flex flex-col items-center">
               {sudahTutup ? (
                 <div className="anim-pop relative -mb-1 flex flex-col items-center">
-                  <div className="h-4 w-2.5 -rotate-12 rounded-t-full border-2 border-[#1A1033] bg-[#FF5CA8]" />
-                  <div className="h-5 w-24 rounded-t-full border-4 border-[#1A1033] bg-[#E0F2FE]" />
+                  <div className="h-4 w-2.5 -rotate-12 rounded-t-full border-2 border-slate-800 bg-rose-400" />
+                  <div className="h-5 w-24 rounded-t-full border-2 border-slate-800 bg-sky-100" />
                 </div>
               ) : (
-                <div className="h-2.5 w-24 rounded-full border-[3px] border-[#1A1033] bg-white" />
+                <div className="h-2.5 w-24 rounded-full border-2 border-slate-700 bg-white" />
               )}
 
-              <div className="relative h-24 w-24 overflow-hidden rounded-b-3xl border-4 border-[#1A1033] bg-white shadow-[4px_4px_0_#1A1033]">
-                {/* Lapisan Jus Lemon + Madu */}
+              <div className="relative h-24 w-24 overflow-hidden rounded-b-3xl border-2 border-slate-800 bg-slate-50 shadow-md">
                 <div
-                  className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#FACC15] to-[#FEF08A] transition-all duration-150"
+                  className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-amber-400 to-yellow-200 transition-all duration-150"
                   style={{ height: `${persenJus}%` }}
                 />
                 {jumlahMadu > 0 && (
                   <div
-                    className="absolute inset-x-0 bottom-0 bg-[#F59E0B]/65 transition-all duration-150"
+                    className="absolute inset-x-0 bottom-0 bg-amber-500/65 transition-all duration-150"
                     style={{ height: `${Math.min(35, jumlahMadu * 16)}%` }}
                   />
                 )}
@@ -191,14 +191,14 @@ export function ArenaLemon({
           )}
         </div>
 
-        <div className="w-full rounded-xl border-2 border-[#1A1033] bg-[#FFE14D]/65 px-3 py-1 text-center text-xs font-black">
+        <div className="w-full rounded-xl bg-amber-100/90 px-3 py-1.5 text-center text-xs font-extrabold text-amber-950">
           Berikutnya: {MAP_STASIUN[langkahSekarang.id]?.ikon} {MAP_STASIUN[langkahSekarang.id]?.label}
           {langkahSekarang.target > 1 ? ` (${ketuk}/${langkahSekarang.target})` : ''}
         </div>
-      </Kartu>
+      </div>
 
-      {/* 6 Stasiun Bahan (Teracak pada Level Tinggi!) */}
-      <div className="grid grid-cols-2 gap-2">
+      {/* 6 Stasiun Bahan */}
+      <div className="grid shrink-0 grid-cols-3 gap-2">
         {urutanTombol.map((id) => {
           const st = MAP_STASIUN[id];
           if (!st) return null;
@@ -209,21 +209,21 @@ export function ArenaLemon({
               type="button"
               disabled={disabled}
               onClick={() => onLangkah?.(id)}
-              className={`flex min-h-[62px] items-center gap-2.5 rounded-2xl border-4 border-[#1A1033] px-3 py-2 text-left font-black transition active:translate-y-[2px] ${
+              className={`flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-2xl border px-1.5 py-1.5 text-center font-extrabold transition active:scale-95 sm:min-h-[64px] ${
                 adalahAktif
-                  ? 'bg-[#2EE6A6] text-[#1A1033] shadow-[4px_4px_0_#1A1033] ring-4 ring-[#1A1033]/15'
-                  : 'bg-white text-[#1A1033]'
+                  ? 'border-emerald-400 bg-emerald-500 text-white shadow-[0_8px_18px_-4px_rgba(16,185,129,0.5)]'
+                  : 'border-slate-200 bg-white text-slate-900 shadow-sm hover:bg-slate-50'
               }`}
             >
-              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-[#1A1033] ${adalahAktif ? 'bg-white' : 'bg-[#FFF8E7]'}`}>
-                {ikonStasiun(id, 'h-5 w-5')}
+              <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-xl ${adalahAktif ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'}`}>
+                {ikonStasiun(id, 'h-4 w-4')}
               </span>
-              <span className="min-w-0">
-                <span className="block truncate text-sm leading-tight">{st.label}</span>
-                <span className="block truncate text-[11px] font-bold opacity-75">
-                  {adalahAktif && langkahSekarang.target > 1 ? `Ketuk ${ketuk}/${langkahSekarang.target}` : st.sub}
+              <span className="w-full truncate text-[11px] leading-tight sm:text-xs">{st.label}</span>
+              {adalahAktif && langkahSekarang.target > 1 && (
+                <span className={`text-[10px] font-extrabold tabular-nums ${adalahAktif ? 'text-white/95' : 'text-slate-600'}`}>
+                  {ketuk}/{langkahSekarang.target}
                 </span>
-              </span>
+              )}
             </button>
           );
         })}
@@ -306,38 +306,41 @@ export default function LemonCepat({ s, meta }) {
 
   if (s.fase === 'selesai') {
     return (
-      <Layar warna={meta.warna}>
-        <Pesan emoji="🍋" judul="Waktu Habis!" isi="Rekap cup es lemon tercepat:" />
-        <Kartu className="flex flex-col gap-2">
+      <ArenaLayar warnaKustom="linear-gradient(180deg, #FEF9C3 0%, #FDE047 100%)" gelap={false}>
+        <ArenaHUD gelap={false} ikon="🍋" judul="Waktu Habis!" sub="Rekap cup es lemon tercepat" />
+        <ArenaKartu className="no-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto !p-3.5">
           {(s.papanRace || []).map((p, idx) => (
-            <div key={p.id} className="flex items-center justify-between rounded-xl border-2 border-[#1A1033] bg-[#FFF8E7] px-3 py-2 text-sm font-black">
+            <div
+              key={p.id}
+              className={`flex items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm font-extrabold ${
+                idx === 0 ? 'bg-amber-50 text-amber-950 ring-1 ring-amber-200' : 'bg-slate-50 text-slate-900'
+              }`}
+            >
               <span>{idx + 1}. {p.avatar} {p.nama}</span>
-              <span className="tabular-nums">🥤 {p.cup} cup · {p.skor} pts</span>
+              <span className="tabular-nums text-[#2563EB]">🥤 {p.cup} cup · {p.skor} pts</span>
             </div>
           ))}
-        </Kartu>
-      </Layar>
+        </ArenaKartu>
+      </ArenaLayar>
     );
   }
 
   return (
-    <Layar warna={meta.warna}>
-      <div className="flex items-center justify-between gap-2">
-        <span className="rounded-full border-2 border-[#1A1033] bg-white px-3 py-1 text-xs font-black">
-          🍋 Make The Lemon Quickly
-        </span>
-        <span className="rounded-full border-2 border-[#1A1033] bg-[#FFE14D] px-3 py-1 text-xs font-black tabular-nums">
-          ⏱️ <Detik sisaMs={s.sisaMs} versi={s._n} />d
-        </span>
-      </div>
-
-      <BarWaktu sisaMs={s.sisaMs} totalMs={s.totalMs || 40000} versi={s._n} />
+    <ArenaLayar warnaKustom="linear-gradient(180deg, #FEF9C3 0%, #FDE047 100%)" gelap={false}>
+      <ArenaHUD
+        gelap={false}
+        ikon="🍋"
+        judul={meta?.nama || 'Make The Lemon Quickly'}
+        sisaMs={s.sisaMs}
+        totalMs={s.totalMs || 40000}
+        versi={s._n}
+      />
 
       {s.penonton ? (
-        <Kartu className="text-center">
-          <p className="text-base font-black">👁️ Mode Pengamat</p>
-          <p className="mt-1 text-xs font-bold opacity-75">Pantau balapan barista meracik pesanan es lemon!</p>
-        </Kartu>
+        <ArenaKartu className="flex flex-1 flex-col items-center justify-center text-center">
+          <p className="text-lg font-extrabold text-slate-900">👁️ Mode Pengamat</p>
+          <p className="mt-1 text-xs font-semibold text-slate-500">Pantau balapan barista meracik pesanan es lemon!</p>
+        </ArenaKartu>
       ) : (
         <ArenaLemon
           resep={saya.resep}
@@ -355,17 +358,15 @@ export default function LemonCepat({ s, meta }) {
       )}
 
       {Array.isArray(s.papanRace) && s.papanRace.length > 0 && (
-        <Kartu className="flex flex-col gap-1.5 !p-3">
-          <p className="text-xs font-black uppercase opacity-75">🏁 Papan Balap Barista</p>
-          <div className="flex flex-wrap gap-1.5">
-            {s.papanRace.slice(0, 5).map((p) => (
-              <span key={p.id} className="rounded-full border-2 border-[#1A1033] bg-white px-2.5 py-0.5 text-xs font-black tabular-nums">
-                {p.avatar} {p.nama}: {p.cup}🥤
-              </span>
-            ))}
-          </div>
-        </Kartu>
+        <div className="no-scrollbar flex shrink-0 items-center gap-1.5 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/90 px-2.5 py-1.5 shadow-sm">
+          <span className="shrink-0 text-xs font-extrabold">🏁</span>
+          {s.papanRace.slice(0, 6).map((p) => (
+            <span key={p.id} className="shrink-0 whitespace-nowrap rounded-xl bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums text-amber-950">
+              {p.avatar} {p.nama}: {p.cup}🥤
+            </span>
+          ))}
+        </div>
       )}
-    </Layar>
+    </ArenaLayar>
   );
 }

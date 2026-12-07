@@ -173,8 +173,15 @@ export default {
         const r = peran[id];
         const tampilDiusir = s.diusir && ['hasil_vote', 'tebak_mrwhite', 'selesai'].includes(s.fase);
         const mode = isAturPeran() ? 'atur_peran' : 'klasik';
+        const durasiMs =
+          s.fase === 'peran' ? msPeran()
+          : s.fase === 'petunjuk' ? msPetunjuk()
+          : s.fase === 'voting' ? msVoting()
+          : s.fase === 'hasil_vote' ? 6000
+          : s.fase === 'tebak_mrwhite' ? 30000
+          : 9000;
         return {
-          fase: s.fase, putaran: s.putaran, sisaMs: sisa(s.berakhir), komposisi, modePeran: mode,
+          fase: s.fase, putaran: s.putaran, sisaMs: sisa(s.berakhir), durasiMs, komposisi, modePeran: mode,
           adaPenyusup: adaPenyusup(), // false → UI tak menampilkan "Penyusup" sama sekali
           petunjuk: s.petunjuk.map((p) => ({ ...p, nama: ctx.nama(p.id) })),
           pemain: ctx.pemain().map((p) => ({ id: p.id, nama: p.nama, avatar: p.avatar })),

@@ -1,8 +1,9 @@
 'use client';
 // Jujur atau Berani versi 1 HP.
 import { useRef, useState } from 'react';
-import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
+import { CheckCircle2, Flame, MessageCircle, SkipForward } from 'lucide-react';
 import ComboStreak, { hitungKelipatanCombo } from '@/components/ui/ComboStreak';
+import { ArenaHUD, ArenaKartu, ArenaLayar } from '@/components/game/ArenaKit';
 import { OperHP, acak, buatAntrean, tukarGiliranAntrean } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
 import { getar, putarSuara } from '@/lib/efek';
@@ -21,7 +22,11 @@ export default function JujurBeraniOff({ pemain, opsi, meta, tambah, selesai }) 
   const curStreak = streakRef.current[pemainIni?.id] || 0;
   const potensiPoin = hitungKelipatanCombo(curStreak + 1);
 
-  const berikut = () => { if (gi + 1 >= antrean.length) return selesai(); setGi(gi + 1); setFase('oper'); };
+  const berikut = () => {
+    if (gi + 1 >= antrean.length) return selesai();
+    setGi(gi + 1);
+    setFase('oper');
+  };
   const pilih = (j) => {
     getar(18, 'impactLight');
     putarSuara('paper', { volume: 0.7 });
@@ -64,31 +69,94 @@ export default function JujurBeraniOff({ pemain, opsi, meta, tambah, selesai }) 
       />
     );
   }
+
   if (fase === 'pilih') {
     return (
-      <Layar warna={meta.warna}>
-        <div className="flex flex-col items-center gap-2">
-          <ComboStreak streak={curStreak} compact />
+      <ArenaLayar tema="pesta">
+        <ArenaHUD
+          ikon={pemainIni.avatar}
+          judul={pemainIni.nama}
+          sub={`Giliran ${gi + 1} dari ${antrean.length}`}
+          kanan={<ComboStreak streak={curStreak} compact />}
+        />
+
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          <ArenaKartu varian="kaca" className="w-full text-center">
+            <div className="anim-pop text-5xl">🔥</div>
+            <h2 className="mt-2 font-display text-2xl font-extrabold text-white sm:text-3xl">
+              {pemainIni.nama}, Pilih!
+            </h2>
+            <p className="mt-1.5 text-sm font-semibold text-white/75">
+              Jujur menjawab pertanyaan atau Berani menjalankan tantangan?
+            </p>
+          </ArenaKartu>
         </div>
-        <Pesan emoji="🔥" judul={`${pemainIni.nama}, pilih!`} />
-        <div className="grid gap-3">
-          <Tombol warna="#5B2EFF" className="!py-8 !text-4xl" onClick={() => pilih('jujur')}>🗣️ Jujur</Tombol>
-          <Tombol warna="#FF5C5C" className="!py-8 !text-4xl" onClick={() => pilih('berani')}>⚡ Berani</Tombol>
+
+        <div className="grid shrink-0 gap-3">
+          <button
+            type="button"
+            onClick={() => pilih('jujur')}
+            className="flex min-h-[92px] items-center justify-center gap-3 rounded-3xl border border-cyan-300/40 bg-gradient-to-r from-cyan-400 to-sky-600 px-6 py-5 text-white shadow-lg transition hover:brightness-105 active:scale-[0.97]"
+          >
+            <MessageCircle className="h-8 w-8" />
+            <span className="font-display text-3xl font-extrabold">Jujur</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => pilih('berani')}
+            className="flex min-h-[92px] items-center justify-center gap-3 rounded-3xl border border-rose-300/40 bg-gradient-to-r from-rose-500 to-orange-500 px-6 py-5 text-white shadow-lg transition hover:brightness-105 active:scale-[0.97]"
+          >
+            <Flame className="h-8 w-8" />
+            <span className="font-display text-3xl font-extrabold">Berani</span>
+          </button>
         </div>
-      </Layar>
+      </ArenaLayar>
     );
   }
+
   return (
-    <Layar warna={tipe === 'jujur' ? '#B39DFF' : '#FF9A9A'}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-bold">{pemainIni.avatar} {pemainIni.nama} memilih {tipe === 'jujur' ? 'JUJUR' : 'BERANI'}</p>
-        <ComboStreak streak={curStreak} compact />
+    <ArenaLayar tema="pesta">
+      <ArenaHUD
+        ikon={pemainIni.avatar}
+        judul={pemainIni.nama}
+        sub={tipe === 'jujur' ? '💬 Mode Jujur' : '🔥 Mode Berani'}
+        kanan={<ComboStreak streak={curStreak} compact />}
+      />
+
+      <div className="flex shrink-0 items-center justify-center">
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1 text-xs font-extrabold uppercase tracking-wider shadow-sm ${
+          tipe === 'jujur' ? 'bg-cyan-400 text-slate-950' : 'bg-rose-500 text-white'
+        }`}>
+          {tipe === 'jujur' ? '🗣️ JUJUR' : '⚡ BERANI'}
+        </span>
       </div>
-      <div className="flex flex-1 items-center"><Kartu className="anim-pop w-full text-center"><p className="text-3xl font-black leading-tight">{isi}</p></Kartu></div>
-      <div className="grid grid-cols-2 gap-3">
-        <Tombol tanpaSuara warna="#FFFFFF" terang={false} onClick={() => tugas(false)}>⏭ Lewati (−1)</Tombol>
-        <Tombol tanpaSuara warna="#2EE6A6" terang={false} onClick={() => tugas(true)}>✅ Selesai (+{potensiPoin})</Tombol>
+
+      <div className="flex min-h-0 flex-1 items-center justify-center">
+        <ArenaKartu varian="kacaTerang" className="anim-pop max-h-full w-full overflow-y-auto !p-6 text-center">
+          <p className="font-display text-2xl font-extrabold leading-snug text-slate-900 sm:text-3xl">
+            {isi}
+          </p>
+        </ArenaKartu>
       </div>
-    </Layar>
+
+      <div className="grid shrink-0 grid-cols-2 gap-3 pt-1">
+        <button
+          type="button"
+          onClick={() => tugas(false)}
+          className="inline-flex min-h-[54px] items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/12 px-4 py-3 font-display text-base font-extrabold text-white transition hover:bg-white/20 active:scale-[0.97]"
+        >
+          <SkipForward className="h-4 w-4" />
+          <span>Lewati (−1)</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => tugas(true)}
+          className="inline-flex min-h-[54px] items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 py-3 font-display text-base font-extrabold text-white shadow-lg transition hover:bg-emerald-400 active:scale-[0.97]"
+        >
+          <CheckCircle2 className="h-5 w-5" />
+          <span>Selesai (+{potensiPoin})</span>
+        </button>
+      </div>
+    </ArenaLayar>
   );
 }

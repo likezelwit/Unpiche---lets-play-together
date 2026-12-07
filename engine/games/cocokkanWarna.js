@@ -1,4 +1,4 @@
-// games/cocokkanWarna.js — Cocokkan Warna: hitung mundur 3-2-1 → sistem "gacha" satu warna dari palet pilihan →
+// games/cocokkanWarna.js — Berburu Warna: hitung mundur 3-2-1 → sistem "gacha" satu warna dari palet pilihan →
 // semua pemain berburu benda berwarna itu & memotretnya → setelah semua selesai sistem MENGECEK → baru hasil (% kemiripan) muncul.
 // Klien mengirim warna rata-rata di titik bidik foto (`hex`); persen dihitung host dengan fungsi yang sama untuk semua.
 import { pilih, sisa, buatPengatur } from '../util.js';
@@ -10,7 +10,7 @@ export const MS_HITUNG = 3000, MS_GACHA = 4200, MS_CEK = 3000, MS_HASIL = 7000;
 const fotoSah = (f) => fotoDataUrlSah(f, 90000);
 
 export default {
-  id: 'cocokkan_warna', nama: 'Cocokkan Warna', emoji: '📸', warna: '#BA68C8', butuhKamera: true,
+  id: 'cocokkan_warna', nama: 'Berburu Warna', emoji: '📸', warna: '#BA68C8', butuhKamera: true,
   deskripsi: 'Sistem mengacak satu warna dari palet pilihanmu. Cari benda berwarna sama, foto, lalu sistem mengecek berapa persen cocoknya!',
   minPemain: 2, maksPemain: 20,
   opsi: { palet: Object.keys(PALET), ronde: [3, 5, 8], durasi: [30, 45, 60] }, bawaan: { palet: 'klasik', ronde: 5, durasi: 45 },

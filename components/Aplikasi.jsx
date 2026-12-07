@@ -7,7 +7,7 @@ import Lobby from '@/components/lobi/Lobby';
 import GameRouter from '@/components/game/GameRouter';
 import HasilAkhir from '@/components/game/HasilAkhir';
 import OfflineApp from '@/components/offline/OfflineApp';
-import { PopUpProvider } from '@/components/ui';
+import { PopUpProvider, usePopUp } from '@/components/ui';
 import PopupIzinAwal from '@/components/ui/PopupIzinAwal';
 import TutorialPemula from '@/components/ui/TutorialPemula';
 import { MuatProvider } from '@/components/ui/Muat';
@@ -50,8 +50,28 @@ export default function Aplikasi() {
 }
 
 function Isi({ awalTab }) {
-  const { room, hitungMundur, daftarGame } = usePermainan();
+  const { room, hitungMundur, daftarGame, galat, setGalat } = usePermainan();
+  const { beritahu } = usePopUp();
+  const popupAktifRef = useRef('');
   const statusRoom = room?.status || '';
+
+  useEffect(() => {
+    if (!galat) {
+      popupAktifRef.current = '';
+      return;
+    }
+    if (popupAktifRef.current === galat) return;
+    popupAktifRef.current = galat;
+    const teks = galat;
+    beritahu({
+      judul: teks.includes('izin') ? 'Perlu Izin' : teks.includes('tidak valid') ? 'Tindakan Tidak Valid' : 'Pemberitahuan',
+      isi: teks,
+      emoji: teks.includes('izin') ? '🔒' : '⚠️',
+    }).then(() => {
+      popupAktifRef.current = '';
+      setGalat('');
+    });
+  }, [galat, beritahu, setGalat]);
 
   useEffect(() => {
     if (statusRoom !== 'HITUNG_MUNDUR' || hitungMundur === null) return;

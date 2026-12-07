@@ -1,8 +1,17 @@
 'use client';
-// Cocokkan Warna (online): 3-2-1 → gacha warna → foto (warna target turun seiring waktu) → sistem mengecek → hasil.
-import { useEffect } from 'react';
+// Berburu Warna (online): 3-2-1 → gacha warna layar penuh → warna turun penuh layar + timer tengah →
+// setelah 10 detik tombol "Semua Sudah Ada · Lanjut Foto" muncul → foto full layar → sistem mengecek → hasil.
+import { useEffect, useState } from 'react';
+import { Camera } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
-import { Kartu, Layar, Pesan, Detik } from '@/components/ui';
+import { useSisaMs } from '@/hooks/useSisaMs';
+import { Pesan, Detik } from '@/components/ui';
+import {
+  ArenaHUD,
+  ArenaKartu,
+  ArenaLayar,
+  ArenaPemainStrip,
+} from '@/components/game/ArenaKit';
 import PengambilFoto from '@/components/warna/PengambilFoto';
 import PapanRonde from '@/components/warna/PapanRonde';
 import Gacha from '@/components/warna/Gacha';
@@ -13,8 +22,18 @@ import { simpanFotoMemory } from '@/lib/memories';
 
 export default function CocokkanWarna({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
-  const warnaLatar = s.warnaPalet ?? meta.warna;
-  const detik = Math.ceil(s.sisaMs / 1000);
+  const [bukaKamera, setBukaKamera] = useState(false);
+  const sisaLive = useSisaMs(s.sisaMs, s._n);
+  const detik = Math.ceil(sisaLive / 1000);
+  const durasiMs = (Number(s.durasi) || 45) * 1000;
+  const berlaluMs = Math.max(0, durasiMs - sisaLive);
+  const tungguFotoDetik = Math.max(0, Math.ceil((10000 - berlaluMs) / 1000));
+  const bisaLanjutFoto = s.fase === 'foto' && berlaluMs >= 10000;
+
+  useEffect(() => {
+    setBukaKamera(false);
+  }, [s.rondeKe, s.fase]);
+
   useEffect(() => {
     if (s.fase === 'hitung' && detik > 0) {
       putarSuara(detik >= 3 ? 'tick' : detik === 2 ? 'tick2' : 'tick3', { volume: 0.75 });
@@ -33,7 +52,7 @@ export default function CocokkanWarna({ s, meta }) {
         simpanFotoMemory({
           id: `cw_${s.rondeKe}_${h.id}_${s.target?.hex || ''}`,
           gameId: 'cocokkan_warna',
-          gameNama: meta?.nama || 'Cocokkan Warna',
+          gameNama: meta?.nama || 'Berburu Warna',
           pemainNama: h.nama,
           avatar: '📸',
           target: s.target?.nama?.toUpperCase() || '',
@@ -46,56 +65,146 @@ export default function CocokkanWarna({ s, meta }) {
     });
   }, [s.fase, s.rondeKe, s.hasil, s.target, meta?.nama]);
 
-  if (s.fase === 'selesai') return <Layar warna={warnaLatar}><Pesan emoji="🎉" judul="Semua ronde selesai!" isi="Papan poin muncul sebentar lagi." /></Layar>;
+  if (s.fase === 'selesai') {
+    return (
+      <ArenaLayar tema="lab">
+        <Pesan emoji="🎉" judul="Semua ronde selesai!" isi="Papan poin muncul sebentar lagi." />
+      </ArenaLayar>
+    );
+  }
 
   if (s.fase === 'hitung') {
     return (
-      <Layar warna={warnaLatar}>
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-          <p className="text-2xl font-black">Ronde {s.rondeKe} dari {s.total}</p>
-          <div key={detik} className="anim-pop text-[10rem] font-black leading-none [text-shadow:0_8px_0_#1A1033]"><Detik sisaMs={s.sisaMs} versi={s._n} /></div>
-          <p className="text-xl font-bold">Siap-siap, sistem akan mengacak warna!</p>
+      <ArenaLayar tema="lab">
+        <ArenaHUD ikon="🎨" judul={meta?.nama || 'Berburu Warna'} sub={`Ronde ${s.rondeKe} dari ${s.total}`} />
+        <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
+          <div className="grid h-48 w-48 place-items-center rounded-full border-4 border-sky-400/50 bg-sky-500/15 shadow-[0_0_55px_rgba(56,189,248,0.35)]">
+            <div key={detik} className="anim-pop font-display text-8xl font-black leading-none text-white">
+              <Detik sisaMs={s.sisaMs} versi={s._n} />
+            </div>
+          </div>
+          <p className="text-lg font-extrabold text-white/90">Siap-siap, layar akan mengacak warna target!</p>
         </div>
-      </Layar>
+      </ArenaLayar>
     );
   }
-  if (s.fase === 'gacha') return <Layar warna={warnaLatar}><p className="font-bold">Ronde {s.rondeKe} dari {s.total}</p><Gacha key={s.rondeKe} palet={s.palet} target={s.target} /></Layar>;
-  if (s.fase === 'cek') return <Layar warna={warnaLatar}><Mengecek hex={s.target.hex} /></Layar>;
-  if (s.fase === 'hasil') return <Layar warna={warnaLatar}><PapanRonde targetHex={s.target.hex} targetNama={s.target.nama} hasil={s.hasil} idSaya={idPemain} /></Layar>;
 
-  const tangki = <TangkiWarna target={s.target} sisaMs={s.sisaMs} totalMs={s.durasi * 1000} versi={s._n} />;
-  if (s.sayaSudah || s.penonton) {
+  if (s.fase === 'gacha') {
     return (
-      <Layar warna={warnaLatar}>
-        {tangki}
-        <Pesan
-          emoji={s.penonton ? '👁️' : '📨'}
-          judul={s.penonton ? 'Menonton pemain lain' : 'Fotomu terkirim!'}
-          isi={`${s.sudahKirim} dari ${s.jumlah} pemain sudah kirim. Hasil muncul setelah semua selesai & dicek.`}
+      <div className="h-full w-full overflow-hidden">
+        <Gacha
+          key={s.rondeKe}
+          palet={s.palet}
+          target={s.target}
+          sub={`Ronde ${s.rondeKe}/${s.total}`}
         />
-        {Array.isArray(s.progresPemain) && s.progresPemain.length > 0 && (
-          <Kartu className="flex flex-col gap-2">
-            <p className="text-xs font-black uppercase opacity-70">Progres Pemain</p>
-            {s.progresPemain.map((p) => (
-              <div key={p.id} className="flex items-center justify-between gap-2 text-sm font-bold">
-                <span className="truncate">{p.avatar} {p.nama}</span>
-                <div className="flex items-center gap-2">
-                  {p.hex && <span className="h-5 w-8 rounded border-2 border-[#1A1033]" style={{ background: p.hex }} />}
-                  <span className="text-xs font-black">{p.sudah ? '✔ Sudah' : '📷 Mencari…'}</span>
-                </div>
-              </div>
-            ))}
-          </Kartu>
-        )}
-      </Layar>
+      </div>
     );
   }
+
+  if (s.fase === 'cek') {
+    return (
+      <ArenaLayar tema="lab">
+        <ArenaHUD ikon="🔬" judul="Laboratorium Warna" sub={`Ronde ${s.rondeKe} dari ${s.total}`} />
+        <Mengecek hex={s.target.hex} />
+      </ArenaLayar>
+    );
+  }
+
+  if (s.fase === 'hasil') {
+    return (
+      <ArenaLayar tema="lab">
+        <ArenaHUD ikon="🏆" judul={`Hasil Ronde ${s.rondeKe}/${s.total}`} sub={meta?.nama || 'Berburu Warna'} />
+        <PapanRonde targetHex={s.target.hex} targetNama={s.target.nama} hasil={s.hasil} idSaya={idPemain} />
+      </ArenaLayar>
+    );
+  }
+
+  if (s.sayaSudah || s.penonton) {
+    const progresList = Array.isArray(s.progresPemain) ? s.progresPemain : [];
+    const selesaiIds = progresList.filter((p) => p.sudah).map((p) => p.id);
+    return (
+      <ArenaLayar tema="lab">
+        <ArenaHUD
+          ikon="🎨"
+          judul={`Ronde ${s.rondeKe}/${s.total}`}
+          sub={`${s.sudahKirim}/${s.jumlah} terkirim`}
+          sisaMs={s.sisaMs}
+          totalMs={durasiMs}
+          versi={s._n}
+        />
+        <TangkiWarna target={s.target} sisaMs={s.sisaMs} totalMs={durasiMs} versi={s._n} tinggi={100} />
+        <ArenaPemainStrip pemain={progresList} idPemain={idPemain} selesaiIds={selesaiIds} />
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
+          <ArenaKartu varian="kaca" className="w-full text-center">
+            <div className="anim-pop text-5xl">{s.penonton ? '👁️' : '📨'}</div>
+            <h2 className="mt-2 font-display text-2xl font-extrabold text-white">
+              {s.penonton ? 'Menonton Pemain Lain' : 'Fotomu Terkirim!'}
+            </h2>
+            <p className="mt-1.5 text-base font-semibold text-white/80">
+              {s.sudahKirim} dari {s.jumlah} pemain sudah kirim. Menunggu pemindaian serentak…
+            </p>
+          </ArenaKartu>
+        </div>
+      </ArenaLayar>
+    );
+  }
+
+  if (!bukaKamera) {
+    return (
+      <TangkiWarna
+        fullScreen
+        target={s.target}
+        sisaMs={s.sisaMs}
+        totalMs={durasiMs}
+        versi={s._n}
+        sub={`Ronde ${s.rondeKe}/${s.total} · ${s.sudahKirim}/${s.jumlah} foto`}
+      >
+        {bisaLanjutFoto ? (
+          <button
+            type="button"
+            onClick={() => {
+              getar(20, 'impactMedium');
+              putarSuara('camera', { volume: 0.55 });
+              setBukaKamera(true);
+            }}
+            className="inline-flex min-h-[58px] w-full items-center justify-center gap-2.5 rounded-2xl bg-amber-400 px-6 py-3.5 font-display text-lg font-extrabold text-slate-950 shadow-2xl transition hover:bg-amber-300 active:scale-[0.97]"
+          >
+            <Camera className="h-6 w-6" />
+            <span>Semua Sudah Ada · Lanjut Foto</span>
+          </button>
+        ) : (
+          <div className="rounded-2xl border border-white/25 bg-slate-950/65 px-5 py-3.5 text-center backdrop-blur-md">
+            <p className="text-sm font-extrabold text-white">
+              🔎 Berburu warna sekarang! Tombol Lanjut Foto terbuka dalam{' '}
+              <span className="tabular-nums text-amber-300">{tungguFotoDetik}d</span>
+            </p>
+          </div>
+        )}
+      </TangkiWarna>
+    );
+  }
+
   return (
-    <Layar warna={warnaLatar}>
-      {tangki}
-      <p className="font-bold">Ronde {s.rondeKe} dari {s.total} · {s.sudahKirim}/{s.jumlah} sudah kirim</p>
-      <PengambilFoto key={s.rondeKe} onKirim={(h) => aksi('foto', { hex: h.hex, foto: h.foto })} warnaTarget={s.target?.hex} />
-    </Layar>
+    <div className="h-full w-full overflow-hidden">
+      <PengambilFoto
+        key={s.rondeKe}
+        onKirim={(h) => aksi('foto', { hex: h.hex, foto: h.foto })}
+        warnaTarget={s.target?.hex}
+        overlayAtas={(
+          <div className="flex items-center gap-2.5 rounded-2xl border border-white/20 bg-slate-950/75 px-3.5 py-2 text-white shadow-lg backdrop-blur-md">
+            <span className="h-7 w-7 shrink-0 rounded-lg border border-white/40" style={{ background: s.target?.hex }} />
+            <div className="min-w-0">
+              <p className="truncate font-display text-sm font-extrabold leading-tight">
+                {s.target?.nama?.toUpperCase()}
+              </p>
+              <p className="text-xs font-bold tabular-nums text-amber-300">
+                Ronde {s.rondeKe}/{s.total} · {detik}d
+              </p>
+            </div>
+          </div>
+        )}
+      />
+    </div>
   );
 }
-

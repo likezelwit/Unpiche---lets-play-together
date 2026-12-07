@@ -7,7 +7,7 @@ import {
   Search, ShieldCheck, UserPlus, Users, WifiOff, X,
 } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
-import { Kartu, Tombol } from '@/components/ui';
+import { Tombol, usePopUp } from '@/components/ui';
 import { Stepper } from '@/components/ui/interaksi';
 import VisualGame from '@/components/ui/VisualGame';
 import { ambilFirebase } from '@/lib/firebase';
@@ -16,14 +16,16 @@ import { DAFTAR_OFFLINE, KATEGORI_GAME } from './daftar';
 import { MAKS_PEMAIN } from '@/engine/host.js';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { getar, putarSuara } from '@/lib/efek';
+import { PESAN_TIDAK_VALID, petakanPesanGalat } from '@/lib/validasi';
 
 const KATEGORI_BY_GAME = Object.fromEntries(DAFTAR_OFFLINE.map((g) => [g.id, g.kategori || 'party']));
 
 export default function MabarPanel({ onPergiProfil, gelap = false, kartuKelas = '' }) {
   const {
-    buatRoom, gabung, cariRoom, cariRoomMatch, terhubung, galat, setGalat, idPemain,
+    buatRoom, gabung, cariRoom, cariRoomMatch, terhubung, setGalat, idPemain,
     teman, tambahTemanProfil, hapusTemanProfil, menungguPersetujuan, batalkanMenunggu, daftarGame,
   } = usePermainan();
+  const { beritahu } = usePopUp();
   const { isOnline } = useOnlineStatus();
   const [profil] = useProfil();
 
@@ -168,8 +170,16 @@ export default function MabarPanel({ onPergiProfil, gelap = false, kartuKelas = 
     return false;
   };
 
+  const tampilkanGalat = (teks, jenis = 'bug') => {
+    beritahu({
+      judul: 'Pemberitahuan',
+      isi: petakanPesanGalat(teks, jenis),
+      emoji: '⚠️',
+    });
+  };
+
   async function eksekusiBuat(namaPakai = profil.nama, avatarPakai = profil.avatar) {
-    if (!isOnline) { setPesan('Butuh koneksi internet untuk membuat ruangan mabar.'); return; }
+    if (!isOnline) { tampilkanGalat('tidak terhubung', 'bug'); return; }
     setMemuat(true);
     setPesan('');
     setGalat('');
@@ -180,38 +190,38 @@ export default function MabarPanel({ onPergiProfil, gelap = false, kartuKelas = 
       perluPersetujuanHost,
     });
     setMemuat(false);
-    if (!b.ok) setPesan(b.pesan);
+    if (!b.ok) tampilkanGalat(b.pesan, 'bug');
     else setModal(null);
   }
 
   async function eksekusiGabung(kodeTarget, namaPakai = profil.nama, avatarPakai = profil.avatar, viaLink = false) {
-    if (!isOnline) { setPesan('Butuh koneksi internet untuk bergabung ke ruangan.'); return; }
+    if (!isOnline) { tampilkanGalat('tidak terhubung', 'bug'); return; }
     if (!pastikanNama({ jenis: 'gabung', kode: kodeTarget, viaLink })) return;
     setMemuat(true);
     setPesan('');
     setGalat('');
     const b = await gabung(kodeTarget, namaPakai.trim(), avatarPakai, viaLink);
     setMemuat(false);
-    if (!b.ok) setPesan(b.pesan);
+    if (!b.ok) tampilkanGalat(b.pesan, 'invalid');
     else setModal(null);
   }
 
   async function eksekusiCariMatch(namaPakai = profil.nama, avatarPakai = profil.avatar) {
-    if (!isOnline) { setPesan('Butuh koneksi internet untuk mencari room global.'); return; }
+    if (!isOnline) { tampilkanGalat('tidak terhubung', 'bug'); return; }
     if (!pastikanNama({ jenis: 'match' })) return;
     setMemuat(true);
     setPesan('');
     setGalat('');
     const b = await cariRoomMatch(namaPakai.trim(), avatarPakai);
     setMemuat(false);
-    if (!b.ok) setPesan(b.pesan);
+    if (!b.ok) tampilkanGalat(b.pesan, 'bug');
   }
 
   async function simpanNamaCepatDanLanjut(e) {
     e?.preventDefault?.();
     const bersih = namaCepat.trim().slice(0, 16);
     if (bersih.length < 2) {
-      setPesan('Nama panggilan minimal 2 huruf.');
+      tampilkanGalat(PESAN_TIDAK_VALID, 'invalid');
       return;
     }
     const baru = tulisProfil({ nama: bersih, avatar: avatarCepat });
@@ -227,7 +237,7 @@ export default function MabarPanel({ onPergiProfil, gelap = false, kartuKelas = 
 
   function simpanTeman() {
     const res = tambahTemanProfil(uidTemanBaru, namaTemanBaru);
-    if (!res.ok) { putarSuara('fart', { volume: 0.5 }); setInfoTeman(res.pesan); return; }
+    if (!res.ok) { putarSuara('fart', { volume: 0.5 }); tampilkanGalat(res.pesan, 'invalid'); return; }
     putarSuara('plus', { volume: 0.7 });
     setUidTemanBaru('');
     setNamaTemanBaru('');
@@ -354,12 +364,6 @@ export default function MabarPanel({ onPergiProfil, gelap = false, kartuKelas = 
         </button>
       </div>
 
-      {(pesan || galat) && (
-        <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">
-          {pesan || galat}
-        </p>
-      )}
-
       {/* Bagian Ruangan Global Tersedia — layout selaras grid Beranda */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -445,7 +449,7 @@ export default function MabarPanel({ onPergiProfil, gelap = false, kartuKelas = 
           <div className={`rounded-3xl border p-8 text-center ${kartuKelas}`}>
             <p className="text-3xl">🔌</p>
             <p className="mt-2 font-display text-lg font-extrabold">Menghubungkan ke server global…</p>
-            <p className="mt-1 text-xs opacity-70">Memuat daftar ruangan yang sedang aktif di Firebase.</p>
+            <p className="mt-1 text-xs opacity-70">Memuat daftar ruangan yang sedang aktif.</p>
           </div>
         ) : roomFiltered.length === 0 ? (
           <div className={`flex flex-col items-center gap-3 rounded-3xl border p-8 text-center ${kartuKelas}`}>
@@ -564,7 +568,6 @@ export default function MabarPanel({ onPergiProfil, gelap = false, kartuKelas = 
                 </button>
               ))}
             </div>
-            {pesan && <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">{pesan}</p>}
             <Tombol warna="#2563EB" type="submit">Simpan &amp; Lanjutkan</Tombol>
           </form>
         </div>
@@ -621,8 +624,6 @@ export default function MabarPanel({ onPergiProfil, gelap = false, kartuKelas = 
               </label>
             </div>
 
-            {pesan && <p role="alert" className="rounded-2xl bg-rose-50 px-3 py-2 text-sm font-bold text-rose-700">{pesan}</p>}
-
             <Tombol muat warna="#2563EB" disabled={memuat || !terhubung} onClick={() => eksekusiBuat()}>
               {memuat ? 'Membuat ruangan…' : 'Buat Ruangan & Kode Unik'}
             </Tombol>
@@ -669,8 +670,6 @@ export default function MabarPanel({ onPergiProfil, gelap = false, kartuKelas = 
                 )}
               </div>
             )}
-
-            {pesan && <p role="alert" className="rounded-2xl bg-rose-50 px-3 py-2 text-sm font-bold text-rose-700">{pesan}</p>}
 
             <Tombol
               muat

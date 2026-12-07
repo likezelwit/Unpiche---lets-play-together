@@ -26,12 +26,17 @@ export function useTimer() {
 
 export function BarSisa({ sisa, total }) {
   const persen = total ? Math.min(100, (sisa / total) * 100) : 0;
+  const detik = Math.ceil(sisa / 1000);
+  const mepet = detik <= 3 && total;
   return (
-    <div className="flex items-center gap-3" role="timer" aria-label={`${Math.ceil(sisa / 1000)} detik tersisa`}>
-      <div className="h-5 flex-1 overflow-hidden rounded-full border-4 border-[#1A1033] bg-white">
-        <div className="h-full bg-[#1A1033] transition-[width] duration-100 ease-linear" style={{ width: `${persen}%` }} />
+    <div className={`flex items-center gap-3 ${mepet ? 'anim-denyut' : ''}`} role="timer" aria-label={`${detik} detik tersisa`}>
+      <div className="h-3.5 flex-1 overflow-hidden rounded-full bg-slate-900/10 p-0.5 ring-1 ring-slate-900/10 backdrop-blur-sm">
+        <div
+          className="h-full rounded-full transition-[width] duration-100 ease-linear"
+          style={{ width: `${persen}%`, background: mepet ? '#EF4444' : '#2563EB' }}
+        />
       </div>
-      <span className="w-10 text-right text-2xl font-black tabular-nums">{Math.ceil(sisa / 1000)}</span>
+      <span className={`w-10 text-right text-xl font-extrabold tabular-nums ${mepet ? 'text-red-600' : ''}`}>{detik}</span>
     </div>
   );
 }
@@ -91,30 +96,42 @@ export function OperHP({ pemain, warna, judul = 'Oper HP ke', isi, tombol, onSia
   };
 
   return (
-    <Layar warna={warna}>
-      {kecilNomor && <p className="font-bold">{kecilNomor}</p>}
+    <Layar arena warna={warna}>
+      <div className="flex shrink-0 items-center justify-between gap-2 pl-14">
+        {kecilNomor ? (
+          <span className="inline-flex min-h-[38px] items-center rounded-full bg-slate-900/10 px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-800 backdrop-blur-sm sm:text-sm">
+            {kecilNomor}
+          </span>
+        ) : <span />}
+        {onGantiPemain && (
+          <span className="inline-flex min-h-[38px] items-center rounded-full bg-white/85 px-3.5 py-1.5 text-xs font-extrabold text-slate-700 shadow-sm">
+            ↔ Geser untuk ganti pemain
+          </span>
+        )}
+      </div>
+
       <div
         onPointerDown={sentuhMulai}
         onPointerMove={sentuhGerak}
         onPointerUp={sentuhSelesai}
         onPointerCancel={sentuhSelesai}
         style={{ transform: dx ? `translateX(${dx * 0.4}px)` : undefined, touchAction: 'pan-y' }}
-        className={`flex flex-1 select-none flex-col items-center justify-center gap-3 text-center transition-transform duration-150 ${onGantiPemain ? 'cursor-grab active:cursor-grabbing' : ''}`}
+        className={`flex min-h-0 flex-1 select-none flex-col items-center justify-center gap-3 text-center transition-transform duration-150 ${onGantiPemain ? 'cursor-grab active:cursor-grabbing' : ''}`}
       >
-        <p className="text-xl font-black">{judul}</p>
-        <div className="flex w-full items-center justify-center">
-          <div className="anim-pop text-8xl">{pemain.avatar}</div>
-        </div>
-        <p className="break-words text-5xl font-black leading-tight">{pemain.nama}</p>
-        {onGantiPemain && (
-          <p className="rounded-xl border-2 border-[#1A1033] bg-white/85 px-3 py-1 text-xs font-black">
-            ↔ Geser layar ke kanan / kiri untuk ganti pemain
+        <div className="w-full rounded-3xl border border-white/60 bg-white/90 px-5 py-6 text-slate-900 shadow-[0_18px_40px_-14px_rgba(15,23,42,0.18)] backdrop-blur-md">
+          <p className="text-xs font-extrabold uppercase tracking-widest text-slate-500">{judul}</p>
+          <div className="mx-auto my-3 grid h-24 w-24 place-items-center rounded-full bg-slate-900/5 shadow-inner sm:h-28 sm:w-28">
+            <span className="anim-pop text-6xl sm:text-7xl">{pemain.avatar}</span>
+          </div>
+          <p className="max-w-full break-words font-display text-3xl font-extrabold leading-tight text-slate-900 sm:text-4xl">
+            {pemain.nama}
           </p>
-        )}
-        {isi && <p className="text-lg font-medium">{isi}</p>}
-        {tengah}
+          {isi && <p className="mt-1.5 text-sm font-semibold text-slate-600 sm:text-base">{isi}</p>}
+          {tengah && <div className="mt-4">{tengah}</div>}
+        </div>
       </div>
-      <Tombol warna="#1A1033" onClick={onSiap}>{tombol}</Tombol>
+
+      <Tombol className="shrink-0" warna="#0F172A" onClick={onSiap}>{tombol}</Tombol>
     </Layar>
   );
 }
@@ -122,12 +139,25 @@ export function OperHP({ pemain, warna, judul = 'Oper HP ke', isi, tombol, onSia
 /** Pilih satu pemain dari daftar (dipakai untuk "siapa yang menang / memegang / menebak"). */
 export function PilihPemain({ daftar, onPilih, pilihan, kolom = 2 }) {
   return (
-    <div className={`grid gap-3 ${kolom === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
-      {daftar.map((p) => (
-        <Tombol cepat tanpaSuara key={p.id} warna={pilihan === p.id ? '#1A1033' : '#FFFFFF'} terang={pilihan === p.id} className="!px-2 !py-3 !text-lg" onClick={() => { putarSuara('selectBlobby', { volume: 0.7 }); onPilih(p.id); }}>
-          {p.avatar} {p.nama}
-        </Tombol>
-      ))}
+    <div className={`grid gap-2.5 ${kolom === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+      {daftar.map((p) => {
+        const terpilih = pilihan === p.id;
+        return (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => { putarSuara('selectBlobby', { volume: 0.7 }); onPilih(p.id); }}
+            className={`flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border px-3 py-2.5 text-sm font-extrabold transition active:scale-[0.97] sm:text-base ${
+              terpilih
+                ? 'border-[#2563EB] bg-[#2563EB] text-white shadow-[0_8px_18px_-4px_rgba(37,99,235,0.45)]'
+                : 'border-slate-200/90 bg-white text-slate-900 shadow-sm hover:bg-slate-50'
+            }`}
+          >
+            <span className="text-xl leading-none">{p.avatar}</span>
+            <span className="truncate">{p.nama}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -138,5 +168,5 @@ export function buatAntrean(pemain, ronde, acak) {
   return Array.from({ length: ronde }, () => dasar).flat();
 }
 
-export const Judul2 = ({ children }) => <h2 className="text-3xl font-black leading-tight">{children}</h2>;
+export const Judul2 = ({ children }) => <h2 className="font-display text-2xl font-extrabold leading-tight sm:text-3xl">{children}</h2>;
 export { Layar, Tombol, Kartu };

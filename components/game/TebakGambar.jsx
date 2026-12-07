@@ -6,7 +6,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Clock, Maximize2, Minimize2, Send } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
-import { Layar, BarWaktu, Pesan, Kartu, Detik } from '@/components/ui';
+import { Pesan, Detik } from '@/components/ui';
+import { ArenaHUD, ArenaKartu, ArenaLayar } from '@/components/game/ArenaKit';
 import KanvasGambar, { KanvasTampil } from '@/components/gambar/KanvasGambar';
 import { putarSuara } from '@/lib/efek';
 
@@ -99,33 +100,41 @@ export default function TebakGambar({ s, meta }) {
   };
 
   if (s.fase === 'selesai') {
-    return <Layar warna={meta.warna}><Pesan emoji="🎨" judul="Semua giliran selesai!" isi="Menghitung papan skor akhir…" /></Layar>;
+    return (
+      <ArenaLayar tema="studio">
+        <Pesan emoji="🎨" judul="Semua giliran selesai!" isi="Menghitung papan skor akhir…" />
+      </ArenaLayar>
+    );
   }
 
   if (s.fase === 'hasil') {
     const urutTebak = (s.chatTebak || []).filter((c) => c.benar);
     return (
-      <Layar warna={meta.warna}>
-        <div className="text-center">
-          <p className="text-sm font-black opacity-75">Giliran {s.giliran} dari {s.total} · Karya {s.penggambarNama}</p>
-          <h2 className="text-3xl font-black">Jawabannya: {s.kata}</h2>
+      <ArenaLayar tema="studio">
+        <ArenaHUD
+          gelap={false}
+          ikon="🎨"
+          judul={`Jawabannya: ${s.kata}`}
+          sub={`Giliran ${s.giliran}/${s.total} · Karya ${s.penggambarNama}`}
+        />
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          <KanvasTampil strokes={s.strokes} className="h-full w-full" />
         </div>
-        <KanvasTampil strokes={s.strokes} className="aspect-[16/10] w-full" />
-        <Kartu className="flex flex-col gap-1.5">
-          <p className="text-sm font-black">🏆 Penebak Tercepat ({urutTebak.length})</p>
+        <ArenaKartu className="flex max-h-36 shrink-0 flex-col gap-2 overflow-y-auto !p-3">
+          <p className="text-xs font-extrabold text-slate-700 sm:text-sm">🏆 Penebak Tercepat ({urutTebak.length})</p>
           {urutTebak.length === 0 ? (
-            <p className="text-sm font-bold opacity-65">Belum ada yang berhasil menebak.</p>
+            <p className="text-xs font-semibold text-slate-500 sm:text-sm">Belum ada yang berhasil menebak.</p>
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {urutTebak.map((c, idx) => (
-                <span key={c.id} className="rounded-full border-2 border-[#1A1033] bg-[#DDF7EE] px-3 py-1 text-xs font-black text-[#15803D]">
+                <span key={c.id} className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-extrabold text-emerald-800">
                   #{idx + 1} {c.nama} (+{c.poin})
                 </span>
               ))}
             </div>
           )}
-        </Kartu>
-      </Layar>
+        </ArenaKartu>
+      </ArenaLayar>
     );
   }
 
@@ -133,18 +142,18 @@ export default function TebakGambar({ s, meta }) {
   if (s.sayaPenggambar) {
     const rotasi = fullScreen && isPortrait;
     const studioKonten = (
-      <div className={`flex h-full w-full flex-col gap-2 bg-[#64B5F6] py-2 text-[#1A1033] ${fullScreen ? 'pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))]' : 'px-2.5'}`}>
+      <div className={`flex h-full w-full flex-col gap-2 bg-slate-900 py-2 text-slate-900 ${fullScreen ? 'pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))]' : 'px-2.5'}`}>
         {/* Header penggambar */}
-        <div className="flex shrink-0 items-center justify-between gap-2 rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] px-3 py-1.5 shadow-[3px_3px_0_#1A1033]">
+        <div className={`flex shrink-0 items-center justify-between gap-2 rounded-2xl border border-white/15 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md ${fullScreen ? '' : 'ml-14'}`}>
           <div className="min-w-0">
-            <span className="block text-[10px] font-black uppercase leading-none opacity-65">Gambar kata ini</span>
-            <p className="mt-0.5 truncate text-base font-black leading-tight text-[#5B2EFF] sm:text-lg">{s.kata}</p>
+            <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Gambar Kata</span>
+            <p className="truncate font-display text-base font-extrabold leading-tight text-[#2563EB] sm:text-lg">{s.kata}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            <span className="whitespace-nowrap rounded-full border-2 border-[#1A1033] bg-[#2EE6A6] px-2.5 py-0.5 text-xs font-black tabular-nums">
+            <span className="whitespace-nowrap rounded-xl bg-emerald-100 px-2.5 py-1 text-xs font-extrabold tabular-nums text-emerald-800">
               ✅ {s.sudahTebak?.length ?? 0}
             </span>
-            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] px-2.5 py-1 text-xs font-black tabular-nums sm:text-sm">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl bg-amber-100 px-2.5 py-1 text-xs font-extrabold tabular-nums text-amber-900 sm:text-sm">
               <Clock className="h-3.5 w-3.5" />
               <Detik sisaMs={s.sisaMs} versi={s._n} />d
             </span>
@@ -155,7 +164,7 @@ export default function TebakGambar({ s, meta }) {
                 if (fullScreen) keluarFullScreen();
                 else masukFullScreen();
               }}
-              className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#1A1033] px-2.5 text-xs font-black text-white active:translate-y-[1px]"
+              className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-slate-900 px-2.5 text-xs font-extrabold text-white active:scale-95"
             >
               {fullScreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
               <span>{fullScreen ? 'Normal' : 'Full'}</span>
@@ -185,7 +194,7 @@ export default function TebakGambar({ s, meta }) {
 
     if (fullScreen) {
       return (
-        <div className="fixed inset-0 z-[105] overflow-hidden bg-[#1A1033]">
+        <div className="fixed inset-0 z-[105] overflow-hidden bg-slate-950">
           {rotasi ? (
             <div
               style={{
@@ -207,58 +216,58 @@ export default function TebakGambar({ s, meta }) {
     }
 
     return (
-      <div className="mx-auto flex h-[calc(100dvh-var(--bar,3.5rem))] w-full max-w-2xl flex-col overflow-hidden">
+      <div className="mx-auto flex h-full w-full max-w-2xl flex-col overflow-hidden">
         {studioKonten}
       </div>
     );
   }
 
-  // ───────────── POV PENEBAK (Kanvas putih tengah + Chat bawah, tidak perlu scroll layar utama) ─────────────
+  // ───────────── POV PENEBAK ─────────────
   const jumlahKata = hitungKata(tebak);
   const daftarChat = s.chatTebak || [];
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-var(--bar,3.5rem))] w-full max-w-md flex-col gap-2 overflow-hidden px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 text-[#1A1033]">
-      {/* Info penggambar & waktu */}
-      <div className="flex shrink-0 items-center justify-between gap-2 rounded-2xl border-4 border-[#1A1033] bg-white px-3 py-1.5 shadow-[3px_3px_0_#1A1033]">
-        <p className="min-w-0 truncate text-sm font-black">
-          🎨 {s.penggambarNama} menggambar <span className="opacity-65">({s.giliran}/{s.total})</span>
-        </p>
-        <div className="w-28 shrink-0">
-          <BarWaktu sisaMs={s.sisaMs} totalMs={s.totalMs} versi={s._n} />
-        </div>
-      </div>
+    <ArenaLayar tema="studio">
+      <ArenaHUD
+        gelap={false}
+        ikon="🎨"
+        judul={`${s.penggambarNama} menggambar`}
+        sub={`Giliran ${s.giliran} dari ${s.total}`}
+        sisaMs={s.sisaMs}
+        totalMs={s.totalMs}
+        versi={s._n}
+      />
 
       {/* Kanvas putih di tengah */}
       <div className="flex min-h-0 flex-1 items-center justify-center">
         <KanvasTampil strokes={s.strokes} className="h-full w-full" />
       </div>
 
-      {/* Card Chat di bagian bawah: otomatis di bawah, bisa di-scroll ke atas */}
-      <div className="flex h-36 shrink-0 flex-col rounded-2xl border-4 border-[#1A1033] bg-white shadow-[4px_4px_0_#1A1033]">
-        <div className="flex items-center justify-between border-b-2 border-[#1A1033]/15 px-3 py-1">
-          <span className="text-[11px] font-black uppercase opacity-70">💬 Tebakan Live</span>
-          <span className="text-[11px] font-black text-[#15803D]">
+      {/* Feed tebakan dark translucent modern */}
+      <div className="flex h-36 shrink-0 flex-col overflow-hidden rounded-2xl border border-slate-900/15 bg-slate-900/92 text-white shadow-lg backdrop-blur-md">
+        <div className="flex items-center justify-between border-b border-white/10 px-3 py-1.5">
+          <span className="text-[11px] font-extrabold uppercase tracking-wider text-white/70">💬 Tebakan Live</span>
+          <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-extrabold text-emerald-300">
             {s.sudahTebak?.length ?? 0} benar
           </span>
         </div>
-        <div ref={chatRef} className="flex flex-1 flex-col gap-1 overflow-y-auto px-2.5 py-1.5">
+        <div ref={chatRef} className="no-scrollbar flex flex-1 flex-col gap-1 overflow-y-auto px-2.5 py-1.5">
           {daftarChat.length === 0 ? (
-            <p className="my-auto text-center text-xs font-bold opacity-50">Belum ada tebakan. Tulis jawabanmu di bawah!</p>
+            <p className="my-auto text-center text-xs font-semibold text-white/50">Belum ada tebakan. Tulis jawabanmu di bawah!</p>
           ) : (
             daftarChat.map((c) => (
               <div
                 key={c.id}
-                className={`rounded-xl px-2.5 py-1 text-xs font-bold ${
+                className={`rounded-xl px-2.5 py-1 text-xs font-semibold ${
                   c.benar
-                    ? 'border-2 border-[#16A34A] bg-[#DCFCE7] font-black text-[#15803D]'
-                    : 'bg-[#F1F5F9] text-[#1A1033]'
+                    ? 'bg-emerald-500/25 font-extrabold text-emerald-200'
+                    : 'bg-white/8 text-white/90'
                 }`}
               >
                 {c.benar ? (
                   <span>✅ {c.teks}</span>
                 ) : (
-                  <span><strong className="font-black">{c.nama}:</strong> {c.teks}</span>
+                  <span><strong className="font-extrabold text-sky-300">{c.nama}:</strong> {c.teks}</span>
                 )}
               </div>
             ))
@@ -266,14 +275,14 @@ export default function TebakGambar({ s, meta }) {
         </div>
       </div>
 
-      {/* Tombol / Input Chat di bagian paling bawah (di bawah card chat / area navigasi) */}
+      {/* Input tebakan bawah */}
       {s.penonton ? (
-        <div className="shrink-0 rounded-2xl border-4 border-[#1A1033] bg-[#FFE14D] px-3 py-2 text-center text-xs font-black">
+        <div className="shrink-0 rounded-2xl bg-amber-100 px-3 py-2.5 text-center text-xs font-extrabold text-amber-900">
           👁️ Mode menonton
         </div>
       ) : s.sayaSudahTebak ? (
-        <div className="shrink-0 rounded-2xl border-4 border-[#16A34A] bg-[#DCFCE7] px-3 py-2.5 text-center text-sm font-black text-[#15803D] shadow-[3px_3px_0_#1A1033]">
-          ✅ Kamu berhasil menebak gambar! Tunggu pemain lain selesai.
+        <div className="shrink-0 rounded-2xl bg-emerald-500 px-3 py-2.5 text-center text-sm font-extrabold text-white shadow-md">
+          ✅ Kamu berhasil menebak! Tunggu pemain lain selesai.
         </div>
       ) : (
         <form onSubmit={kirimTebakan} className="flex shrink-0 items-center gap-2">
@@ -282,7 +291,6 @@ export default function TebakGambar({ s, meta }) {
               value={tebak}
               onChange={(e) => {
                 const v = e.target.value;
-                // Batasi maksimal 15 kata
                 const kataList = v.trim().split(/\s+/).filter(Boolean);
                 if (kataList.length > 15 && /\s$/.test(v)) return;
                 if (kataList.length > 15) {
@@ -293,22 +301,22 @@ export default function TebakGambar({ s, meta }) {
               }}
               maxLength={140}
               placeholder="Tebak gambar (maks 15 kata)…"
-              className="min-h-[48px] w-full rounded-2xl border-4 border-[#1A1033] bg-white pl-3 pr-14 text-sm font-bold text-[#1A1033] outline-none focus-visible:ring-4 focus-visible:ring-[#5B2EFF]"
+              className="min-h-[48px] w-full rounded-2xl border border-slate-200 bg-white pl-3.5 pr-14 text-sm font-bold text-slate-900 shadow-sm outline-none focus-visible:ring-4 focus-visible:ring-[#2563EB]/30"
             />
-            <span className={`pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-black ${jumlahKata >= 15 ? 'text-[#EF4444]' : 'opacity-50'}`}>
+            <span className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-extrabold ${jumlahKata >= 15 ? 'text-rose-500' : 'text-slate-400'}`}>
               {jumlahKata}/15
             </span>
           </div>
           <button
             type="submit"
             disabled={!tebak.trim()}
-            className="inline-flex min-h-[48px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl border-4 border-[#1A1033] bg-[#FFE14D] px-4 text-sm font-black text-[#1A1033] shadow-[3px_3px_0_#1A1033] active:translate-y-[2px] disabled:opacity-45"
+            className="inline-flex min-h-[48px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl bg-[#2563EB] px-4 text-sm font-extrabold text-white shadow-md active:scale-95 disabled:opacity-45"
           >
             <Send className="h-4 w-4" />
             <span>Kirim</span>
           </button>
         </form>
       )}
-    </div>
+    </ArenaLayar>
   );
 }

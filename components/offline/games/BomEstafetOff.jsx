@@ -1,9 +1,9 @@
 'use client';
 // Bom Estafet versi 1 HP: sebut sesuatu dari kategori lalu oper HP. Saat meledak, pilih siapa yang memegang → tersingkir.
-// Revisi: tambah sfx "tik tik" selama bom aktif; ganti kata (oper) pakai TAHAN LAYAR 0,5 DETIK (bukan tombol biasa).
 import { useEffect, useRef, useState } from 'react';
-import { Layar, Tombol, Kartu, Pesan } from '@/components/ui';
+import { Tombol, Pesan } from '@/components/ui';
 import { TahanLayar } from '@/components/ui/interaksi';
+import { ArenaHUD, ArenaKartu, ArenaLayar } from '@/components/game/ArenaKit';
 import { PilihPemain } from '../kit';
 import { acak, antara } from '@/engine/util.js';
 import { ambilKonten } from '@/engine/konten.js';
@@ -30,7 +30,6 @@ export default function BomEstafetOff({ pemain, meta, tambah, selesai }) {
     }
   }, [fase]);
 
-  // Sfx "tik tik tik" selama fase main (bom aktif).
   useEffect(() => {
     if (fase === 'main') { const henti = mulaiTikTik(); return henti; }
     hentiTikTik();
@@ -47,45 +46,66 @@ export default function BomEstafetOff({ pemain, meta, tambah, selesai }) {
 
   if (fase === 'selesai') {
     return (
-      <Layar warna={meta.warna}>
-        <Pesan emoji="🏆" judul={`${hidup.map((h) => p(h).nama).join(', ')} bertahan!`} isi="Pemenang terakhir yang tidak kena ledakan." />
-        <Tombol warna="#1A1033" onClick={() => selesai()}>Lihat hasil akhir 🏆</Tombol>
-      </Layar>
+      <ArenaLayar tema="bom">
+        <div className="flex min-h-0 flex-1 flex-col justify-center">
+          <Pesan emoji="🏆" judul={`${hidup.map((h) => p(h).nama).join(', ')} bertahan!`} isi="Pemenang terakhir yang selamat dari ledakan." />
+        </div>
+        <Tombol warna="#2563EB" className="shrink-0" onClick={() => selesai()}>Lihat Hasil Akhir 🏆</Tombol>
+      </ArenaLayar>
     );
   }
+
   if (fase === 'hasil') {
     return (
-      <Layar warna={meta.warna}>
-        <Pesan emoji="🚪" judul={`${p(tersingkir[tersingkir.length - 1]).nama} tersingkir!`} isi={`Sisa ${hidup.length} pemain: ${hidup.map((h) => p(h).nama).join(', ')}`} />
-        <Tombol warna="#1A1033" onClick={lagi}>Ronde berikutnya ➜</Tombol>
-      </Layar>
+      <ArenaLayar tema="bom">
+        <div className="flex min-h-0 flex-1 flex-col justify-center">
+          <Pesan emoji="🚪" judul={`${p(tersingkir[tersingkir.length - 1]).nama} tersingkir!`} isi={`Sisa ${hidup.length} pemain: ${hidup.map((h) => p(h).nama).join(', ')}`} />
+        </div>
+        <Tombol warna="#2563EB" className="shrink-0" onClick={lagi}>Ronde Berikutnya ➜</Tombol>
+      </ArenaLayar>
     );
   }
+
   if (fase === 'meledak') {
     return (
-      <Layar warna="#FF3B3B" className="text-white">
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-          <div className="anim-ledak text-[8rem] leading-none">💥</div>
-          <h2 className="text-4xl font-black">BOOM!</h2>
-          <p className="text-xl font-bold">Siapa yang sedang memegang HP?</p>
+      <ArenaLayar tema="bomKritis">
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 text-center">
+          <div className="anim-ledak text-[6.5rem] leading-none sm:text-[8rem]">💥</div>
+          <h2 className="font-display text-3xl font-extrabold text-white sm:text-4xl">BOOM!</h2>
+          <p className="text-base font-bold text-rose-100 sm:text-lg">Siapa yang sedang memegang HP saat meledak?</p>
         </div>
-        <div className="rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] p-3 text-[#1A1033]"><PilihPemain daftar={hidup.map(p)} onPilih={singkirkan} /></div>
-      </Layar>
+        <ArenaKartu varian="kacaTerang" className="no-scrollbar max-h-[38dvh] shrink-0 overflow-y-auto !p-3">
+          <PilihPemain daftar={hidup.map(p)} onPilih={singkirkan} />
+        </ArenaKartu>
+      </ArenaLayar>
     );
   }
-  // Fase main: oper pakai TAHAN LAYAR 0,5 DETIK (sebelumnya tombol biasa).
+
   return (
-    <TahanLayar ms={500} label="Tahan 0,5 detik: ganti kategori & oper" className="min-h-dvh"
-      onSelesai={() => { putarSuara('whoosh', { volume: 0.8 }); setKategori(kat.current.pop() ?? 'Apa saja!'); setOper((o) => o + 1); }}>
-      <Layar warna={meta.warna}>
-        <p className="font-bold">Masih main: {hidup.length} pemain</p>
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <div className="anim-goyang text-8xl" style={{ animationDuration: `${Math.max(0.12, 0.3 - oper * 0.015)}s` }}>🧨</div>
-          <p className="text-lg font-bold">Sebut sesuatu dari kategori, lalu tahan layar 0,5 detik untuk oper!</p>
-          <Kartu key={kategori} className="anim-pop w-full"><p className="text-4xl font-black leading-tight">{kategori}</p></Kartu>
-          <p className="text-sm font-bold">Tidak boleh mengoper balik ke orang yang baru mengopermu. Tik tik tik… cepat!</p>
+    <TahanLayar
+      ms={500}
+      label="Tahan layar 0,5 detik: ganti kategori & oper HP"
+      className="h-full"
+      onSelesai={() => { putarSuara('whoosh', { volume: 0.8 }); setKategori(kat.current.pop() ?? 'Apa saja!'); setOper((o) => o + 1); }}
+    >
+      <ArenaLayar tema="bom">
+        <ArenaHUD ikon="🧨" judul={meta.nama} sub={`Masih main: ${hidup.length} pemain`} />
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 pb-16 text-center">
+          <div className="relative grid h-28 w-28 place-items-center rounded-full bg-rose-500/25 ring-4 ring-rose-400/35">
+            <div className="anim-goyang text-6xl sm:text-7xl" style={{ animationDuration: `${Math.max(0.12, 0.3 - oper * 0.015)}s` }}>🧨</div>
+          </div>
+          <p className="max-w-xs text-sm font-extrabold text-rose-100 sm:text-base">
+            Sebut 1 jawaban, lalu tahan layar 0,5 detik untuk oper HP!
+          </p>
+          <ArenaKartu varian="kacaTerang" key={kategori} className="anim-pop w-full !p-4">
+            <span className="inline-block rounded-full bg-rose-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-700">
+              Kategori
+            </span>
+            <p className="mt-1 font-display text-2xl font-extrabold leading-tight text-slate-900 sm:text-3xl">{kategori}</p>
+          </ArenaKartu>
+          <p className="text-xs font-semibold text-white/70">Dilarang oper balik ke orang yang baru mengopermu!</p>
         </div>
-      </Layar>
+      </ArenaLayar>
     </TahanLayar>
   );
 }

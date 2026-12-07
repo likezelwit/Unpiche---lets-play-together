@@ -28,7 +28,7 @@ export default function PapanHasil({ papan, idSaya, judul = 'Hasil permainan', r
 
   const podium = urut.slice(0, 3);
   const susun = podium.length === 3 ? [podium[1], podium[0], podium[2]] : podium.length === 2 ? [podium[1], podium[0]] : podium;
-  const tinggi = (p) => (p === podium[0] ? 116 : p === podium[1] ? 86 : 64);
+  const tinggi = (p) => (p === podium[0] ? 96 : p === podium[1] ? 72 : 56);
 
   function simpanJuara(data) {
     if (!data?.foto) return;
@@ -51,12 +51,12 @@ export default function PapanHasil({ papan, idSaya, judul = 'Hasil permainan', r
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       {adaPoin && <Konfeti />}
       <div className="text-center">
-        <div className="anim-pop text-5xl">🏆</div>
-        <h1 className="font-display mt-1 text-3xl font-extrabold leading-tight sm:text-4xl">{judul}</h1>
-        {ringkasan && <p className="mt-1 text-base font-bold opacity-85">{ringkasan}</p>}
+        <div className="anim-pop text-4xl sm:text-5xl">🏆</div>
+        <h1 className="font-display mt-0.5 text-2xl font-extrabold leading-tight sm:text-3xl">{judul}</h1>
+        {ringkasan && <p className="mt-0.5 text-sm font-bold opacity-85 sm:text-base">{ringkasan}</p>}
       </div>
 
       {adaPoin && urut.length >= 2 && (

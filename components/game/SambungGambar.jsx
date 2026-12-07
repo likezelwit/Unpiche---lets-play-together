@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Clock, Play, Pause, Send, Sparkles } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
-import { Layar, BarWaktu, Kartu, Pesan, Detik } from '@/components/ui';
+import { Detik } from '@/components/ui';
+import { ArenaHUD, ArenaKartu, ArenaLayar } from '@/components/game/ArenaKit';
 import KanvasGambar, { KanvasTampil, strokesKeDataUrl } from '@/components/gambar/KanvasGambar';
 import { getar, putarSuara } from '@/lib/efek';
 import { simpanFotoMemory } from '@/lib/memories';
@@ -126,18 +127,23 @@ export default function SambungGambar({ s, meta }) {
 
   if (s.fase === 'selesai') {
     return (
-      <Layar warna={meta.warna}>
-        <Pesan emoji="🎨" judul="Pameran Estafet Selesai!" isi={`${s.totalPameran || 0} kanvas kolaborasi berhasil dibuat!`} />
-        <Kartu className="flex flex-col gap-2">
-          <p className="text-sm font-black">🏆 Peringkat Imajinasi</p>
+      <ArenaLayar tema="studio">
+        <ArenaHUD gelap={false} ikon="🎨" judul="Pameran Estafet Selesai!" sub={`${s.totalPameran || 0} kanvas kolaborasi tercipta`} />
+        <ArenaKartu className="no-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto !p-3.5">
+          <p className="shrink-0 text-xs font-extrabold uppercase tracking-wider text-slate-400">🏆 Peringkat Imajinasi</p>
           {(s.rekap || []).map((r, i) => (
-            <div key={r.id} className="flex items-center justify-between rounded-xl border-2 border-[#1A1033] bg-[#FFF8E7] px-3 py-2 text-sm font-black">
+            <div
+              key={r.id}
+              className={`flex items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm font-extrabold ${
+                i === 0 ? 'bg-amber-50 text-amber-900 ring-1 ring-amber-200' : 'bg-slate-50 text-slate-900'
+              }`}
+            >
               <span>{i + 1}. {r.avatar} {r.nama}</span>
-              <span className="tabular-nums">{r.skor} pts {r.fav > 0 ? `· ⭐ ${r.fav}` : ''}</span>
+              <span className="tabular-nums text-[#2563EB]">{r.skor} pts {r.fav > 0 ? `· ⭐ ${r.fav}` : ''}</span>
             </div>
           ))}
-        </Kartu>
-      </Layar>
+        </ArenaKartu>
+      </ArenaLayar>
     );
   }
 
@@ -148,44 +154,47 @@ export default function SambungGambar({ s, meta }) {
     const tampilStrokes = aktifJejak ? aktifJejak.strokes : (rantai?.strokesAkhir || []);
 
     return (
-      <Layar warna={meta.warna}>
-        <div className="flex items-center justify-between gap-2">
-          <span className="rounded-full border-2 border-[#1A1033] bg-white px-3 py-1 text-xs font-black tabular-nums">
-            Karya {s.pameranKe}/{s.totalPameran}
-          </span>
-          <span className="rounded-full border-2 border-[#1A1033] bg-[#FFE14D] px-3 py-1 text-xs font-black">
-            Pemantik: {rantai?.pemantik?.avatar} {rantai?.pemantik?.nama}
-          </span>
-        </div>
+      <ArenaLayar tema="studio">
+        <ArenaHUD
+          gelap={false}
+          ikon="🔗"
+          judul={`Karya ${s.pameranKe}/${s.totalPameran}`}
+          sub={`Pemantik: ${rantai?.pemantik?.avatar || ''} ${rantai?.pemantik?.nama || ''}`}
+          sisaMs={s.sisaMs}
+          totalMs={s.totalMs || 12000}
+          versi={s._n}
+        />
 
-        <Kartu className="flex flex-col gap-2.5 !p-3">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-black">
+        <ArenaKartu className="flex min-h-0 flex-1 flex-col gap-2 !p-3">
+          <div className="flex shrink-0 items-center justify-between gap-2">
+            <p className="truncate text-xs font-extrabold text-slate-800 sm:text-sm">
               {aktifJejak ? `Tahap ${aktifJejak.tahap}: ${aktifJejak.avatar} ${aktifJejak.nama}` : 'Hasil Akhir'}
             </p>
             {jejak.length > 1 && (
               <button
                 type="button"
                 onClick={() => { putarSuara('panelTap1', { volume: 0.6 }); setAutoPlay((v) => !v); }}
-                className="inline-flex items-center gap-1 rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] px-2.5 py-1 text-xs font-black"
+                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-amber-100 px-2.5 py-1 text-xs font-extrabold text-amber-900"
               >
-                {autoPlay ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                {autoPlay ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
                 <span>{autoPlay ? 'Jeda' : 'Putar'}</span>
               </button>
             )}
           </div>
 
-          <KanvasTampil strokes={tampilStrokes} className="aspect-[16/10] w-full" />
+          <div className="min-h-0 flex-1">
+            <KanvasTampil strokes={tampilStrokes} className="h-full w-full" />
+          </div>
 
           {jejak.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="no-scrollbar flex shrink-0 gap-1.5 overflow-x-auto pt-0.5">
               {jejak.map((j, idx) => (
                 <button
                   key={`${j.id}_${idx}`}
                   type="button"
                   onClick={() => { putarSuara('panelTap', { volume: 0.5 }); setAutoPlay(false); setTahapLihat(idx); }}
-                  className={`rounded-xl border-2 border-[#1A1033] px-2 py-1 text-xs font-black transition ${
-                    tahapLihat === idx ? 'bg-[#5B2EFF] text-white' : 'bg-[#FFF8E7] text-[#1A1033]'
+                  className={`shrink-0 whitespace-nowrap rounded-xl px-2.5 py-1 text-[11px] font-extrabold transition ${
+                    tahapLihat === idx ? 'bg-[#2563EB] text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
                   {j.tahap}. {j.avatar} {j.nama}
@@ -193,17 +202,15 @@ export default function SambungGambar({ s, meta }) {
               ))}
             </div>
           )}
-        </Kartu>
-
-        <BarWaktu sisaMs={s.sisaMs} totalMs={s.totalMs || 12000} versi={s._n} />
+        </ArenaKartu>
 
         {!s.penonton && jejak.length > 0 && (
-          <Kartu className="flex flex-col gap-2">
-            <p className="inline-flex items-center gap-1 text-xs font-black">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Pilih kontributor favorit di karya ini (+3 pts):</span>
+          <ArenaKartu className="flex max-h-36 shrink-0 flex-col gap-1.5 overflow-y-auto !p-3">
+            <p className="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold text-slate-700">
+              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+              <span>Pilih kontributor favorit (+3 pts):</span>
             </p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-1.5">
               {jejak.map((j) => {
                 const dipilih = s.favoritSaya === j.id;
                 return (
@@ -216,8 +223,10 @@ export default function SambungGambar({ s, meta }) {
                       putarSuara('selectBlobby', { volume: 0.7 });
                       aksi('pilih_favorit', { id: j.id });
                     }}
-                    className={`rounded-xl border-2 border-[#1A1033] px-2.5 py-2 text-xs font-black transition active:translate-y-[1px] ${
-                      dipilih ? 'bg-[#2EE6A6] text-[#1A1033] shadow-[2px_2px_0_#1A1033]' : 'bg-white text-[#1A1033] disabled:opacity-65'
+                    className={`rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition active:scale-95 ${
+                      dipilih
+                        ? 'border-emerald-400 bg-emerald-500 text-white shadow-sm'
+                        : 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100 disabled:opacity-60'
                     }`}
                   >
                     {j.avatar} {j.nama} {dipilih ? '⭐' : ''}
@@ -225,38 +234,38 @@ export default function SambungGambar({ s, meta }) {
                 );
               })}
             </div>
-          </Kartu>
+          </ArenaKartu>
         )}
-      </Layar>
+      </ArenaLayar>
     );
   }
 
   // FASE MENGGAMBAR: FULLSCREEN LANDSCAPE
   const rotasi = isPortrait;
   const studio = (
-    <div className="flex h-full w-full flex-col gap-2 bg-[#A78BFA] py-2 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] text-[#1A1033]">
-      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] px-3 py-1.5 shadow-[3px_3px_0_#1A1033]">
+    <div className="flex h-full w-full flex-col gap-2 bg-slate-900 py-2 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] text-slate-900">
+      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-2xl border border-white/15 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md">
         <div className="min-w-0 text-left">
-          <span className="block text-[10px] font-black uppercase leading-none opacity-65">
+          <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
             Tahap {s.babakKe}/{s.totalBabak}
           </span>
-          <p className="mt-0.5 truncate text-xs font-black leading-tight text-[#5B2EFF] sm:text-sm">
-            {s.pengirimNama ? `Lanjutkan dari ${s.pengirimNama}` : 'Mulai gambar bebas!'}
+          <p className="truncate font-display text-xs font-extrabold leading-tight text-[#2563EB] sm:text-sm">
+            {s.pengirimNama ? `Dari ${s.pengirimNama}` : 'Mulai gambar bebas!'}
           </p>
         </div>
 
         <div className="flex justify-center">
           {s.penonton ? (
-            <span className="whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#FFE14D] px-3 py-1 text-xs font-black">👁️ Menonton</span>
+            <span className="whitespace-nowrap rounded-xl bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-900">👁️ Menonton</span>
           ) : s.sayaKirim ? (
-            <span className="whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#2EE6A6] px-3 py-1.5 text-xs font-black tabular-nums">
+            <span className="whitespace-nowrap rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-extrabold tabular-nums text-white">
               ✅ Teroper ({s.sudahKirim?.length ?? 0}/{s.totalBabak})
             </span>
           ) : (
             <button
               type="button"
               onClick={operKanvas}
-              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#1A1033] bg-[#2EE6A6] px-3.5 text-xs font-black text-[#1A1033] shadow-[2px_2px_0_#1A1033] active:translate-y-[1px] sm:text-sm"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-500 px-3.5 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-400 active:scale-95 sm:text-sm"
             >
               <Send className="h-3.5 w-3.5 shrink-0" />
               <span>{s.penerimaNama ? `Oper → ${s.penerimaNama}` : 'Selesai'}</span>
@@ -265,8 +274,8 @@ export default function SambungGambar({ s, meta }) {
         </div>
 
         <div className="flex flex-col items-end text-right">
-          <span className="text-[10px] font-black uppercase leading-none opacity-65">Waktu</span>
-          <span className="mt-0.5 inline-flex items-center gap-1 whitespace-nowrap rounded-lg border-2 border-[#1A1033] bg-[#FFE14D] px-2.5 py-0.5 text-xs font-black tabular-nums sm:text-sm">
+          <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Waktu</span>
+          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold tabular-nums text-amber-900 sm:text-sm">
             <Clock className="h-3.5 w-3.5 shrink-0" />
             <Detik sisaMs={s.sisaMs} versi={s._n} />d
           </span>
@@ -274,9 +283,9 @@ export default function SambungGambar({ s, meta }) {
       </div>
 
       {s.sayaKirim ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl border-4 border-[#1A1033] bg-white p-4 text-center shadow-[4px_4px_0_#1A1033]">
-          <p className="text-2xl font-black text-[#15803D]">🚀 Kanvas siap dioper!</p>
-          <p className="text-sm font-bold opacity-75">Menunggu pemain lain selesai menggambar di tahap {s.babakKe}.</p>
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-3xl border border-slate-200 bg-white p-4 text-center shadow-lg">
+          <p className="font-display text-2xl font-extrabold text-emerald-600">🚀 Kanvas Siap Dioper!</p>
+          <p className="text-sm font-semibold text-slate-500">Menunggu pemain lain selesai menggambar di tahap {s.babakKe}.</p>
           <KanvasTampil strokes={lokalStrokes} className="aspect-[16/10] max-h-[60%] w-auto" />
         </div>
       ) : (
@@ -304,7 +313,7 @@ export default function SambungGambar({ s, meta }) {
   );
 
   return (
-    <div className="fixed inset-0 z-[105] overflow-hidden bg-[#1A1033]">
+    <div className="fixed inset-0 z-[105] overflow-hidden bg-slate-950">
       {rotasi ? (
         <div
           style={{

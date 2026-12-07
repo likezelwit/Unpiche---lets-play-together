@@ -2,7 +2,7 @@
 // Memilih komponen layar berdasarkan `gameState.jenis` yang dikirim server.
 // Untuk mode Campur, `jenis` berganti mengikuti mini-game yang sedang berjalan.
 import { useEffect, useState } from 'react';
-import { Eye, HelpCircle, LogOut, MessageCircle, Mic, MicOff, VolumeX, X } from 'lucide-react';
+import { ChevronLeft, Eye, MessageCircle, Mic, MicOff, VolumeX, X } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
 import { useVoice } from '@/context/VoiceContext';
 import { Layar, Pesan, usePopUp } from '@/components/ui';
@@ -27,7 +27,6 @@ import Budget100 from './Budget100';
 import LemonCepat from './LemonCepat';
 import SambungGambar from './SambungGambar';
 import Campur from './Campur';
-import DynamicScoreboard from './DynamicScoreboard';
 
 const KOMPONEN = {
   dahi_kata: DahiKata, tabu: Tabu, penyusup: Penyusup, bom_estafet: BomEstafet,
@@ -95,91 +94,108 @@ export default function GameRouter() {
     if (ok) keluar();
   };
 
+  const layarKhusus = s.jenis === 'penyusup';
+  const bukaCaraMain = () => {
+    putarSuara('panelTap', { volume: 0.6 });
+    beritahu({
+      gameId: meta?.id,
+      gambar: meta?.gambar,
+      judul: `Cara main ${meta?.nama || 'Game'}`,
+      isi: meta?.deskripsi || 'Ikuti instruksi permainan di layar.',
+    });
+  };
+  const arenaKontrol = {
+    bisaTonton,
+    adaChatBaru,
+    onKeluar: keluarGame,
+    onBukaCaraMain: bukaCaraMain,
+    onBukaVoice: () => { putarSuara('panelTap1', { volume: 0.55 }); setBukaVoice((v) => !v); },
+    onBukaTonton: () => { putarSuara('cassetteOpen', { volume: 0.7 }); setBukaTonton(true); },
+    onBukaChat: () => setBukaChat(true),
+  };
+
   return (
-    <div className="flex min-h-dvh flex-col" style={{ background: meta?.warna ?? '#F4F7FC', '--bar': 'calc(4rem + env(safe-area-inset-top))' }}>
+    <div
+      className="relative flex h-dvh flex-col overflow-hidden"
+      style={{
+        background: layarKhusus ? '#134BB2' : (meta?.warna ?? '#F4F7FC'),
+        '--bar': '0px',
+      }}
+    >
       <ChatBubble chat={chat} terakhirDilihat={terakhirBaca} />
 
-      <div className="mx-auto flex h-[calc(4rem+env(safe-area-inset-top))] w-full max-w-lg shrink-0 items-end px-3 pb-2">
-        <div className="flex w-full items-center gap-1.5 rounded-2xl border border-slate-900/10 bg-white/90 px-2 py-1.5 text-slate-900 shadow-sm backdrop-blur-md">
+      {!layarKhusus && (
+        <>
           <button
             type="button"
             onClick={keluarGame}
             aria-label="Keluar dari game"
-            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-rose-500 px-2.5 text-xs font-extrabold text-white shadow-sm active:scale-95"
+            className="fixed left-3 top-[max(0.55rem,env(safe-area-inset-top))] z-[45] grid h-11 w-11 place-items-center rounded-2xl border border-white/25 bg-slate-900/60 text-white shadow-lg backdrop-blur-md transition hover:bg-slate-900/80 active:scale-95"
           >
-            <LogOut className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Keluar</span>
+            <ChevronLeft className="h-6 w-6" strokeWidth={2.75} />
           </button>
 
-          <DynamicScoreboard ringkas bicaraMap={bicaraMap} />
+          <div className="fixed right-3 top-[max(4.4rem,calc(env(safe-area-inset-top)+3.9rem))] z-[35] flex flex-col gap-2">
+            {bisaTonton && (
+              <button
+                type="button"
+                onClick={arenaKontrol.onBukaTonton}
+                aria-label="Tonton pemain lain"
+                title="Pantau pemain lain"
+                className="grid h-11 w-11 place-items-center rounded-2xl border border-amber-300/60 bg-amber-400 text-slate-950 shadow-lg active:scale-95"
+              >
+                <Eye className="h-5 w-5" />
+              </button>
+            )}
 
-          {bisaTonton && (
             <button
               type="button"
-              onClick={() => { putarSuara('cassetteOpen', { volume: 0.7 }); setBukaTonton(true); }}
-              aria-label="Tonton pemain lain"
-              title="Pantau pemain lain"
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-amber-400 text-slate-950 shadow-sm active:scale-95"
+              onClick={arenaKontrol.onBukaVoice}
+              aria-label="Kontrol Voice Chat"
+              aria-expanded={bukaVoice}
+              title="Voice Chat"
+              className={`relative grid h-11 w-11 place-items-center rounded-2xl border shadow-lg backdrop-blur-md active:scale-95 ${
+                aktifVoice
+                  ? (modeMic === 'buka' || voice?.pttTekan
+                    ? 'border-emerald-300/60 bg-emerald-500 text-white'
+                    : 'border-amber-300/60 bg-amber-400 text-slate-950')
+                  : 'border-white/20 bg-slate-900/55 text-white'
+              }`}
             >
-              <Eye className="h-4 w-4" />
+              {!speakerAktif && aktifVoice ? (
+                <VolumeX className="h-5 w-5" />
+              ) : aktifVoice && modeMic === 'mati' ? (
+                <MicOff className="h-5 w-5" />
+              ) : (
+                <Mic className="h-5 w-5" />
+              )}
+              {adaYangBicara && (
+                <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-slate-900 bg-emerald-400" />
+              )}
             </button>
-          )}
 
-          <button
-            type="button"
-            onClick={() => { putarSuara('panelTap1', { volume: 0.55 }); setBukaVoice((v) => !v); }}
-            aria-label="Kontrol Voice Chat"
-            aria-expanded={bukaVoice}
-            title="Voice Chat"
-            className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-xl shadow-sm active:scale-95 ${
-              aktifVoice
-                ? (modeMic === 'buka' || voice?.pttTekan ? 'bg-emerald-500 text-white' : 'bg-amber-400 text-slate-950')
-                : 'bg-slate-100 text-slate-700'
-            }`}
-          >
-            {!speakerAktif && aktifVoice ? (
-              <VolumeX className="h-4 w-4" />
-            ) : aktifVoice && modeMic === 'mati' ? (
-              <MicOff className="h-4 w-4" />
-            ) : (
-              <Mic className="h-4 w-4" />
-            )}
-            {adaYangBicara && (
-              <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border border-white bg-emerald-500" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => { putarSuara('panelTap', { volume: 0.6 }); beritahu({ gameId: meta?.id, gambar: meta?.gambar, judul: `Cara main ${meta?.nama || 'Game'}`, isi: meta?.deskripsi || 'Ikuti instruksi permainan di layar.' }); }}
-            aria-label={`Cara bermain ${meta?.nama || 'game'}`}
-            title="Cara bermain"
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-amber-400 text-slate-950 shadow-sm active:scale-95"
-          >
-            <HelpCircle className="h-4 w-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setBukaChat(true)}
-            aria-label="Buka chat room"
-            title="Chat room"
-            className="relative grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-700 shadow-sm active:scale-95"
-          >
-            <MessageCircle className="h-4 w-4" />
-            <TitikMerah adaBaru={adaChatBaru} />
-          </button>
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={() => setBukaChat(true)}
+              aria-label="Buka chat room"
+              title="Chat room"
+              className="relative grid h-11 w-11 place-items-center rounded-2xl border border-white/20 bg-slate-900/55 text-white shadow-lg backdrop-blur-md active:scale-95"
+            >
+              <MessageCircle className="h-5 w-5" />
+              <TitikMerah adaBaru={adaChatBaru} />
+            </button>
+          </div>
+        </>
+      )}
 
       {bukaVoice && (
-        <div className="mx-auto w-full max-w-lg px-3 pb-1.5">
+        <div className="fixed left-1/2 top-[max(3.75rem,calc(env(safe-area-inset-top)+3.25rem))] z-[85] w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2">
           <VoiceBar ringkas onBukaChat={() => { setBukaVoice(false); setBukaChat(true); }} />
         </div>
       )}
 
-      <div key={`${s.jenis}-${s.fase}`} className="anim-layar flex-1">
-        {Komponen ? <Komponen s={s} meta={meta} /> : <Layar><Pesan emoji="🤔" judul="Game tidak dikenal" /></Layar>}
+      <div key={layarKhusus ? s.jenis : `${s.jenis}-${s.fase}`} className="anim-layar min-h-0 flex-1 overflow-hidden">
+        {Komponen ? <Komponen s={s} meta={meta} arenaKontrol={arenaKontrol} /> : <Layar arena><Pesan emoji="🤔" judul="Game tidak dikenal" /></Layar>}
       </div>
 
       {reaksi.length > 0 && (
@@ -193,16 +209,17 @@ export default function GameRouter() {
         </div>
       )}
 
-      {s.penonton && (
-        <div className="mx-auto flex w-full max-w-lg shrink-0 items-center justify-between gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <span className="text-xs font-extrabold text-slate-800">👁️ Reaksi Pengamat:</span>
-          <div className="flex gap-1.5">
+      {s.penonton && !layarKhusus && (
+        <div className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-[80] flex w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white/95 px-3 py-1.5 shadow-lg backdrop-blur-md">
+          <span className="text-xs font-extrabold text-slate-800">👁️ Reaksi Pengamat</span>
+          <div className="flex gap-1">
             {REAKSI_PENGAMAT.map((em) => (
               <button
                 key={em}
                 type="button"
+                aria-label={`Kirim reaksi ${em}`}
                 onClick={() => { putarSuara('whoosh', { volume: 0.6 }); kirimReaksi(em); }}
-                className="grid h-10 w-10 place-items-center rounded-xl bg-white/90 text-lg shadow-sm active:scale-95"
+                className="grid h-9 w-9 place-items-center rounded-xl bg-slate-100 text-base shadow-sm active:scale-95"
               >
                 {em}
               </button>

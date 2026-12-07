@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ChevronDown, ChevronLeft, ChevronRight, Crown, Gamepad2, Globe,
-  HelpCircle, Home, LogOut, Play, Plus, RotateCcw, Save, Search,
+  HelpCircle, Home, Play, Plus, RotateCcw, Save, Search,
   Settings, Trash2, User, Users, X,
 } from 'lucide-react';
 import { Layar, Tombol, Kartu, Chip, usePopUp } from '@/components/ui';
@@ -129,37 +129,32 @@ export default function OfflineApp({ awalTab = 'beranda' }) {
 
   if (layar === 'main') {
     const { Komponen } = game;
+    const layarKhusus = game.id === 'penyusup';
+    const onKeluar = () => { getar(15, 'impactLight'); putarSuara('switchOff', { volume: 0.65 }); setLayar('beranda'); };
+    const onBukaCaraMain = () => {
+      getar(10, 'impactLight');
+      putarSuara('panelTap', { volume: 0.6 });
+      beritahu({ gameId: game.id, gambar: game.gambar, judul: `Cara main ${game.nama}`, isi: `${game.deskripsi}\n\n📱 ${game.cara}` });
+    };
     return (
-      <div key={`m${ulang}`} className="anim-layar min-h-dvh" style={{ background: game.warna, '--bar': 'calc(4rem + env(safe-area-inset-top))' }}>
-        <div className="mx-auto flex h-[calc(4rem+env(safe-area-inset-top))] w-full max-w-lg items-end px-3 pb-2">
-          <div className="flex w-full items-center gap-2 rounded-2xl border border-slate-900/10 bg-white/90 px-2.5 py-1.5 text-slate-900 shadow-sm backdrop-blur-md" aria-label="Skor">
-            <button
-              onClick={() => { getar(15, 'impactLight'); putarSuara('switchOff', { volume: 0.65 }); setLayar('beranda'); }}
-              aria-label="Keluar dari game"
-              className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-rose-500 px-2.5 text-xs font-extrabold text-white shadow-sm active:scale-95"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Keluar</span>
-            </button>
-            <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
-              {pemain.map((p) => (
-                <span key={p.id} className="shrink-0 whitespace-nowrap rounded-xl bg-slate-100 px-2.5 py-1 text-xs font-extrabold tabular-nums text-slate-800">
-                  {p.avatar} {p.nama || 'Pemain'} <span className="text-[#2563EB]">{skor[p.id] ?? 0}</span>
-                </span>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => { getar(10, 'impactLight'); putarSuara('panelTap', { volume: 0.6 }); beritahu({ gameId: game.id, gambar: game.gambar, judul: `Cara main ${game.nama}`, isi: `${game.deskripsi}\n\n📱 ${game.cara}` }); }}
-              aria-label={`Cara bermain ${game.nama}`}
-              title="Cara bermain"
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-amber-400 text-slate-950 shadow-sm active:scale-95"
-            >
-              <HelpCircle className="h-4 w-4" />
-            </button>
-          </div>
+      <div
+        key={`m${ulang}`}
+        className="anim-layar relative flex h-dvh flex-col overflow-hidden"
+        style={{ background: layarKhusus ? '#134BB2' : game.warna, '--bar': '0px' }}
+      >
+        {!layarKhusus && (
+          <button
+            type="button"
+            onClick={onKeluar}
+            aria-label="Keluar dari game"
+            className="fixed left-3 top-[max(0.55rem,env(safe-area-inset-top))] z-[45] grid h-11 w-11 place-items-center rounded-2xl border border-white/25 bg-slate-900/60 text-white shadow-lg backdrop-blur-md transition hover:bg-slate-900/80 active:scale-95"
+          >
+            <ChevronLeft className="h-6 w-6" strokeWidth={2.75} />
+          </button>
+        )}
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <Komponen key={ulang} pemain={pemain} opsi={opsi} meta={game} skor={skor} tambah={tambah} selesai={selesai} arenaKontrol={{ onKeluar, onBukaCaraMain }} />
         </div>
-        <Komponen key={ulang} pemain={pemain} opsi={opsi} meta={game} skor={skor} tambah={tambah} selesai={selesai} />
       </div>
     );
   }
@@ -167,10 +162,12 @@ export default function OfflineApp({ awalTab = 'beranda' }) {
   if (layar === 'hasil') {
     const papan = pemain.map((p) => ({ ...p, skor: skor[p.id] ?? 0, total: total[p.id] ?? 0 }));
     return (
-      <div key={`h${ulang}`} className="anim-layar min-h-dvh">
-        <Layar warna={game.warna}>
-          <PapanHasil papan={papan} judul={`Hasil ${game.nama}`} ringkasan={ringkasan} namaGame={game.nama} modeGame="offline" />
-          <div className="mt-auto flex flex-col gap-2.5 pt-2">
+      <div key={`h${ulang}`} className="anim-layar h-dvh overflow-hidden">
+        <Layar arena warna={game.warna}>
+          <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
+            <PapanHasil papan={papan} judul={`Hasil ${game.nama}`} ringkasan={ringkasan} namaGame={game.nama} modeGame="offline" />
+          </div>
+          <div className="flex shrink-0 flex-col gap-2 pt-1">
             <div className="grid grid-cols-2 gap-2.5">
               <Tombol warna="#FFFFFF" terang={false} className="!text-base" onClick={mulai}>🔁 Main lagi</Tombol>
               <Tombol warna="#2563EB" className="!text-base" onClick={() => setLayar('beranda')}>Pilih game</Tombol>
@@ -181,7 +178,7 @@ export default function OfflineApp({ awalTab = 'beranda' }) {
                 const ya = await tanya({ judul: 'Reset poin total?', isi: 'Semua poin kumulatif malam ini akan dikosongkan.', emoji: '♻️' });
                 if (ya) simpanTotal({});
               }}
-              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl bg-white/80 px-4 py-2 text-xs font-extrabold text-slate-700 backdrop-blur-sm transition hover:bg-white"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-2xl bg-white/80 px-4 py-1.5 text-xs font-extrabold text-slate-700 backdrop-blur-sm transition hover:bg-white"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Reset poin total malam ini</span>

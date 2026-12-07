@@ -1,7 +1,8 @@
 'use client';
 // Layar jeda antar mini-game pada mode Campur (saat mini-game berjalan, GameRouter memakai layar game aslinya).
 import { useEffect } from 'react';
-import { Layar, Pesan, Kartu, Detik } from '@/components/ui';
+import { Pesan, Detik } from '@/components/ui';
+import { ArenaHUD, ArenaKartu, ArenaLayar } from '@/components/game/ArenaKit';
 import VisualGame from '@/components/ui/VisualGame';
 import { putarSuara } from '@/lib/efek';
 
@@ -17,21 +18,36 @@ export default function Campur({ s, meta }) {
     if (s.fase !== 'selesai' && d > 0 && d <= 3) putarSuara('clockChime', { volume: 0.6 });
   }, [d, s.fase]);
 
-  if (s.fase === 'selesai') return <Layar warna={meta.warna}><Pesan emoji="🎉" judul="Semua mini-game selesai!" /></Layar>;
+  if (s.fase === 'selesai') {
+    return (
+      <ArenaLayar tema="pesta">
+        <Pesan emoji="🎉" judul="Semua mini-game selesai!" />
+      </ArenaLayar>
+    );
+  }
+
   const b = s.berikutnya;
   return (
-    <Layar warna={b?.warna ?? meta.warna}>
-      <p className="font-bold">Mini-game {s.campur.ke} dari {s.campur.dari}</p>
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-        {b?.gambar && (
-          <div className="aspect-[4/3] w-48 overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-white shadow-[5px_5px_0_#1A1033]">
-            <VisualGame id={b.id} gambar={b.gambar} nama={b.nama} eager />
-          </div>
-        )}
-        <h2 className="text-3xl font-black leading-tight">{b?.nama ?? 'Mengacak…'}</h2>
-        {b?.deskripsi && <p className="text-lg font-medium">{b.deskripsi}</p>}
+    <ArenaLayar tema="pesta">
+      <ArenaHUD ikon="🎲" judul="Mode Campur" sub={`Mini-game ${s.campur.ke} dari ${s.campur.dari}`} />
+
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 text-center">
+        <ArenaKartu varian="kaca" className="w-full !p-5">
+          {b?.gambar && (
+            <div className="mx-auto aspect-[4/3] w-48 overflow-hidden rounded-2xl border border-white/25 bg-white shadow-xl sm:w-52">
+              <VisualGame id={b.id} gambar={b.gambar} nama={b.nama} eager paksaAnimasi />
+            </div>
+          )}
+          <h2 className="mt-4 font-display text-2xl font-extrabold leading-tight text-white sm:text-3xl">
+            {b?.nama ?? 'Mengacak…'}
+          </h2>
+          {b?.deskripsi && <p className="mt-1.5 text-sm font-semibold text-white/75">{b.deskripsi}</p>}
+        </ArenaKartu>
       </div>
-      <Kartu className="text-center text-xl font-black">Mulai dalam <Detik sisaMs={s.sisaMs} versi={s._n} /> detik</Kartu>
-    </Layar>
+
+      <div className="shrink-0 rounded-2xl bg-amber-400 px-5 py-3.5 text-center font-display text-lg font-extrabold text-slate-950 shadow-lg">
+        Mulai dalam <Detik sisaMs={s.sisaMs} versi={s._n} /> detik
+      </div>
+    </ArenaLayar>
   );
 }

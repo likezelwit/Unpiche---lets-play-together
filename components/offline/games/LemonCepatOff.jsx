@@ -1,7 +1,9 @@
 'use client';
 // components/offline/games/LemonCepatOff.jsx — Make The Lemon Quickly versi 1 HP rame-rame.
 import { useEffect, useRef, useState } from 'react';
-import { Layar, Tombol, Kartu, OperHP, BarSisa, useTimer, acak, tukarGiliranAntrean } from '../kit';
+import { Tombol } from '@/components/ui';
+import { ArenaHUD, ArenaKartu, ArenaLayar } from '@/components/game/ArenaKit';
+import { OperHP, useTimer, acak, tukarGiliranAntrean } from '../kit';
 import { ArenaLemon } from '@/components/game/LemonCepat';
 import { pilihResepBerikut, RESEP_LEMON, susunTombolBerikut, URUTAN_BAKU } from '@/engine/games/lemonCepat.js';
 import { getar, putarSuara } from '@/lib/efek';
@@ -139,36 +141,47 @@ export default function LemonCepatOff({ pemain, opsi, meta, tambah, selesai }) {
 
   if (fase === 'rekap_giliran') {
     return (
-      <Layar warna={meta.warna} className="justify-center">
-        <Kartu className="flex flex-col items-center gap-3 py-6 text-center">
-          <div className="text-6xl">🧋</div>
-          <h2 className="text-3xl font-black">Waktu Habis!</h2>
-          <p className="text-base font-bold">
-            {pemainAktif.avatar} {pemainAktif.nama || 'Pemain'} berhasil menyajikan:
-          </p>
-          <p className="rounded-2xl border-4 border-[#1A1033] bg-[#FFE14D] px-6 py-2 text-4xl font-black tabular-nums shadow-[4px_4px_0_#1A1033]">
-            {cup} Cup
-          </p>
-        </Kartu>
-        <Tombol warna="#1A1033" onClick={lanjutPemain}>
+      <ArenaLayar warnaKustom="linear-gradient(180deg, #FEF9C3 0%, #FDE047 100%)" gelap={false}>
+        <ArenaHUD gelap={false} ikon="🍋" judul={`Giliran ${gi + 1}/${antrean.length}`} sub={pemainAktif.nama || 'Pemain'} />
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          <ArenaKartu className="w-full py-6 text-center">
+            <div className="text-6xl">🧋</div>
+            <h2 className="mt-2 font-display text-3xl font-extrabold text-slate-900">Waktu Habis!</h2>
+            <p className="mt-1 text-sm font-bold text-slate-600">
+              {pemainAktif.avatar} {pemainAktif.nama || 'Pemain'} menyajikan:
+            </p>
+            <p className="mx-auto mt-3 inline-block rounded-2xl bg-amber-300 px-6 py-2 font-display text-4xl font-extrabold tabular-nums text-slate-950 shadow-sm">
+              {cup} Cup
+            </p>
+          </ArenaKartu>
+        </div>
+        <Tombol warna="#2563EB" className="shrink-0" onClick={lanjutPemain}>
           {gi + 1 >= antrean.length ? '🏆 Lihat Hasil Akhir' : 'Oper ke Pemain Berikutnya ➜'}
         </Tombol>
-      </Layar>
+      </ArenaLayar>
     );
   }
 
-  return (
-    <Layar warna={meta.warna}>
-      <div className="flex items-center justify-between gap-2">
-        <span className="rounded-full border-2 border-[#1A1033] bg-white px-3 py-1 text-xs font-black">
-          {pemainAktif.avatar} {pemainAktif.nama || 'Pemain'}
-        </span>
-        <span className="rounded-full border-2 border-[#1A1033] bg-[#FFE14D] px-3 py-1 text-xs font-black tabular-nums">
-          Giliran {gi + 1}/{antrean.length}
-        </span>
-      </div>
+  const detik = Math.ceil(t.sisa / 1000);
+  const persen = durasiMs ? Math.min(100, (t.sisa / durasiMs) * 100) : 0;
+  const mepet = detik <= 3;
 
-      <BarSisa sisa={t.sisa} total={durasiMs} />
+  return (
+    <ArenaLayar warnaKustom="linear-gradient(180deg, #FEF9C3 0%, #FDE047 100%)" gelap={false}>
+      <ArenaHUD
+        gelap={false}
+        ikon={pemainAktif.avatar}
+        judul={pemainAktif.nama || 'Pemain'}
+        sub={`Giliran ${gi + 1}/${antrean.length}`}
+        kanan={
+          <span className={`rounded-2xl px-3 py-1.5 text-sm font-black tabular-nums ${mepet ? 'anim-denyut bg-rose-500 text-white' : 'border border-slate-200 bg-white text-slate-900'}`}>
+            {detik}d
+          </span>
+        }
+      />
+      <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-900/10 p-0.5">
+        <div className="h-full rounded-full transition-[width] duration-100 ease-linear" style={{ width: `${persen}%`, background: mepet ? '#EF4444' : '#2563EB' }} />
+      </div>
 
       <ArenaLemon
         resep={resep}
@@ -183,6 +196,6 @@ export default function LemonCepatOff({ pemain, opsi, meta, tambah, selesai }) {
         baruSelesai={baruSelesai}
         onLangkah={tanganiLangkah}
       />
-    </Layar>
+    </ArenaLayar>
   );
 }

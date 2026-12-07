@@ -113,7 +113,7 @@ export function KanvasTampil({ strokes = [], className = '' }) {
   }, [strokes]);
 
   return (
-    <div className={`relative flex items-center justify-center overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-white shadow-[4px_4px_0_#1A1033] ${className}`}>
+    <div className={`relative flex items-center justify-center overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-[0_14px_30px_-10px_rgba(15,23,42,0.14)] ${className}`}>
       <canvas
         ref={ref}
         width={LOGICAL_W}
@@ -318,7 +318,7 @@ export default function KanvasGambar({
       {/* ALAT GAMBAR DI SISI KIRI (selalu di kiri, baik normal maupun fullscreen landscape) */}
       <aside
         aria-label="Alat gambar"
-        className={`no-scrollbar flex shrink-0 flex-col items-center gap-1.5 overflow-y-auto rounded-2xl border-4 border-[#1A1033] bg-[#FFF8E7] p-1.5 shadow-[3px_3px_0_#1A1033] ${penuh ? 'w-[74px]' : 'w-[66px]'}`}
+        className={`no-scrollbar flex shrink-0 flex-col items-center gap-1.5 overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 text-slate-900 shadow-[0_10px_24px_-8px_rgba(15,23,42,0.14)] backdrop-blur-md ${penuh ? 'w-[74px]' : 'w-[66px]'}`}
       >
         {/* Jenis Kuas */}
         <div className="grid w-full grid-cols-2 gap-1">
@@ -330,7 +330,11 @@ export default function KanvasGambar({
               title={k.label}
               aria-label={k.label}
               aria-pressed={tipe === k.id}
-              className={`grid h-8 place-items-center rounded-lg border-2 border-[#1A1033] text-sm transition ${tipe === k.id ? 'bg-[#FFE14D] shadow-[2px_2px_0_#1A1033]' : 'bg-white'}`}
+              className={`grid h-8 place-items-center rounded-xl border text-sm transition active:scale-95 ${
+                tipe === k.id
+                  ? 'border-[#2563EB] bg-blue-50 shadow-sm ring-1 ring-[#2563EB]'
+                  : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+              }`}
             >
               {k.ikon}
             </button>
@@ -338,7 +342,7 @@ export default function KanvasGambar({
         </div>
 
         {/* Ukuran Kuas */}
-        <div className="flex w-full flex-col gap-1 border-t-2 border-[#1A1033]/20 pt-1">
+        <div className="flex w-full flex-col gap-1 border-t border-slate-200 pt-1">
           <div className="grid grid-cols-2 gap-1">
             {UKURAN.map((sz) => (
               <button
@@ -347,14 +351,16 @@ export default function KanvasGambar({
                 onClick={() => { putarSuara('panelTap1', { volume: 0.5 }); setUkuran(sz); }}
                 aria-label={`Ukuran ${sz}`}
                 aria-pressed={ukuran === sz}
-                className={`grid h-7 place-items-center rounded-lg border-2 border-[#1A1033] ${ukuran === sz ? 'bg-[#5B2EFF]' : 'bg-white'}`}
+                className={`grid h-7 place-items-center rounded-xl border transition active:scale-95 ${
+                  ukuran === sz ? 'border-[#2563EB] bg-[#2563EB]' : 'border-slate-200 bg-slate-50'
+                }`}
               >
                 <span
                   className="rounded-full"
                   style={{
                     width: Math.max(4, Math.min(18, sz * 0.55)),
                     height: Math.max(4, Math.min(18, sz * 0.55)),
-                    background: ukuran === sz ? '#FFFFFF' : '#1A1033',
+                    background: ukuran === sz ? '#FFFFFF' : '#0F172A',
                   }}
                 />
               </button>
@@ -363,27 +369,29 @@ export default function KanvasGambar({
         </div>
 
         {/* Warna */}
-        <div className="grid w-full grid-cols-2 gap-1 border-t-2 border-[#1A1033]/20 pt-1">
+        <div className="grid w-full grid-cols-2 gap-1 border-t border-slate-200 pt-1">
           {PALET.map((hex) => (
             <button
               key={hex}
               type="button"
               onClick={() => { putarSuara('panelTap1', { volume: 0.55 }); setWarna(hex); if (tipe === 'penghapus') setTipe('spidol'); }}
               aria-label={`Warna ${hex}`}
-              className={`h-6 w-full rounded-md border-2 border-[#1A1033] transition ${warna === hex && tipe !== 'penghapus' ? 'scale-105 ring-2 ring-[#5B2EFF]' : ''}`}
+              className={`h-6 w-full rounded-lg border border-slate-300 transition active:scale-95 ${
+                warna === hex && tipe !== 'penghapus' ? 'scale-105 ring-2 ring-[#2563EB] ring-offset-1' : ''
+              }`}
               style={{ background: hex }}
             />
           ))}
         </div>
 
         {/* Aksi Kanvas: Undo, Bersih, Reset Zoom */}
-        <div className="mt-auto flex w-full flex-col gap-1 border-t-2 border-[#1A1033]/20 pt-1">
+        <div className="mt-auto flex w-full flex-col gap-1 border-t border-slate-200 pt-1">
           <button
             type="button"
             onClick={() => { putarSuara('reset', { volume: 0.65 }); onUndo?.(); }}
             title="Urungkan goresan"
             aria-label="Urungkan"
-            className="flex h-8 w-full items-center justify-center gap-1 rounded-lg border-2 border-[#1A1033] bg-white text-[11px] font-black text-[#1A1033] active:translate-y-[1px]"
+            className="flex h-8 w-full items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 text-[11px] font-extrabold text-slate-800 hover:bg-slate-100 active:scale-95"
           >
             <Undo2 className="h-3.5 w-3.5 shrink-0" />
           </button>
@@ -392,7 +400,7 @@ export default function KanvasGambar({
             onClick={() => { putarSuara('poof', { volume: 0.7 }); onBersih?.(); }}
             title="Bersihkan kanvas"
             aria-label="Bersihkan kanvas"
-            className="flex h-8 w-full items-center justify-center gap-1 rounded-lg border-2 border-[#1A1033] bg-[#FF5CA8] text-[11px] font-black text-white active:translate-y-[1px]"
+            className="flex h-8 w-full items-center justify-center gap-1 rounded-xl bg-rose-500 text-[11px] font-extrabold text-white shadow-sm hover:bg-rose-400 active:scale-95"
           >
             <Trash2 className="h-3.5 w-3.5 shrink-0" />
           </button>
@@ -400,7 +408,7 @@ export default function KanvasGambar({
             type="button"
             onClick={resetView}
             title="Reset zoom 100%"
-            className="h-7 w-full rounded-lg border-2 border-[#1A1033] bg-[#2EE6A6] text-[10px] font-black tabular-nums text-[#1A1033] active:translate-y-[1px]"
+            className="h-7 w-full rounded-xl bg-emerald-500/15 text-[10px] font-extrabold tabular-nums text-emerald-700 hover:bg-emerald-500/25 active:scale-95"
           >
             {Math.round(view.zoom * 100)}%
           </button>
@@ -417,7 +425,7 @@ export default function KanvasGambar({
         onWheel={onWheel}
         onContextMenu={(e) => e.preventDefault()}
         style={{ touchAction: 'none' }}
-        className="relative min-h-0 flex-1 overflow-hidden rounded-2xl border-4 border-[#1A1033] bg-[#E2E8F0] shadow-[4px_4px_0_#1A1033]"
+        className="relative min-h-0 flex-1 overflow-hidden rounded-3xl border border-slate-300/80 bg-slate-200/85 shadow-inner"
       >
         <div
           className="flex h-full w-full items-center justify-center"
@@ -430,11 +438,11 @@ export default function KanvasGambar({
             ref={canvasRef}
             width={LOGICAL_W}
             height={LOGICAL_H}
-            className="max-h-full max-w-full rounded-lg border-2 border-[#1A1033]/20 bg-white shadow-sm"
+            className="max-h-full max-w-full rounded-xl border border-slate-300 bg-white shadow-md"
             style={{ aspectRatio: `${LOGICAL_W} / ${LOGICAL_H}` }}
           />
         </div>
-        <span className="pointer-events-none absolute bottom-1.5 right-2 rounded-full border border-[#1A1033]/30 bg-white/85 px-2 py-0.5 text-[10px] font-black text-[#1A1033]">
+        <span className="pointer-events-none absolute bottom-2 right-2 rounded-full border border-slate-300/80 bg-white/90 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-700 shadow-sm backdrop-blur-sm">
           ✌️ 2 jari geser & zoom
         </span>
       </div>

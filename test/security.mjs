@@ -360,6 +360,30 @@ tes('Positif: Pembuatan room baru, laporan masukan append-only, dan cleanup stal
   assert.equal(cekTulis(dbStale, { uid: OUTSIDER_UID }, 'roomsPublic/NOPE1', null).ok, true);
 });
 
+tes('Positif & Ketat: kursi, saranGame, kataKustom, waiting room diizinkan; field liar ($other: false) ditolak', () => {
+  assert.equal(cekTulis(dbContoh, { uid: P2_UID }, `rooms/ABCD5/pemain/${P2_UID}`, {
+    nama: 'Siti', avatar: '🐱', siap: true, penonton: false, kursi: 7, saranGame: 'tebak_gambar',
+  }).ok, true);
+  assert.equal(cekTulis(dbContoh, { uid: P2_UID }, `rooms/ABCD5/pemain/${P2_UID}`, {
+    nama: 'Siti', avatar: '🐱', kursi: 99,
+  }).ok, false, 'kursi di luar 0..19 harus ditolak');
+  assert.equal(cekTulis(dbContoh, { uid: P2_UID }, `rooms/ABCD5/pemain/${P2_UID}`, {
+    nama: 'Siti', avatar: '🐱', hackField: 'x',
+  }).ok, false, '$other pada pemain harus ditolak');
+  assert.equal(cekTulis(dbContoh, { uid: HOST_UID }, 'rooms/ABCD5/meta/pengaturan', {
+    ronde: 3, durasi: 60, kataKustom: ['Kucing', 'Meja'],
+  }).ok, true);
+  assert.equal(cekTulis(dbContoh, { uid: HOST_UID }, `rooms/ABCD5/menunggu/${P2_UID}`, {
+    nama: 'Siti', avatar: '🐱', penonton: false, t: 1700000004000,
+  }).ok, true);
+  assert.equal(cekTulis(dbContoh, { uid: P2_UID }, 'rooms/ABCD5/aksi/a_liar', {
+    id: P2_UID, a: 'tebak', d: '{}', extra: 'liar',
+  }).ok, false, '$other pada aksi harus ditolak');
+  assert.equal(cekTulis(dbContoh, { uid: P2_UID }, `rooms/ABCD5/rtc/${HOST_UID}/sig_ok`, {
+    from: P2_UID, type: 'description', description: { type: 'offer', sdp: 'v=0' }, t: 1700000005000,
+  }).ok, true);
+});
+
 /* ───────────── 2. Validasi Input & Pencegahan XSS ───────────── */
 tes('XSS & Validasi: fotoDataUrlSah menolak SVG, javascript:, HTML, dan hanya menerima JPEG/PNG/WebP base64', () => {
   assert.equal(fotoDataUrlSah('data:image/svg+xml,<svg onload=alert(1)>'), null);

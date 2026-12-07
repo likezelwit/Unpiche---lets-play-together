@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { BookOpen, CheckCircle2, DoorOpen, PlusCircle, Search, Settings, UserPlus, X } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
-import { Layar, Tombol, Kartu } from '@/components/ui';
+import { Layar, Tombol, Kartu, usePopUp } from '@/components/ui';
 import BrandLogo from '@/components/ui/BrandLogo';
 import { Stepper } from '@/components/ui/interaksi';
 import Setting from '@/components/ui/Setting';
@@ -14,14 +14,16 @@ import { MAKS_PEMAIN } from '@/engine/host.js';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { bacaProfil, tulisProfil } from '@/lib/profil';
 import { putarSuara } from '@/lib/efek';
+import { PESAN_TIDAK_VALID, petakanPesanGalat } from '@/lib/validasi';
 
 const AVATAR = ['😎', '🤠', '🥳', '🤪', '😈', '🐱', '🦊', '🐸', '🐼', '👽', '🤖', '🦄'];
 
 export function GameLobby({ mode, onUbahMode }) {
   const {
-    buatRoom, gabung, cariRoom, cariRoomMatch, terhubung, galat, setGalat, idPemain,
+    buatRoom, gabung, cariRoom, cariRoomMatch, terhubung, setGalat, idPemain,
     teman, tambahTemanProfil, hapusTemanProfil, menungguPersetujuan, batalkanMenunggu, daftarGame,
   } = usePermainan();
+  const { beritahu } = usePopUp();
   const { isOnline, swSiap } = useOnlineStatus();
 
   const [nama, setNama] = useState('');
@@ -92,19 +94,26 @@ export function GameLobby({ mode, onUbahMode }) {
     };
   }, [kode, modal, subGabung, isOnline, terhubung, cariRoom, daftarGame]);
 
+  const tampilkanGalatPopup = (teks, jenis = 'invalid') => {
+    beritahu({
+      judul: 'Pemberitahuan',
+      isi: petakanPesanGalat(teks, jenis),
+      emoji: '⚠️',
+    });
+  };
+
   const valid = () => {
     if (nama.trim().length < 2) {
-      setPesan('Isi nama panggilan dulu, minimal 2 huruf.');
+      tampilkanGalatPopup(PESAN_TIDAK_VALID, 'invalid');
       return false;
     }
     tulisProfil({ nama: nama.trim(), avatar });
-    setPesan('');
     setGalat('');
     return true;
   };
 
   async function aksiBuat() {
-    if (!isOnline) { setPesan('Tidak ada koneksi internet. Mode Online membutuhkan internet.'); return; }
+    if (!isOnline) { tampilkanGalatPopup('tidak terhubung', 'bug'); return; }
     if (!valid()) return;
     setMemuat(true);
     const b = await buatRoom(nama.trim(), avatar, {
@@ -114,34 +123,34 @@ export function GameLobby({ mode, onUbahMode }) {
       perluPersetujuanHost,
     });
     setMemuat(false);
-    if (!b.ok) setPesan(b.pesan);
+    if (!b.ok) tampilkanGalatPopup(b.pesan, 'bug');
     else setModal(null);
   }
 
   async function aksiGabung(viaLink = false) {
-    if (!isOnline) { setPesan('Tidak ada koneksi internet. Mode Online membutuhkan internet.'); return; }
+    if (!isOnline) { tampilkanGalatPopup('tidak terhubung', 'bug'); return; }
     if (!valid()) return;
-    if (kode.length < 4) return setPesan('Kode room terdiri dari 4–6 karakter.');
+    if (kode.length < 4) { tampilkanGalatPopup(PESAN_TIDAK_VALID, 'invalid'); return; }
     setMemuat(true);
     const b = await gabung(kode, nama.trim(), avatar, viaLink);
     setMemuat(false);
-    if (!b.ok) setPesan(b.pesan);
+    if (!b.ok) tampilkanGalatPopup(b.pesan, 'invalid');
     else setModal(null);
   }
 
   async function aksiCariMatch() {
-    if (!isOnline) { setPesan('Tidak ada koneksi internet. Mode Online membutuhkan internet.'); return; }
+    if (!isOnline) { tampilkanGalatPopup('tidak terhubung', 'bug'); return; }
     if (!valid()) return;
     setMemuat(true);
     const b = await cariRoomMatch(nama.trim(), avatar);
     setMemuat(false);
-    if (!b.ok) setPesan(b.pesan);
+    if (!b.ok) tampilkanGalatPopup(b.pesan, 'bug');
     else setModal(null);
   }
 
   function simpanTeman() {
     const res = tambahTemanProfil(uidTemanBaru, namaTemanBaru);
-    if (!res.ok) { putarSuara('fart', { volume: 0.5 }); setInfoTeman(res.pesan); return; }
+    if (!res.ok) { putarSuara('fart', { volume: 0.5 }); tampilkanGalatPopup(res.pesan, 'invalid'); return; }
     putarSuara('plus', { volume: 0.7 });
     setUidTemanBaru('');
     setNamaTemanBaru('');
@@ -216,7 +225,7 @@ export function GameLobby({ mode, onUbahMode }) {
               <div>
                 <h1 className="font-display text-2xl font-extrabold tracking-tight">Mabar Online 🌐</h1>
                 <p className="text-xs font-medium text-slate-500 sm:text-sm">
-                  Buat room kode unik atau gabung room teman lewat Firebase.
+                  Buat room kode unik atau gabung room teman secara online.
                 </p>
               </div>
             </div>
@@ -276,12 +285,7 @@ export function GameLobby({ mode, onUbahMode }) {
               </Tombol>
             </div>
 
-            {isOnline && !terhubung && <p className="text-xs font-bold text-slate-500">🔌 Menghubungkan ke Firebase Realtime Database…</p>}
-            {(pesan || galat) && (
-              <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">
-                {pesan || galat}
-              </p>
-            )}
+            {isOnline && !terhubung && <p className="text-xs font-bold text-slate-500">🔌 Menghubungkan ke server permainan…</p>}
           </Kartu>
         </div>
 
@@ -360,7 +364,7 @@ export function GameLobby({ mode, onUbahMode }) {
                   <Search className="h-5 w-5" />
                   <span>{memuat ? 'Mencari…' : 'Cari Room Publik'}</span>
                 </Tombol>
-                <p className="-mt-1 text-center text-xs font-medium text-slate-500">Mencari room terbuka di Firebase yang sedang mencari pemain.</p>
+                <p className="-mt-1 text-center text-xs font-medium text-slate-500">Mencari room terbuka yang sedang mencari pemain.</p>
                 <Tombol warna="#2563EB" onClick={() => setSubGabung('kode')}>
                   ⌨️ Masukkan Kode Room Unik
                 </Tombol>
@@ -386,7 +390,7 @@ export function GameLobby({ mode, onUbahMode }) {
                         : 'bg-amber-50 text-amber-800'
                   }`}>
                     {infoRoomKode.loading ? (
-                      <span>Memeriksa kode room di Firebase…</span>
+                      <span>Memeriksa kode room…</span>
                     ) : infoRoomKode.ok ? (
                       <>
                         <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -407,8 +411,6 @@ export function GameLobby({ mode, onUbahMode }) {
                 </Tombol>
               </div>
             )}
-
-            {pesan && <p role="alert" className="rounded-2xl bg-rose-50 px-3 py-2 text-sm font-bold text-rose-700">{pesan}</p>}
           </div>
         </div>
       )}
@@ -460,8 +462,6 @@ export function GameLobby({ mode, onUbahMode }) {
                 <input type="checkbox" checked={perluPersetujuanHost} onChange={(e) => setPerluPersetujuanHost(e.target.checked)} className="h-5 w-5 accent-[#2563EB]" />
               </label>
             </div>
-
-            {pesan && <p role="alert" className="rounded-2xl bg-rose-50 px-3 py-2 text-sm font-bold text-rose-700">{pesan}</p>}
 
             <Tombol muat warna="#2563EB" disabled={memuat || !terhubung} onClick={aksiBuat}>
               {memuat ? 'Membuat kode unik…' : 'Buat Ruangan & Kode Unik'}
