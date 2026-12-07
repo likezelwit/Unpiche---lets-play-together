@@ -5,7 +5,7 @@ import {
   Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Copy, Crown,
   Eye, EyeOff, Flag, Gamepad2, HelpCircle, Lightbulb, LogOut, Mic, MicOff,
   PhoneOff, Pin, Plus, PlusCircle, RefreshCw, Send, Settings, Share2,
-  ShieldAlert, SlidersHorizontal, UserCheck, UserMinus, Users, Volume2, VolumeX, X,
+  ShieldAlert, SlidersHorizontal, Trash2, UserCheck, UserMinus, Users, Volume2, VolumeX, X,
 } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
 import { useVoice } from '@/context/VoiceContext';
@@ -33,8 +33,10 @@ export default function Lobby({ mode, onUbahMode }) {
 
 function RuangTunggu() {
   const {
-    room, idPemain, daftarGame, pilihMode, ubahPengaturan, mulai, keluar, galat, setGalat,
-    kirimChat, chat, setujuGame, sarankanGame, togglePengamat, kickPemain, pindahKeWaitingRoom,
+    room, idPemain, daftarGame, pilihMode, hapusGameRoom, ubahPengaturan, mulai, keluar, galat, setGalat,
+    kirimChat, chat, setujuGame, sarankanGame, togglePengamat, kickPemain,
+    pindahKeWaitingRoom, daftarWaitingRoom, kembalikanDariWaitingRoom, kickDariWaitingRoom,
+    bisaKickHost, sisaKickHostDetik, kickHostVote,
     pindahKursi, laporkanPemain, transferHost, addTeman, ubahKonfigurasiRoom, gantiKodeRoom,
     daftarMenunggu, terimaPeserta, tolakPeserta,
   } = usePermainan();
@@ -83,6 +85,13 @@ function RuangTunggu() {
     : 0;
   const semuaSetuju = Boolean(meta && aktif.length > 0 && jumlahSetuju === aktif.length);
   const sayaSetuju = Boolean(meta && saya && (saya.id === room.idHost || (saya.siap && saya.voteGame === room.mode)));
+
+  const hostPemain = room.pemain.find((p) => p.id === room.idHost);
+  const hostTerputus = Boolean(!hostPemain || !hostPemain.terhubung);
+  const lainAktifKick = room.pemain.filter((p) => p.id !== room.idHost && p.terhubung);
+  const targetVoteKickHost = Math.max(1, Math.min(lainAktifKick.length || 1, Math.ceil(room.pemain.length / 4)));
+  const jumlahVoteKickHost = lainAktifKick.filter((p) => p.voteKickHost === room.idHost).length;
+  const sayaVoteKickHost = Boolean(saya?.voteKickHost === room.idHost);
 
   // Daftar saran game dari pemain lain
   const daftarSaran = useMemo(() => {
@@ -319,7 +328,7 @@ function RuangTunggu() {
                     Tempat duduk
                   </h1>
                   <p className="text-[11px] font-semibold tabular-nums text-slate-600">
-                    {aktif.length}/{room.maksPeserta} terisi · {room.siapaBisaGabung === 'teman' ? 'Teman saja' : room.siapaBisaGabung === 'undangan' ? 'Undangan' : 'Terbuka Global'}
+                    {aktif.length}/{room.maksPeserta} terisi · {room.siapaBisaGabung === 'teman' ? 'Teman saja' : room.siapaBisaGabung === 'undangan' ? 'Kode / Undangan' : 'Terbuka Global'}
                   </p>
                 </div>
               </div>
@@ -362,13 +371,49 @@ function RuangTunggu() {
 
             {sayaHost && daftarMenunggu.length > 0 && (
               <div className="flex flex-col gap-1.5 rounded-2xl bg-amber-50/95 p-2.5 shadow-sm">
-                <p className="text-[11px] font-extrabold text-amber-900">Menunggu persetujuan ({daftarMenunggu.length}):</p>
+                <p className="text-[11px] font-extrabold text-amber-900">Permintaan masuk ({daftarMenunggu.length}):</p>
                 {daftarMenunggu.map((m) => (
                   <div key={m.id} className="flex items-center justify-between gap-2 rounded-xl bg-white px-2.5 py-1.5 shadow-sm">
                     <span className="text-xs font-extrabold">{m.avatar} {m.nama}</span>
                     <div className="flex gap-1.5">
                       <button type="button" onClick={() => { putarSuara('ding', { volume: 0.75 }); terimaPeserta(m.id, m); }} className="rounded-lg bg-emerald-500 px-2 py-1 text-[11px] font-extrabold text-white">Terima</button>
                       <button type="button" onClick={() => { putarSuara('takeEject', { volume: 0.75 }); tolakPeserta(m.id); }} className="rounded-lg bg-rose-500 px-2 py-1 text-[11px] font-extrabold text-white">Tolak</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {sayaHost && daftarWaitingRoom.length > 0 && (
+              <div className="flex flex-col gap-1.5 rounded-2xl border border-indigo-200 bg-indigo-50/95 p-2.5 shadow-sm">
+                <p className="text-[11px] font-extrabold text-indigo-950">
+                  🚪 Waiting Room ({daftarWaitingRoom.length}/5 kursi — terputus dari obrolan):
+                </p>
+                {daftarWaitingRoom.map((w) => (
+                  <div key={w.id} className="flex items-center justify-between gap-2 rounded-xl bg-white px-2.5 py-1.5 shadow-sm">
+                    <span className="min-w-0 truncate text-xs font-extrabold text-slate-800">
+                      {w.avatar} {w.nama}
+                      {Number.isInteger(w.kursi) ? ` · Kursi ${w.kursi + 1}` : ''}
+                    </span>
+                    <div className="flex shrink-0 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          putarSuara('ding', { volume: 0.75 });
+                          const r = await kembalikanDariWaitingRoom(w.id);
+                          if (!r.ok) setGalat(petakanPesanGalat(r.pesan, 'izin'));
+                        }}
+                        className="rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-extrabold text-white active:scale-95"
+                      >
+                        Kembalikan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { putarSuara('takeEject', { volume: 0.75 }); kickDariWaitingRoom(w.id); }}
+                        className="rounded-lg bg-rose-500 px-2.5 py-1 text-[11px] font-extrabold text-white active:scale-95"
+                      >
+                        Keluarkan
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -695,6 +740,35 @@ function RuangTunggu() {
         {/* Kolom Chat Lebih Panjang (div:nth-of-type(1)) */}
         <div className="flex flex-col gap-3 lg:col-span-6">
           <Kartu className="flex min-h-[380px] flex-1 flex-col gap-3 sm:min-h-[430px]">
+            {!sayaHost && room.pemain.length > 1 && (bisaKickHost || (hostTerputus && sisaKickHostDetik > 0)) && (
+              <div className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3 py-2 text-xs font-bold ${
+                bisaKickHost ? 'border-rose-200 bg-rose-50 text-rose-900' : 'border-amber-200 bg-amber-50 text-amber-900'
+              }`}>
+                {bisaKickHost ? (
+                  <>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-extrabold">⚠️ Host terputus ≥ 1 menit</p>
+                      <p className="text-[11px] font-semibold tabular-nums text-rose-700">
+                        Persetujuan Kick Host: {jumlahVoteKickHost}/{targetVoteKickHost} pemain (min. 1/4)
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={sayaVoteKickHost}
+                      onClick={() => { putarSuara('takeEject', { volume: 0.75 }); kickHostVote(); }}
+                      className="shrink-0 rounded-xl bg-rose-600 px-3 py-2 text-xs font-extrabold text-white shadow-sm transition active:scale-95 disabled:bg-emerald-600"
+                    >
+                      {sayaVoteKickHost ? `Menunggu (${jumlahVoteKickHost}/${targetVoteKickHost})` : 'Kick Host'}
+                    </button>
+                  </>
+                ) : (
+                  <p className="w-full text-[11px] font-bold">
+                    ⏳ Host terputus — tombol Kick Host muncul dalam <span className="tabular-nums">{sisaKickHostDetik}d</span>
+                  </p>
+                )}
+              </div>
+            )}
+
             {/* Daftar Pesan Chat Lebih Panjang */}
             <div
               ref={daftarChatRef}
@@ -830,17 +904,34 @@ function RuangTunggu() {
               )}
 
               {sayaHost && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    putarSuara('cassetteOpen', { volume: 0.7 });
-                    setModalGame(sedangHangout ? 'tambah' : 'ganti');
-                  }}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl bg-[#2563EB] px-3.5 py-2 text-xs font-extrabold text-white shadow-md transition hover:brightness-105 active:scale-95 sm:text-sm"
-                >
-                  {sedangHangout ? <PlusCircle className="h-4 w-4" /> : <RefreshCw className="h-3.5 w-3.5" />}
-                  <span>{sedangHangout ? 'Tambah Game' : 'Ganti Game'}</span>
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      putarSuara('cassetteOpen', { volume: 0.7 });
+                      setModalGame(sedangHangout ? 'tambah' : 'ganti');
+                    }}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl bg-[#2563EB] px-3.5 py-2 text-xs font-extrabold text-white shadow-md transition hover:brightness-105 active:scale-95 sm:text-sm"
+                  >
+                    {sedangHangout ? <PlusCircle className="h-4 w-4" /> : <RefreshCw className="h-3.5 w-3.5" />}
+                    <span>{sedangHangout ? 'Tambah Game' : 'Ganti Game'}</span>
+                  </button>
+                  {!sedangHangout && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        putarSuara('remove', { volume: 0.7 });
+                        hapusGameRoom();
+                        setBukaPengaturanGame(false);
+                      }}
+                      aria-label="Hapus game"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-extrabold text-rose-600 shadow-sm transition hover:bg-rose-500 hover:text-white active:scale-95 sm:text-sm"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Hapus Game</span>
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </div>
@@ -1256,7 +1347,7 @@ function RuangTunggu() {
                   {[
                     { id: 'semua', label: '🌐 Semua' },
                     { id: 'teman', label: '👥 Teman' },
-                    { id: 'undangan', label: '🔗 Undangan' },
+                    { id: 'undangan', label: '🔗 Kode / Undangan' },
                   ].map((o) => (
                     <button
                       key={o.id}
@@ -1306,3 +1397,141 @@ function RuangTunggu() {
     </Layar>
   );
 }
+
+/** Ruangan Khusus Waiting Room (Maksimal 5 Kursi, terputus total dari obrolan & voice chat room utama). */
+export function WaitingRoomView() {
+  const {
+    diWaitingRoom, waitingRoomList, idPemain, keluarWaitingRoom, pindahKursiWaitingRoom,
+  } = usePermainan();
+  const { isOnline } = useOnlineStatus();
+  const { tanya } = usePopUp();
+  const [profil] = useProfil();
+
+  if (!diWaitingRoom) return null;
+
+  const slots = Array.from({ length: 5 }, () => null);
+  const sisa = [];
+  for (const w of waitingRoomList) {
+    if (Number.isInteger(w.kursi) && w.kursi >= 0 && w.kursi < 5 && !slots[w.kursi]) {
+      slots[w.kursi] = w;
+    } else {
+      sisa.push(w);
+    }
+  }
+  let idx = 0;
+  for (const w of sisa) {
+    while (idx < 5 && slots[idx]) idx++;
+    if (idx < 5) slots[idx] = w;
+  }
+
+  async function klikKursiKosong(slotIdx) {
+    putarSuara('panelTap1', { volume: 0.6 });
+    const yakin = await tanya({
+      judul: 'Pindah Tempat Duduk?',
+      isi: `Apakah kamu ingin pindah ke Kursi ${slotIdx + 1} di Waiting Room?`,
+      emoji: '💺',
+      tombol: [
+        { label: 'Batal', warna: '#FFFFFF', nilai: false },
+        { label: 'Ya, Pindah', warna: '#2563EB', nilai: true },
+      ],
+    });
+    if (yakin) {
+      putarSuara('switchOn', { volume: 0.7 });
+      pindahKursiWaitingRoom(slotIdx);
+    }
+  }
+
+  return (
+    <Layar warna="#F4F7FC" lebar="dashboard">
+      {!isOnline && <OfflineBanner isOnline={isOnline} mode="online" onPindahOffline={keluarWaitingRoom} />}
+
+      <header className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={keluarWaitingRoom}
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl bg-rose-500 px-3.5 text-xs font-extrabold text-white shadow-sm active:scale-95 sm:text-sm"
+        >
+          <LogOut className="h-4 w-4" />
+          <span>Keluar</span>
+        </button>
+
+        <div className="inline-flex h-10 items-center gap-2 rounded-2xl border border-indigo-200 bg-white px-3.5 text-xs font-extrabold text-slate-900 shadow-sm sm:text-sm">
+          <span className="text-slate-400">WAITING ROOM</span>
+          <span className="font-mono tracking-[0.18em] text-[#2563EB]">{diWaitingRoom.kode}</span>
+        </div>
+      </header>
+
+      <Kartu className="flex flex-col gap-4 border-indigo-200">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-indigo-50 text-indigo-600">
+              <ShieldAlert className="h-5 w-5" />
+            </span>
+            <div>
+              <h1 className="font-display text-lg font-extrabold leading-tight text-slate-900 sm:text-xl">
+                Waiting Room
+              </h1>
+              <p className="text-xs font-semibold tabular-nums text-slate-500">
+                {waitingRoomList.length}/5 kursi terisi · Menunggu host memanggil kembali ke ruangan utama
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-5 gap-2">
+          {slots.map((w, slotIdx) => {
+            if (!w) {
+              return (
+                <button
+                  key={`wr-kosong-${slotIdx}`}
+                  type="button"
+                  onClick={() => klikKursiKosong(slotIdx)}
+                  className="flex min-h-[86px] flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-slate-300 bg-slate-50/80 p-1.5 text-center text-slate-500 transition hover:border-[#2563EB] hover:bg-blue-50 hover:text-[#2563EB] active:scale-95"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span className="text-[10px] font-bold">Kursi {slotIdx + 1}</span>
+                </button>
+              );
+            }
+            const isSaya = w.id === idPemain;
+            const pakaiFotoSaya = isSaya && profil.foto;
+            return (
+              <div
+                key={w.id}
+                className={`flex min-h-[86px] flex-col items-center justify-center gap-1 rounded-2xl border p-1.5 text-center shadow-sm ${
+                  isSaya ? 'border-[#2563EB] bg-blue-50/90' : 'border-slate-200 bg-white'
+                }`}
+              >
+                {pakaiFotoSaya ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={profil.foto} alt={w.nama} className="h-9 w-9 rounded-full border border-[#2563EB]/40 object-cover" />
+                ) : (
+                  <div
+                    style={{ background: isSaya ? (profil.warnaBanner || '#2563EB') : '#E2E8F0' }}
+                    className={`grid h-9 w-9 place-items-center rounded-full text-lg ${isSaya ? 'text-white' : 'text-slate-900'}`}
+                  >
+                    {w.avatar}
+                  </div>
+                )}
+                <p className="font-display w-full truncate text-[10px] font-extrabold text-slate-900 sm:text-xs">
+                  {w.nama}{isSaya ? ' (kamu)' : ''}
+                </p>
+                <p className="text-[9px] font-bold text-slate-500">Kursi {slotIdx + 1}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-center">
+          <p className="text-sm font-extrabold text-amber-950">
+            🔒 Kamu sedang berada di Waiting Room
+          </p>
+          <p className="mt-1 text-xs font-semibold text-amber-800">
+            Obrolan dan Voice Chat ruangan utama terputus selama berada di sini. Saat Host mengembalikanmu ke ruangan utama, riwayat obrolan sebelumnya tidak akan ditampilkan.
+          </p>
+        </div>
+      </Kartu>
+    </Layar>
+  );
+}
+

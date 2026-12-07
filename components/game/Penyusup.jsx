@@ -212,6 +212,7 @@ export default function Penyusup({ s, meta, arenaKontrol }) {
         onKirimChat={kirimChat}
         onBukaPanelChat={arenaKontrol?.onBukaChat}
         adaChatBaru={arenaKontrol?.adaChatBaru}
+        kickHost={arenaKontrol?.kickHostInfo}
       >
         {/* Panggung Tengah sesuai Fase */}
         {s.fase === 'peran' && (

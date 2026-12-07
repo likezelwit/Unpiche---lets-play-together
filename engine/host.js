@@ -14,11 +14,11 @@ import { ambilKonten } from './konten.js';
 
 export const DURASI_HITUNG_MUNDUR = 3;
 export const MAKS_PEMAIN = 20;
-// Auto-kick: pemain yang keluar app/terputus > BATAS ini akan dikeluarkan otomatis.
-// Host lebih cepat (45 dtk) supaya permainan tak macet lama tanpa host.
-export const BATAS_AFK_MS = 60_000;        // 1 menit untuk pemain biasa
-export const BATAS_AFK_HOST_MS = 45_000;   // 45 detik untuk host
-export const BATAS_SEMUA_PUTUS_MS = 10_000; // 10 detik semua pemain terputus -> hapus lobby
+// Tidak ada batas waktu auto-kick untuk koneksi terputus (host bisa mengeluarkan pemain secara manual).
+// Jika host terputus sendirian selama 1 menit, grup otomatis dihapus.
+export const BATAS_AFK_MS = 60_000;
+export const BATAS_AFK_HOST_MS = 60_000;
+export const BATAS_SEMUA_PUTUS_MS = 60_000; // 1 menit semua/host sendirian terputus -> hapus grup
 
 // State machine: LOBI -> HITUNG_MUNDUR -> BERMAIN -> HASIL -> LOBI
 const TRANSISI = {
@@ -100,19 +100,12 @@ export class MesinHost {
     }
   }
 
-  /** Cek AFK: kembalikan daftar id yang sudah AFK melebihi batas. Host lebih cepat. */
+  /** Tidak ada auto-kick untuk koneksi terputus; host mengeluarkan pemain secara manual. */
   cekAFK() {
-    const sekarang = Date.now();
-    const keluar = [];
-    for (const p of this.room.pemain) {
-      if (p.afkSejak == null) continue;
-      const batas = p.id === this.room.idHost ? BATAS_AFK_HOST_MS : BATAS_AFK_MS;
-      if (sekarang - p.afkSejak >= batas) keluar.push(p.id);
-    }
-    return keluar;
+    return [];
   }
 
-  /** Benar bila SELURUH pemain berstatus terputus selama >= 10 detik. */
+  /** Benar bila SELURUH pemain / host sendirian berstatus terputus selama >= 1 menit. */
   harusHapusKosong() {
     if (this.mati || this.semuaPutusSejak === null) return false;
     return Date.now() - this.semuaPutusSejak >= BATAS_SEMUA_PUTUS_MS;
@@ -329,30 +322,26 @@ export class MesinHost {
     this.pindahStatus('HASIL');
     this.kirimSekarang(); // pastikan skor terakhir tertulis sebelum layar hasil
     this.simpanTotal();    // simpan poin lobby kumulatif ke Firebase
-    this.siarkanMeta();
+    this.siarkanMeta({ hentikanVote: null });
   }
 
   /** Reset poin kumulatif (host). */
   resetTotal() { this.total = {}; }
 
-  /** Host menekan "kembali ke lobi" (atau game gagal / host berganti). */
+  /** Host menekan "kembali ke lobi" (atau game gagal / vote hentikan disetujui). */
   kembaliKeLobi() {
     const r = this.room;
     this.rt?.ctx.bersihTimer();
     this.rt = null;
     clearInterval(this.hitung);
-    // Hapus pemain yang sudah AFK / putus koneksi.
-    const pergi = r.pemain.filter((p) => !p.terhubung).map((p) => p.id);
-    r.pemain = r.pemain.filter((p) => p.terhubung);
-    // Reset flag penonton saat kembali ke lobi
+    // Reset flag penonton saat kembali ke lobi (pemain terputus tidak di-auto-kick)
     r.pemain.forEach((p) => { p.penonton = false; });
-    if (pergi.length) this.t.hapusPemain(pergi);
     if (r.status !== 'LOBI') this.pindahStatus('LOBI');
     r.hasil = null;
     this.bersihState();
     this.simpanTotal();
-    this.siarkanMeta({ hitung: null });
-    // Bila tak ada siapa-siapa lagi (termasuk host), hapus room dari Firebase.
+    this.siarkanMeta({ hitung: null, hentikanVote: null });
+    // Bila tak ada siapa-siapa lagi, hapus room dari Firebase.
     if (r.pemain.length === 0) this.hapusRoom();
   }
 

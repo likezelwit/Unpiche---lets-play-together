@@ -130,6 +130,7 @@ export default function PenyusupArenaShell({
   onKirimChat,
   onBukaPanelChat,
   adaChatBaru = false,
+  kickHost = null,
   modeOffline = false,
   children,
 }) {
@@ -301,6 +302,31 @@ export default function PenyusupArenaShell({
         className="relative z-20 mx-auto flex w-full max-w-2xl shrink-0 flex-col px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))]"
       >
         <div className="relative flex h-[28dvh] min-h-[132px] max-h-[225px] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0A2A6E]/88 shadow-inner backdrop-blur-sm">
+          {kickHost && (kickHost.tampil || kickHost.sisaDetik > 0) && (
+            <div className={`flex shrink-0 items-center justify-between gap-2 border-b px-3 py-1.5 text-[11px] font-bold ${
+              kickHost.tampil ? 'border-rose-400/40 bg-rose-500/25 text-white' : 'border-amber-400/30 bg-amber-400/15 text-amber-100'
+            }`}>
+              {kickHost.tampil ? (
+                <>
+                  <span className="truncate font-extrabold">
+                    ⚠️ Host terputus ≥ 1 mnt · {kickHost.jumlah}/{kickHost.target} setuju
+                  </span>
+                  <button
+                    type="button"
+                    disabled={kickHost.sudahVote}
+                    onClick={() => { putarSuara('takeEject', { volume: 0.75 }); kickHost.onVote?.(); }}
+                    className="shrink-0 rounded-lg bg-rose-500 px-2.5 py-1 text-[11px] font-extrabold text-white shadow active:scale-95 disabled:bg-emerald-500"
+                  >
+                    {kickHost.sudahVote ? 'Menunggu Vote' : 'Kick Host'}
+                  </button>
+                </>
+              ) : (
+                <span className="truncate">
+                  ⏳ Host terputus — Kick Host muncul dalam {kickHost.sisaDetik}d
+                </span>
+              )}
+            </div>
+          )}
           <div
             ref={feedRef}
             className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-3 pb-12 text-xs leading-relaxed sm:text-[13px]"

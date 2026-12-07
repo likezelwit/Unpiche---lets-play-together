@@ -2,10 +2,10 @@
 // Memilih komponen layar berdasarkan `gameState.jenis` yang dikirim server.
 // Untuk mode Campur, `jenis` berganti mengikuti mini-game yang sedang berjalan.
 import { useEffect, useState } from 'react';
-import { ChevronLeft, Eye, MessageCircle, Mic, MicOff, VolumeX, X } from 'lucide-react';
+import { ChevronLeft, Eye, LogOut, MessageCircle, Mic, MicOff, Square, VolumeX, X } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
 import { useVoice } from '@/context/VoiceContext';
-import { Layar, Pesan, usePopUp } from '@/components/ui';
+import { Layar, Pesan, Tombol, usePopUp } from '@/components/ui';
 import { ChatBubble, PanelChat, TitikMerah } from '@/components/ui/ChatBubble';
 import VoiceBar from '@/components/ui/VoiceBar';
 import { putarSuara } from '@/lib/efek';
@@ -39,12 +39,18 @@ const KOMPONEN = {
 const REAKSI_PENGAMAT = ['👏', '🔥', '😂', '😱', '👀'];
 
 export default function GameRouter() {
-  const { gameState: s, idPemain, daftarGame, chat, reaksi, kirimChat, kirimReaksi, keluar } = usePermainan();
+  const {
+    gameState: s, room, idPemain, daftarGame, chat, reaksi, kirimChat, kirimReaksi, keluar,
+    bisaKickHost, sisaKickHostDetik, kickHostVote,
+    ajukanHentikanGame, jawabHentikanGame, batalHentikanGame,
+  } = usePermainan();
   const voice = useVoice();
   const { tanya, beritahu } = usePopUp();
   const [bukaChat, setBukaChat] = useState(false);
   const [bukaTonton, setBukaTonton] = useState(false);
   const [bukaVoice, setBukaVoice] = useState(false);
+  const [bukaOpsiKeluarHost, setBukaOpsiKeluarHost] = useState(false);
+  const [menungguLama, setMenungguLama] = useState(false);
   const [terakhirBaca, setTerakhirBaca] = useState(0);
 
   const bicaraMap = voice?.bicaraMap || {};
@@ -59,9 +65,67 @@ export default function GameRouter() {
     if (bukaChat && terakhirPesan) setTerakhirBaca(terakhirPesan.t);
   }, [bukaChat, terakhirPesan]);
 
-  if (!s) return <Layar><Pesan emoji="⏳" judul="Menyiapkan permainan…" /></Layar>;
+  useEffect(() => {
+    if (s) {
+      setMenungguLama(false);
+      return;
+    }
+    const t = setTimeout(() => setMenungguLama(true), 8000);
+    return () => clearTimeout(t);
+  }, [s]);
+
+  if (!s) {
+    return (
+      <Layar>
+        <button
+          type="button"
+          onClick={keluar}
+          aria-label="Keluar dari ruangan"
+          className="fixed left-3 top-[max(0.75rem,env(safe-area-inset-top))] z-20 grid h-11 w-11 place-items-center rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-md active:scale-95"
+        >
+          <ChevronLeft className="h-6 w-6" strokeWidth={2.75} />
+        </button>
+        <Pesan
+          emoji="⏳"
+          judul="Menyiapkan permainan…"
+          isi={menungguLama ? 'Permainan belum merespons. Kamu bisa keluar ke beranda sekarang.' : undefined}
+        />
+        <div className="mx-auto w-full max-w-xs pb-6">
+          <Tombol warna="#EF4444" onClick={keluar}>
+            Keluar ke Beranda
+          </Tombol>
+        </div>
+      </Layar>
+    );
+  }
   const Komponen = KOMPONEN[s.jenis];
   const meta = daftarGame.find((g) => g.id === s.jenis);
+  const sayaHost = room?.idHost === idPemain;
+  const semuaPemain = room?.pemain || [];
+  const sayaData = semuaPemain.find((p) => p.id === idPemain);
+  const hostData = semuaPemain.find((p) => p.id === room?.idHost);
+  const hostTerputus = Boolean(!hostData || !hostData.terhubung);
+  const lainAktifKick = semuaPemain.filter((p) => p.id !== room?.idHost && p.terhubung);
+  const targetKickHost = Math.max(1, Math.min(lainAktifKick.length || 1, Math.ceil(semuaPemain.length / 4)));
+  const jumlahVoteKickHost = lainAktifKick.filter((p) => p.voteKickHost === room?.idHost).length;
+  const kickHostInfo = !sayaHost && semuaPemain.length > 1 && (bisaKickHost || (hostTerputus && sisaKickHostDetik > 0))
+    ? {
+        tampil: bisaKickHost,
+        sisaDetik: sisaKickHostDetik,
+        sudahVote: Boolean(sayaData?.voteKickHost === room?.idHost),
+        jumlah: jumlahVoteKickHost,
+        target: targetKickHost,
+        onVote: kickHostVote,
+      }
+    : null;
+
+  const hv = room?.hentikanVote;
+  const aktifMainHv = semuaPemain.filter((p) => p.terhubung && !p.penonton);
+  const lainAktifHv = aktifMainHv.filter((p) => p.id !== room?.idHost);
+  const setujuLainHv = hv ? lainAktifHv.filter((p) => p.voteHentikan?.id === hv.id && p.voteHentikan?.setuju === true).length : 0;
+  const targetHv = Math.max(1, Math.ceil(aktifMainHv.length / 2));
+  const totalSetujuHv = 1 + setujuLainHv;
+  const sayaSudahVoteHv = Boolean(hv && sayaData?.voteHentikan?.id === hv.id);
 
   // Tampilkan tombol "Tonton pemain lain" bila pemain sudah mengunci/kirim jawaban, tersingkir, atau sedang menonton.
   const bisaTonton = Boolean(
@@ -84,6 +148,11 @@ export default function GameRouter() {
       });
 
   const keluarGame = async () => {
+    if (sayaHost) {
+      putarSuara('cassetteOpen', { volume: 0.65 });
+      setBukaOpsiKeluarHost(true);
+      return;
+    }
     const ok = await tanya({
       judul: 'Keluar dari permainan?',
       isi: 'Kamu akan langsung keluar dari ruangan dan dihapus dari daftar pemain.',
@@ -107,6 +176,7 @@ export default function GameRouter() {
   const arenaKontrol = {
     bisaTonton,
     adaChatBaru,
+    kickHostInfo,
     onKeluar: keluarGame,
     onBukaCaraMain: bukaCaraMain,
     onBukaVoice: () => { putarSuara('panelTap1', { volume: 0.55 }); setBukaVoice((v) => !v); },
@@ -294,9 +364,136 @@ export default function GameRouter() {
         <PanelChat
           chat={chat}
           idPemain={idPemain}
+          kickHost={kickHostInfo}
           onKirim={(t) => { kirimChat(t); setTerakhirBaca(Date.now() + 1000); }}
           onTutup={() => setBukaChat(false)}
         />
+      )}
+
+      {/* Opsi Host saat menekan tombol < : Keluar dari permainan vs Hentikan permainan */}
+      {bukaOpsiKeluarHost && sayaHost && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Opsi keluar host"
+          onClick={() => setBukaOpsiKeluarHost(false)}
+        >
+          <div
+            className="anim-pop flex w-full max-w-sm flex-col gap-3 rounded-3xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-lg font-extrabold">Opsi Permainan (Host)</h3>
+              <button
+                type="button"
+                onClick={() => setBukaOpsiKeluarHost(false)}
+                aria-label="Tutup opsi"
+                className="grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="text-xs font-medium text-slate-600">
+              Pilih ingin menghentikan permainan bersama seluruh pemain atau keluar sendiri dari ruangan.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setBukaOpsiKeluarHost(false);
+                putarSuara('panelTap', { volume: 0.7 });
+                ajukanHentikanGame();
+              }}
+              className="flex items-center gap-3 rounded-2xl bg-amber-500 px-4 py-3 text-left text-white shadow-sm transition hover:brightness-105 active:scale-[0.98]"
+            >
+              <Square className="h-5 w-5 shrink-0 fill-current" />
+              <div>
+                <p className="text-sm font-extrabold">Hentikan permainan</p>
+                <p className="text-[11px] font-semibold text-white/90">
+                  Minta persetujuan pemain (≥ 1/2 setuju → langsung kembali ke lobi)
+                </p>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setBukaOpsiKeluarHost(false);
+                keluar();
+              }}
+              className="flex items-center gap-3 rounded-2xl bg-rose-500 px-4 py-3 text-left text-white shadow-sm transition hover:brightness-105 active:scale-[0.98]"
+            >
+              <LogOut className="h-5 w-5 shrink-0" />
+              <div>
+                <p className="text-sm font-extrabold">Keluar dari permainan</p>
+                <p className="text-[11px] font-semibold text-white/90">
+                  Kamu keluar dari room (host dipindahkan jika ada pemain lain)
+                </p>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => setBukaOpsiKeluarHost(false)}
+              className="min-h-[44px] rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-extrabold text-slate-700 hover:bg-slate-100"
+            >
+              Lanjut main
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Pop Up Persetujuan Hentikan Permainan untuk Pemain */}
+      {hv && !sayaHost && !s.penonton && !sayaSudahVoteHv && (
+        <div
+          className="fixed inset-0 z-[115] grid place-items-center bg-slate-950/70 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Host menghentikan permainan"
+        >
+          <div className="anim-pop flex w-full max-w-sm flex-col gap-3 rounded-3xl border border-amber-200 bg-white p-5 text-center text-slate-900 shadow-2xl">
+            <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-amber-100 text-amber-600">
+              <Square className="h-6 w-6 fill-current" />
+            </div>
+            <h3 className="font-display text-xl font-extrabold">Host Menghentikan Permainan</h3>
+            <p className="text-xs font-semibold leading-relaxed text-slate-600 sm:text-sm">
+              <b>{hv.oleh || 'Host'}</b> mengajukan untuk menghentikan permainan dan kembali ke lobi.
+              Jika minimal setengah pemain setuju ({totalSetujuHv}/{targetHv}), permainan dihentikan detik itu juga.
+            </p>
+            <div className="mt-1 grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => { putarSuara('panelTap1', { volume: 0.6 }); jawabHentikanGame(false); }}
+                className="min-h-[48px] rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-extrabold text-slate-700 hover:bg-slate-100 active:scale-95"
+              >
+                Tidak
+              </button>
+              <button
+                type="button"
+                onClick={() => { putarSuara('ding', { volume: 0.75 }); jawabHentikanGame(true); }}
+                className="min-h-[48px] rounded-2xl bg-rose-500 px-4 text-sm font-extrabold text-white shadow-md hover:brightness-105 active:scale-95"
+              >
+                Iya, Hentikan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Banner Status Vote Hentikan Permainan (untuk Host & yang sudah memilih) */}
+      {hv && (sayaHost || s.penonton || sayaSudahVoteHv) && (
+        <div className="fixed left-1/2 top-[max(0.7rem,env(safe-area-inset-top))] z-[96] flex w-[calc(100%-6.5rem)] max-w-md -translate-x-1/2 items-center justify-between gap-2 rounded-2xl border border-amber-300 bg-amber-50/95 px-3.5 py-2 text-xs font-extrabold text-amber-950 shadow-lg backdrop-blur-md">
+          <span className="truncate tabular-nums">
+            🛑 Hentikan game: {totalSetujuHv}/{targetHv} setuju
+          </span>
+          {sayaHost && (
+            <button
+              type="button"
+              onClick={() => { putarSuara('cassetteClose', { volume: 0.6 }); batalHentikanGame(); }}
+              className="shrink-0 rounded-xl bg-amber-200 px-2.5 py-1 text-[11px] font-extrabold text-amber-950 hover:bg-amber-300"
+            >
+              Batalkan
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

@@ -435,7 +435,7 @@ export function GameLobby({ mode, onUbahMode }) {
                 {[
                   { id: 'semua', label: '🌐 Semua orang' },
                   { id: 'teman', label: '👥 Teman saja' },
-                  { id: 'undangan', label: '🔗 Hanya melalui undangan' },
+                  { id: 'undangan', label: '🔗 Hanya lewat kode / tautan undangan' },
                 ].map((opt) => (
                   <button
                     key={opt.id}

@@ -260,6 +260,8 @@ tes('RTDB root & parent rooms/$kode tidak memberi akses baca/tulis bebas', () =>
   assert.equal(rulesJson.rules.rooms.$kode['.write'], undefined);
   assert.equal(rulesJson.rules.rooms.$kode.rtc['.read'], undefined);
   assert.equal(rulesJson.rules.rooms.$kode.state['.read'], undefined);
+  const rawRules = fs.readFileSync(path.join(ROOT_DIR, 'database.rules.json'), 'utf8');
+  assert.equal(/![^=()\n]*\.val\(\)/.test(rawRules), false, 'RTDB rules tidak boleh memakai ! langsung pada .val()');
 });
 
 // Negative AuthZ tests
@@ -382,6 +384,19 @@ tes('Positif & Ketat: kursi, saranGame, kataKustom, waiting room diizinkan; fiel
   assert.equal(cekTulis(dbContoh, { uid: P2_UID }, `rooms/ABCD5/rtc/${HOST_UID}/sig_ok`, {
     from: P2_UID, type: 'description', description: { type: 'offer', sdp: 'v=0' }, t: 1700000005000,
   }).ok, true);
+  assert.equal(cekTulis(dbContoh, { uid: HOST_UID }, `rooms/ABCD5/waitingRoom/${P2_UID}`, {
+    nama: 'Siti', avatar: '🐱', kursi: 2, t: 1700000005000,
+  }).ok, true);
+  assert.equal(cekTulis(dbContoh, { uid: HOST_UID }, `rooms/ABCD5/waitingRoom/${P2_UID}`, {
+    nama: 'Siti', avatar: '🐱', kursi: 5, t: 1700000005000,
+  }).ok, false, 'waitingRoom maksimal 5 kursi (0..4)');
+  assert.equal(cekTulis(dbContoh, { uid: OUTSIDER_UID }, `rooms/ABCD5/waitingRoom/${OUTSIDER_UID}`, {
+    nama: 'Penyusup', avatar: '😈', kursi: 0, t: 1700000005000,
+  }).ok, false, 'orang luar tidak bisa masuk waitingRoom sendiri');
+  const dbWait = structuredClone(dbContoh);
+  delete dbWait.rooms.ABCD5.pemain[P2_UID];
+  dbWait.rooms.ABCD5.waitingRoom = { [P2_UID]: { nama: 'Siti', avatar: '🐱', kursi: 0, t: 1700000005000 } };
+  assert.equal(cekBaca(dbWait, { uid: P2_UID }, 'rooms/ABCD5/chat'), false, 'penghuni waitingRoom putus koneksi dari chat room utama');
 });
 
 /* ───────────── 2. Validasi Input & Pencegahan XSS ───────────── */

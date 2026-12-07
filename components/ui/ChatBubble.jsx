@@ -90,7 +90,7 @@ export function TitikMerah({ adaBaru }) {
 }
 
 /** Panel chat lengkap (input + daftar pesan). */
-export function PanelChat({ chat, idPemain, onKirim, onTutup }) {
+export function PanelChat({ chat, idPemain, onKirim, onTutup, kickHost = null }) {
   const [teks, setTeks] = useState('');
   const daftarRef = useRef(null);
 
@@ -116,6 +116,34 @@ export function PanelChat({ chat, idPemain, onKirim, onTutup }) {
           <h3 className="font-display text-xl font-extrabold">💬 Chat Room</h3>
           <button onClick={() => { putarSuara('cassetteClose', { volume: 0.65 }); onTutup?.(); }} aria-label="Tutup chat" className="grid h-10 w-10 place-items-center rounded-full bg-white/15 text-lg font-extrabold text-white hover:bg-rose-500">✕</button>
         </div>
+        {kickHost && (kickHost.tampil || kickHost.sisaDetik > 0) && (
+          <div className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-xs font-bold shadow ${
+            kickHost.tampil ? 'border-rose-300 bg-rose-50 text-rose-950' : 'border-amber-300 bg-amber-50 text-amber-950'
+          }`}>
+            {kickHost.tampil ? (
+              <>
+                <div className="min-w-0 flex-1">
+                  <p className="font-extrabold">⚠️ Host terputus ≥ 1 menit</p>
+                  <p className="text-[11px] font-semibold tabular-nums text-rose-700">
+                    Setuju Kick Host: {kickHost.jumlah}/{kickHost.target} pemain (min. 1/4)
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={kickHost.sudahVote}
+                  onClick={() => { putarSuara('takeEject', { volume: 0.75 }); kickHost.onVote?.(); }}
+                  className="shrink-0 rounded-xl bg-rose-600 px-3 py-2 text-xs font-extrabold text-white shadow-sm active:scale-95 disabled:bg-emerald-600"
+                >
+                  {kickHost.sudahVote ? `Menunggu (${kickHost.jumlah}/${kickHost.target})` : 'Kick Host'}
+                </button>
+              </>
+            ) : (
+              <p className="w-full text-[11px] font-bold">
+                ⏳ Host terputus — tombol Kick Host muncul dalam <span className="tabular-nums">{kickHost.sisaDetik}d</span>
+              </p>
+            )}
+          </div>
+        )}
         <div ref={daftarRef} className="flex flex-1 flex-col overflow-y-auto rounded-3xl border border-slate-200 bg-white p-3 text-slate-900 shadow-xl">
           {chat.length === 0 ? <p className="m-auto p-6 text-center text-sm font-semibold text-slate-400">Belum ada pesan. Sapa temanmu!</p> :
             <div className="mt-auto flex flex-col gap-1.5">

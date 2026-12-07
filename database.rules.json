@@ -75,6 +75,14 @@
           "dibuat": { ".validate": "newData.isNumber() && newData.val() > 0" },
           "poinLobby": { ".validate": "newData.isString() && newData.val().length <= 16384" },
           "pindahKe": { ".validate": "newData.isString() && newData.val().length >= 4 && newData.val().length <= 10" },
+          "hostPutusPada": { ".validate": "newData.isNumber() && newData.val() > 0" },
+          "hentikanVote": {
+            ".validate": "newData.hasChildren(['id', 'oleh', 't'])",
+            "id": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
+            "oleh": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20" },
+            "t": { ".validate": "newData.isNumber() && newData.val() > 0" },
+            "$other": { ".validate": false }
+          },
           "$other": { ".validate": false }
         },
 
@@ -83,7 +91,7 @@
           ".write": "auth != null && (!data.exists() || !newData.exists()) && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
           "$id": {
             ".read": "auth != null && (auth.uid === $id || root.child('rooms').child($kode).child('pemain').child(auth.uid).exists())",
-            ".write": "auth != null && (root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid || (auth.uid === $id && (data.exists() || !newData.exists() || (root.child('rooms').child($kode).child('meta').exists() && (!root.child('rooms').child($kode).child('meta/perluPersetujuanHost').val() || root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid) && (root.child('rooms').child($kode).child('meta/siapaBisaGabung').val() !== 'teman' || root.child('rooms').child($kode).child('teman').child(auth.uid).val() === true) && (root.child('rooms').child($kode).child('meta/status').val() === 'LOBI' || root.child('rooms').child($kode).child('meta/status').val() === 'HASIL' || root.child('rooms').child($kode).child('meta/izinkanMenonton').val() === true)))))",
+            ".write": "auth != null && (root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid || (auth.uid === $id && (!newData.exists() || ((root.child('rooms').child($kode).child('meta/siapaBisaGabung').val() !== 'teman' || root.child('rooms').child($kode).child('teman').child(auth.uid).val() === true) && (data.exists() || (root.child('rooms').child($kode).child('meta').exists() && root.child('rooms').child($kode).child('meta/perluPersetujuanHost').val() !== true && (root.child('rooms').child($kode).child('meta/status').val() === 'LOBI' || root.child('rooms').child($kode).child('meta/status').val() === 'HASIL' || root.child('rooms').child($kode).child('meta/izinkanMenonton').val() === true)))))))",
             ".validate": "newData.hasChildren(['nama', 'avatar'])",
             "nama": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 16" },
             "avatar": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
@@ -93,6 +101,14 @@
             "saranGame": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
             "kursi": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 19" },
             "urut": { ".validate": "newData.isNumber()" },
+            "gabungPada": { ".validate": "newData.isNumber() && newData.val() > 0" },
+            "voteKickHost": { ".validate": "newData.isString() && newData.val().length >= 4 && newData.val().length <= 128" },
+            "voteHentikan": {
+              ".validate": "newData.hasChildren(['id', 'setuju'])",
+              "id": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
+              "setuju": { ".validate": "newData.isBoolean()" },
+              "$other": { ".validate": false }
+            },
             "sesi": {
               "$sesiId": { ".validate": "newData.isBoolean()" }
             },
@@ -115,6 +131,22 @@
           }
         },
 
+        "waitingRoom": {
+          ".read": "auth != null && (data.child(auth.uid).exists() || root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid)",
+          ".write": "auth != null && !newData.exists() && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
+          "$id": {
+            ".read": "auth != null && (auth.uid === $id || root.child('rooms').child($kode).child('waitingRoom').child(auth.uid).exists() || root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid)",
+            ".write": "auth != null && (root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid || (auth.uid === $id && (data.exists() || !newData.exists())))",
+            ".validate": "newData.hasChildren(['nama', 'avatar', 't'])",
+            "nama": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 16" },
+            "avatar": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
+            "kursi": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4" },
+            "penonton": { ".validate": "newData.isBoolean()" },
+            "t": { ".validate": "newData.isNumber() && newData.val() > 0" },
+            "$other": { ".validate": false }
+          }
+        },
+
         "teman": {
           ".read": "auth != null && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
           ".write": "auth != null && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
@@ -125,6 +157,7 @@
         },
 
         "chat": {
+          ".indexOn": ["t"],
           ".read": "auth != null && root.child('rooms').child($kode).child('pemain').child(auth.uid).exists()",
           ".write": "auth != null && !newData.exists() && root.child('rooms').child($kode).child('meta/idHost').val() === auth.uid",
           "$msgId": {

@@ -2,8 +2,9 @@
 // Router terpadu UnpicHe:
 //   Dashboard (Beranda · Game · Mabar · Profil)  <-->  Room Online (LOBI → HITUNG_MUNDUR → BERMAIN → HASIL)
 import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
-import Lobby from '@/components/lobi/Lobby';
+import Lobby, { WaitingRoomView } from '@/components/lobi/Lobby';
 import GameRouter from '@/components/game/GameRouter';
 import HasilAkhir from '@/components/game/HasilAkhir';
 import OfflineApp from '@/components/offline/OfflineApp';
@@ -16,7 +17,7 @@ import { putarSuara } from '@/lib/efek';
 import '@/lib/musik';
 
 export default function Aplikasi() {
-  const { room } = usePermainan();
+  const { room, diWaitingRoom } = usePermainan();
   const [awalTab, setAwalTab] = useState('beranda');
   const pernahDiRoom = useRef(false);
 
@@ -31,16 +32,16 @@ export default function Aplikasi() {
 
   // Saat keluar dari room online, kembali mulus ke tab Mabar
   useEffect(() => {
-    if (room) {
+    if (room || diWaitingRoom) {
       pernahDiRoom.current = true;
     } else if (pernahDiRoom.current) {
       setAwalTab('mabar');
     }
-  }, [room]);
+  }, [room, diWaitingRoom]);
 
   return (
     <PopUpProvider>
-      <MuatProvider otomatis={!room}>
+      <MuatProvider otomatis={!room && !diWaitingRoom}>
         <PopupIzinAwal />
         <TutorialPemula />
         <Isi awalTab={awalTab} />
@@ -50,7 +51,7 @@ export default function Aplikasi() {
 }
 
 function Isi({ awalTab }) {
-  const { room, hitungMundur, daftarGame, galat, setGalat } = usePermainan();
+  const { room, diWaitingRoom, hitungMundur, daftarGame, galat, setGalat, keluar } = usePermainan();
   const { beritahu } = usePopUp();
   const popupAktifRef = useRef('');
   const statusRoom = room?.status || '';
@@ -81,6 +82,10 @@ function Isi({ awalTab }) {
     else if (hitungMundur === 0) putarSuara('introJingle', { volume: 0.85 });
   }, [statusRoom, hitungMundur]);
 
+  if (diWaitingRoom && !room) {
+    return <WaitingRoomView />;
+  }
+
   if (room) {
     if (room.status === 'LOBI') return <Lobby />;
     if (room.status === 'HITUNG_MUNDUR') {
@@ -88,9 +93,17 @@ function Isi({ awalTab }) {
       const bg = meta?.warna || '#2563EB';
       return (
         <div
-          className="grid min-h-dvh place-items-center text-white"
+          className="relative grid min-h-dvh place-items-center text-white"
           style={{ background: `linear-gradient(155deg, ${bg} 0%, #1E293B 100%)` }}
         >
+          <button
+            type="button"
+            onClick={keluar}
+            aria-label="Keluar dari hitung mundur"
+            className="fixed left-3 top-[max(0.75rem,env(safe-area-inset-top))] z-20 grid h-11 w-11 place-items-center rounded-2xl border border-white/25 bg-slate-900/55 text-white shadow-lg backdrop-blur-md transition hover:bg-slate-900/80 active:scale-95"
+          >
+            <ChevronLeft className="h-6 w-6" strokeWidth={2.75} />
+          </button>
           <div className="flex flex-col items-center gap-4 text-center">
             {meta?.gambar && (
               <div className="aspect-[4/3] w-40 overflow-hidden rounded-3xl border-4 border-white/80 bg-white shadow-2xl">
