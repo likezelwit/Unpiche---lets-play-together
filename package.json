@@ -19,7 +19,8 @@
     "next": "14.2.35",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "serwist": "^9.5.15"
+    "serwist": "^9.5.15",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "autoprefixer": "^10.4.20",

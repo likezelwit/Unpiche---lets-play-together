@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronUp, Eye, Lock, Minus, Plus, Smartphone, Volume2, Globe } from 'lucide-react';
 import { INK } from '@/components/ui';
+import { usePengaturan } from '@/hooks/useIzin';
 import { bacakanTeks, getar, putarSuara } from '@/lib/efek';
 
 /* ───────────── Tahan layar N ms ───────────── */
@@ -271,6 +272,7 @@ export function GeserMode({ mode, onUbah, isOnline = true, onTolakOffline }) {
 
 /* ───────────── Kartu rahasia LAYAR PENUH ───────────── */
 export function KartuLayarPenuh({ atas, bawah, judul = 'KARTU RAHASIA', petunjuk = 'Tarik kartu ke atas untuk melihat katamu', warna = '#2563EB', teksBacakan, selaluTampilBawah = false }) {
+  const pengaturan = usePengaturan();
   const [dy, setDy] = useState(0);
   const [seret, setSeret] = useState(false);
   const [tinggi, setTinggi] = useState(700);
@@ -335,7 +337,7 @@ export function KartuLayarPenuh({ atas, bawah, judul = 'KARTU RAHASIA', petunjuk
         <div className="mt-2 h-1.5 w-20 rounded-full bg-white/50" aria-hidden />
       </div>
 
-      {teksBacakan && (
+      {teksBacakan && pengaturan.bacakanPertanyaan !== false && (
         <button
           type="button"
           onPointerDown={(e) => e.stopPropagation()}

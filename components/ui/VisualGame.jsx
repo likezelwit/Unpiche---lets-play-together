@@ -66,8 +66,9 @@ export default function VisualGame({ id, gambar, nama, className = '', eager = f
   const resolvedId = id || tebakIdDariGambar(gambar);
   const srcAnimasi = resolvedId ? ANIMASI_GAME[resolvedId] : null;
   const srcPoster = gambar || (resolvedId ? `/images/games/${resolvedId}.jpg` : '');
-  const modeHemat = !paksaAnimasi && !eager && (!terpasang || harusHematAnimasi(pengaturan));
-  const tampilIframeGrid = terpasang && Boolean(srcAnimasi && !modeHemat);
+  const efekMati = pengaturan?.efekVisualAktif === false;
+  const modeHemat = efekMati || (!paksaAnimasi && !eager && (!terpasang || harusHematAnimasi(pengaturan)));
+  const tampilIframeGrid = !efekMati && terpasang && Boolean(srcAnimasi && !modeHemat);
 
   const wadahRef = useRef(null);
   const iframeRef = useRef(null);

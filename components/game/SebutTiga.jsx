@@ -4,7 +4,7 @@ import { Check, Hand } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Pesan } from '@/components/ui';
 import { ArenaHUD, ArenaJuriDock, ArenaKartu, ArenaLayar } from '@/components/game/ArenaKit';
-import { putarSuara } from '@/lib/efek';
+import { bacakanTeks, putarSuara } from '@/lib/efek';
 
 export default function SebutTiga({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
@@ -16,10 +16,13 @@ export default function SebutTiga({ s, meta }) {
   useEffect(() => { setHitung(0); }, [s.giliran, s.fase]);
 
   useEffect(() => {
-    if (s.fase === 'main') putarSuara('startTimer', { volume: 0.75 });
+    if (s.fase === 'main') {
+      putarSuara('startTimer', { volume: 0.75 });
+      if (kategori) bacakanTeks(kategori);
+    }
     else if (s.fase === 'periksa') putarSuara('stopTimer', { volume: 0.7 });
     else if (s.fase === 'hasil') putarSuara(s.lolos ? 'ding' : 'fart', { volume: 0.8 });
-  }, [s.fase, s.giliran, s.lolos]);
+  }, [s.fase, s.giliran, s.lolos, kategori]);
 
   if (s.fase === 'selesai') {
     return (

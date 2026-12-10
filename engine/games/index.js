@@ -16,12 +16,19 @@ import gambarCepat from './gambarCepat.js';
 import sambungGambar from './sambungGambar.js';
 import lemonCepat from './lemonCepat.js';
 import budget100 from './budget100.js';
+import drawIt from './drawIt.js';
+import snakes from './snakes.js';
+import towerBlocks from './towerBlocks.js';
+import bomberman from './bomberman.js';
+import typingRace from './typingRace.js';
+import speedBoat from './speedBoat.js';
 import campur from './campur.js';
 
 const daftar = [
   penyusup, dahiKata, tabu, bomEstafet, cariBarang, cocokkanWarna, racikWarna,
   sebutTiga, suaraTerbalik, tebakAngka, jujurBerani, memori, tebakGambar, gambarCepat,
-  sambungGambar, lemonCepat, budget100, campur,
+  sambungGambar, lemonCepat, budget100, drawIt, snakes, towerBlocks, bomberman,
+  typingRace, speedBoat, campur,
 ].map((g) => ({ ...g, gambar: g.gambar || `/images/games/${g.id}.jpg` }));
 const peta = new Map(daftar.map((g) => [g.id, g]));
 

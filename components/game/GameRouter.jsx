@@ -8,6 +8,7 @@ import { useVoice } from '@/context/VoiceContext';
 import { Layar, Pesan, Tombol, usePopUp } from '@/components/ui';
 import { ChatBubble, PanelChat, TitikMerah } from '@/components/ui/ChatBubble';
 import VoiceBar from '@/components/ui/VoiceBar';
+import { catatRiwayatMain } from '@/components/offline/daftar';
 import { putarSuara } from '@/lib/efek';
 import DahiKata from './DahiKata';
 import Tabu from './Tabu';
@@ -26,6 +27,12 @@ import GambarCepat from './GambarCepat';
 import Budget100 from './Budget100';
 import LemonCepat from './LemonCepat';
 import SambungGambar from './SambungGambar';
+import DrawIt from './DrawIt';
+import Snakes from './Snakes';
+import TowerBlocks from './TowerBlocks';
+import Bomberman from './Bomberman';
+import TypingRace from './TypingRace';
+import SpeedBoat from './SpeedBoat';
 import Campur from './Campur';
 
 const KOMPONEN = {
@@ -33,7 +40,9 @@ const KOMPONEN = {
   cari_barang: Carian, sebut_3: SebutTiga, suara_terbalik: SuaraTerbalik,
   tebak_angka: TebakAngka, cocokkan_warna: CocokkanWarna, racik_warna: RacikWarna, jujur_berani: JujurBerani, memori: Memori,
   tebak_gambar: TebakGambar, gambar_cepat: GambarCepat, budget_100: Budget100,
-  lemon_cepat: LemonCepat, sambung_gambar: SambungGambar, campur: Campur,
+  lemon_cepat: LemonCepat, sambung_gambar: SambungGambar,
+  draw_it: DrawIt, snakes: Snakes, tower_blocks: TowerBlocks, bomberman: Bomberman,
+  typing_race: TypingRace, speed_boat: SpeedBoat, campur: Campur,
 };
 
 const REAKSI_PENGAMAT = ['👏', '🔥', '😂', '😱', '👀'];
@@ -68,11 +77,12 @@ export default function GameRouter() {
   useEffect(() => {
     if (s) {
       setMenungguLama(false);
+      if (room?.mode) catatRiwayatMain(room.mode);
       return;
     }
     const t = setTimeout(() => setMenungguLama(true), 8000);
     return () => clearTimeout(t);
-  }, [s]);
+  }, [s, room?.mode]);
 
   if (!s) {
     return (

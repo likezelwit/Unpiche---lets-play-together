@@ -4,16 +4,19 @@ import { CheckCircle2, Flame, MessageCircle, SkipForward } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
 import { Pesan } from '@/components/ui';
 import { ArenaHUD, ArenaKartu, ArenaLayar } from '@/components/game/ArenaKit';
-import { putarSuara } from '@/lib/efek';
+import { bacakanTeks, putarSuara } from '@/lib/efek';
 
 export default function JujurBerani({ s, meta }) {
   const { aksi, idPemain } = usePermainan();
   const sayaGiliran = s.pemainId === idPemain;
 
   useEffect(() => {
-    if (s.fase === 'jalan') putarSuara('paper', { volume: 0.7 });
+    if (s.fase === 'jalan') {
+      putarSuara('paper', { volume: 0.7 });
+      if (s.isi) bacakanTeks(s.isi);
+    }
     else if (s.fase === 'hasil') putarSuara(s.hasil === 'selesai' ? 'ding' : 'fart', { volume: 0.75 });
-  }, [s.fase, s.giliran, s.hasil]);
+  }, [s.fase, s.giliran, s.hasil, s.isi]);
 
   if (s.fase === 'selesai') {
     return (

@@ -1,12 +1,12 @@
-// games/racikWarna.js — Racik Warna: sistem menampilkan warna acak, pemain meracik warna yang serupa lewat slider,
-// lalu kemiripannya diukur dalam persen. Semua main bersamaan.
+// games/racikWarna.js — Cocokkan Warna: sistem menampilkan warna acak, pemain mencocokkan warna serupa lewat slider,
+// lalu kemiripannya diukur dalam persen. Bisa dimainkan mulai 1 orang.
 import { sisa, buatPengatur } from '../util.js';
 import { kemiripan, hexSah, warnaAcak, SKALA_RACIK } from '../warna.js';
 
 export default {
-  id: 'racik_warna', nama: 'Racik Warna', emoji: '🎨', warna: '#F06292',
-  deskripsi: 'Sistem menampilkan warna acak. Racik warna yang semirip mungkin lewat slider — kemiripannya dihitung dalam persen!',
-  minPemain: 2, maksPemain: 20, opsi: { ronde: [3, 5, 8], durasi: [20, 30, 45] }, bawaan: { ronde: 5, durasi: 30 },
+  id: 'racik_warna', nama: 'Cocokkan Warna', emoji: '🎨', warna: '#F06292',
+  deskripsi: 'Sistem menampilkan warna acak. Cocokkan warna semirip mungkin lewat slider — kemiripannya dihitung dalam persen!',
+  minPemain: 1, maksPemain: 20, opsi: { ronde: [3, 5, 8], durasi: [20, 30, 45] }, bawaan: { ronde: 5, durasi: 30 },
 
   buat(ctx) {
     let rondeKe = 0;

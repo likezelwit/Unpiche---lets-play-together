@@ -71,3 +71,13 @@ h1, h2, .font-display { font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans',
 .anim-denyut { animation: denyut .9s ease-in-out infinite; }
 .konfeti { position: fixed; top: 0; z-index: 60; pointer-events-none: none; pointer-events: none; animation: jatuh var(--d,3s) linear var(--t,0s) forwards; }
 @media (prefers-reduced-motion: reduce) { .anim-layar, .anim-tumbuh, .anim-denyut, .konfeti { animation: none; } .konfeti { display: none; } }
+.no-efek-visual .anim-goyang,
+.no-efek-visual .anim-pop,
+.no-efek-visual .anim-ledak,
+.no-efek-visual .anim-kilat,
+.no-efek-visual .anim-naik,
+.no-efek-visual .anim-layar,
+.no-efek-visual .anim-tumbuh,
+.no-efek-visual .anim-denyut,
+.no-efek-visual .konfeti { animation: none !important; }
+.no-efek-visual .konfeti { display: none !important; }

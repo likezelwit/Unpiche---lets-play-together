@@ -7,10 +7,12 @@ import AngkaNaik from './AngkaNaik';
 import PengambilFoto from '@/components/warna/PengambilFoto';
 import { simpanFotoMemory } from '@/lib/memories';
 import { nadaMenang, getar, putarSuara } from '@/lib/efek';
+import { usePengaturan } from '@/hooks/useIzin';
 
 const MEDALI = ['🥇', '🥈', '🥉'];
 
 export default function PapanHasil({ papan, idSaya, judul = 'Hasil permainan', ringkasan, namaGame, modeGame = 'offline' }) {
+  const pengaturan = usePengaturan();
   const urut = [...papan].sort((a, b) => b.skor - a.skor || b.total - a.total);
   const tertinggi = urut[0]?.skor ?? 0;
   const adaPoin = papan.some((p) => p.skor !== 0 || p.total !== 0);
@@ -52,7 +54,7 @@ export default function PapanHasil({ papan, idSaya, judul = 'Hasil permainan', r
 
   return (
     <div className="flex flex-col gap-3">
-      {adaPoin && <Konfeti />}
+      {adaPoin && pengaturan.efekVisualAktif !== false && <Konfeti />}
       <div className="text-center">
         <div className="anim-pop text-4xl sm:text-5xl">🏆</div>
         <h1 className="font-display mt-0.5 text-2xl font-extrabold leading-tight sm:text-3xl">{judul}</h1>

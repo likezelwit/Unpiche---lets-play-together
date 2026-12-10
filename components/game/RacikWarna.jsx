@@ -1,5 +1,5 @@
 'use client';
-// Racik Warna (online): tiru warna target dengan slider; host menghitung persen kemiripan.
+// Cocokkan Warna (online): tiru warna target dengan slider; host menghitung persen kemiripan.
 import { useEffect, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { usePermainan } from '@/context/PermainanContext';
@@ -34,7 +34,7 @@ export default function RacikWarna({ s, meta }) {
   if (s.fase === 'hasil') {
     return (
       <ArenaLayar tema="lab">
-        <ArenaHUD ikon="🎨" judul={`Hasil Ronde ${s.rondeKe}/${s.total}`} sub={meta?.nama || 'Racik Warna'} />
+        <ArenaHUD ikon="🎨" judul={`Hasil Ronde ${s.rondeKe}/${s.total}`} sub={meta?.nama || 'Cocokkan Warna'} />
         <PapanRonde targetHex={s.target} hasil={s.hasil} idSaya={idPemain} />
       </ArenaLayar>
     );
@@ -44,7 +44,7 @@ export default function RacikWarna({ s, meta }) {
     <ArenaLayar tema="lab">
       <ArenaHUD
         ikon="🧪"
-        judul={meta?.nama || 'Racik Warna'}
+        judul={meta?.nama || 'Cocokkan Warna'}
         sub={`Ronde ${s.rondeKe}/${s.total} · ${s.sudahKunci}/${s.jumlah} kunci`}
         sisaMs={s.sisaMs}
         totalMs={(s.durasi || 30) * 1000}

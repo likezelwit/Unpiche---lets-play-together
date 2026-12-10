@@ -16,7 +16,7 @@ import PapanHasil from '@/components/efek/PapanHasil';
 import { LABEL_OPSI, tampilOpsi } from '@/components/ui/label';
 import { batasMusuh } from '@/engine/games/penyusup.js';
 import { MAKS_RONDE, MIN_DURASI_DETIK, MAKS_DURASI_DETIK } from '@/engine/util.js';
-import { DAFTAR_OFFLINE, KATEGORI_GAME, MAKS_PEMAIN_OFFLINE } from './daftar';
+import { DAFTAR_OFFLINE, DAFTAR_SEMUA, KATEGORI_GAME, MAKS_PEMAIN_OFFLINE, bacaRiwayatMain, catatRiwayatMain, cocokKategoriGame } from './daftar';
 import { OfflineBanner } from '@/components/ui/PWAStatus';
 import VisualGame from '@/components/ui/VisualGame';
 import MabarPanel from './MabarPanel';
@@ -24,6 +24,7 @@ import ProfilPanel from './ProfilPanel';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { usePengaturan } from '@/hooks/useIzin';
 import { WARNA_TEMA } from '@/lib/pengaturan.js';
+import { teksUI } from '@/lib/bahasa.js';
 import { AVATAR_PILIHAN } from '@/lib/profil';
 import { getar, putarSuara } from '@/lib/efek';
 import { bersihTeks } from '@/lib/validasi';
@@ -74,6 +75,11 @@ export default function OfflineApp({ awalTab = 'beranda' }) {
   const [ringkasan, setRingkasan] = useState(null);
   const [ulang, setUlang] = useState(0);
   const [total, setTotal] = useState({});
+  const [riwayatIds, setRiwayatIds] = useState([]);
+
+  useEffect(() => {
+    setRiwayatIds(bacaRiwayatMain());
+  }, [layar]);
 
   useEffect(() => {
     if (awalTab) setTabAktif(awalTab);
@@ -100,6 +106,12 @@ export default function OfflineApp({ awalTab = 'beranda' }) {
   const pilihGame = (g) => {
     getar(15, 'impactLight');
     putarSuara('selectBlobby', { volume: 0.7 });
+    if (g?.bukanOffline) {
+      setTabAktif('mabar');
+      setLayar('beranda');
+      return;
+    }
+    setRiwayatIds(catatRiwayatMain(g.id));
     const kustomMap = bacaKataKustomMap();
     const savedKustom = Array.isArray(kustomMap[g.id]) ? kustomMap[g.id] : [];
     setGame(g);
@@ -110,6 +122,7 @@ export default function OfflineApp({ awalTab = 'beranda' }) {
   const mulai = () => {
     getar(22, 'impactMedium');
     putarSuara('diceSpin', { volume: 0.7 });
+    if (game?.id) setRiwayatIds(catatRiwayatMain(game.id));
     setSkor(Object.fromEntries(pemain.map((p) => [p.id, 0])));
     setRingkasan(null);
     setUlang((u) => u + 1);
@@ -207,15 +220,17 @@ export default function OfflineApp({ awalTab = 'beranda' }) {
         onResetTotal={() => simpanTotal({})}
         tabAktif={tabAktif}
         setTabAktif={setTabAktif}
+        riwayatIds={riwayatIds}
       />
     </div>
   );
 }
 
 /* ───────────── Dashboard Utama dengan Navigasi Bawah (Beranda · Game · Mabar · Profil) ───────────── */
-function DashboardShell({ pemain, simpan, pilihGame, total, onResetTotal, tabAktif, setTabAktif }) {
+function DashboardShell({ pemain, simpan, pilihGame, total, onResetTotal, tabAktif, setTabAktif, riwayatIds = [] }) {
   const { isOnline, swSiap } = useOnlineStatus();
   const pengaturan = usePengaturan();
+  const t = teksUI(pengaturan.bahasa);
   const tema = WARNA_TEMA[pengaturan.tema] || WARNA_TEMA.ungu;
   const gelap = pengaturan.tema === 'gelap';
 
@@ -272,7 +287,7 @@ function DashboardShell({ pemain, simpan, pilihGame, total, onResetTotal, tabAkt
     setNamaGrup('');
   };
   const muatPresetGrup = (g) => {
-    if (!Array.isArray(g?.pemain) || g.pemain.length < 2) return;
+    if (!Array.isArray(g?.pemain) || g.pemain.length < 1) return;
     const daftarBaru = g.pemain.slice(0, MAKS_PEMAIN_OFFLINE).map((x, idx) => buatPemain(bersihTeks(x.nama, 16), idx, x.avatar));
     getar(18, 'impactMedium');
     putarSuara('selectBlobby', { volume: 0.7 });
@@ -288,8 +303,8 @@ function DashboardShell({ pemain, simpan, pilihGame, total, onResetTotal, tabAkt
   // Slide Hero Banner: pertahankan gambar banner maskot UnpicHe (/images/hero_mascot.jpg) + rotasi ke gambar game-game UnpicHe!
   const daftarSlideBanner = useMemo(() => {
     const defaultGame = DAFTAR_OFFLINE.find((g) => pemain.length >= g.minPemain) || DAFTAR_OFFLINE[0];
-    const pilihanGame = ['cari_barang', 'penyusup', 'dahi_kata', 'bom_estafet', 'lemon_cepat', 'sambung_gambar', 'tebak_gambar', 'campur']
-      .map((id) => DAFTAR_OFFLINE.find((g) => g.id === id))
+    const pilihanGame = ['draw_it', 'bomberman', 'speed_boat', 'tower_blocks', 'snakes', 'typing_race', 'cari_barang', 'penyusup']
+      .map((id) => DAFTAR_SEMUA.find((g) => g.id === id))
       .filter(Boolean);
     return [
       {
@@ -323,16 +338,29 @@ function DashboardShell({ pemain, simpan, pilihGame, total, onResetTotal, tabAkt
 
   const gameFiltered = useMemo(() => {
     const q = cari.trim().toLowerCase();
-    return DAFTAR_OFFLINE.filter((g) => {
-      const cocokKat = kategori === 'semua' || g.kategori === kategori;
+    const list = DAFTAR_SEMUA.filter((g) => {
+      const cocokKat = cocokKategoriGame(g, kategori, riwayatIds);
       const cocokCari = !q || g.nama.toLowerCase().includes(q) || (g.deskripsi || '').toLowerCase().includes(q);
       return cocokKat && cocokCari;
     });
-  }, [kategori, cari]);
+    if (kategori === 'baru_dimainkan') {
+      return [...list].sort((a, b) => riwayatIds.indexOf(a.id) - riwayatIds.indexOf(b.id));
+    }
+    return list;
+  }, [kategori, cari, riwayatIds]);
 
-  const gameBerandaSemua = useMemo(() => {
-    return DAFTAR_OFFLINE.filter((g) => kategori === 'semua' || g.kategori === kategori);
-  }, [kategori]);
+  const bagianKategoriBeranda = useMemo(() => {
+    return KATEGORI_GAME
+      .filter((k) => k.id !== 'semua')
+      .map((k) => {
+        let games = DAFTAR_SEMUA.filter((g) => cocokKategoriGame(g, k.id, riwayatIds));
+        if (k.id === 'baru_dimainkan') {
+          games = [...games].sort((a, b) => riwayatIds.indexOf(a.id) - riwayatIds.indexOf(b.id));
+        }
+        return { ...k, games };
+      })
+      .filter((k) => k.games.length > 0);
+  }, [riwayatIds]);
 
   const kartuKelas = gelap
     ? 'border-slate-700/80 bg-slate-800/95 text-slate-50 shadow-lg'
@@ -421,7 +449,7 @@ function DashboardShell({ pemain, simpan, pilihGame, total, onResetTotal, tabAkt
                       onClick={() => pilihGame(slideAktif.game)}
                       className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-extrabold text-[#2563EB] shadow-lg transition hover:scale-[1.02] active:scale-95 sm:text-base"
                     >
-                      <span>Mulai Sekarang</span>
+                      <span>{t.mulaiSekarang}</span>
                       <Play className="h-4 w-4 fill-current" />
                     </button>
                     <button
@@ -430,7 +458,7 @@ function DashboardShell({ pemain, simpan, pilihGame, total, onResetTotal, tabAkt
                       className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-white/25 active:scale-95"
                     >
                       <Globe className="h-3.5 w-3.5" />
-                      <span>Mabar Global</span>
+                      <span>{t.mabarGlobal}</span>
                     </button>
                   </div>
 
@@ -476,7 +504,7 @@ function DashboardShell({ pemain, simpan, pilihGame, total, onResetTotal, tabAkt
             {/* Strip Pemain Ringkas (ketuk untuk atur daftar pemain 1 HP) */}
             <section className={`flex flex-col gap-2.5 rounded-3xl border p-4 ${kartuKelas}`}>
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-base font-extrabold sm:text-lg">Pemain</h2>
+                <h2 className="font-display text-base font-extrabold sm:text-lg">{t.pemain}</h2>
                 <span className={`text-xs font-semibold tabular-nums ${gelap ? 'text-slate-400' : 'text-slate-500'}`}>
                   Mode 1 HP · {pemain.length} pemain
                 </span>
@@ -518,49 +546,48 @@ function DashboardShell({ pemain, simpan, pilihGame, total, onResetTotal, tabAkt
               </div>
             </section>
 
-            {/* Seluruh Koleksi Game (Grid 2x9 di HP!) */}
+            {/* Koleksi Game per Kategori */}
             <section aria-label="Pilih game" className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="grid h-7 w-7 place-items-center rounded-xl bg-rose-100 text-rose-500">
                     <Gamepad2 className="h-4 w-4" />
                   </span>
-                  <h2 className="font-display text-lg font-extrabold sm:text-xl">Pilih Game</h2>
+                  <h2 className="font-display text-lg font-extrabold sm:text-xl">{t.pilihGame}</h2>
                 </div>
                 <span className={`text-xs font-semibold tabular-nums ${gelap ? 'text-slate-400' : 'text-slate-500'}`}>
-                  {gameBerandaSemua.length} game
+                  {DAFTAR_SEMUA.length} game
                 </span>
               </div>
 
-              {/* Tab Kategori Game */}
-              <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5" role="tablist" aria-label="Kategori Game">
-                {KATEGORI_GAME.map((kat) => {
-                  const aktif = kategori === kat.id;
-                  return (
-                    <button
-                      key={kat.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={aktif}
-                      onClick={() => { getar(10, 'impactLight'); putarSuara('panelTap1', { volume: 0.5 }); setKategori(kat.id); }}
-                      className={`shrink-0 whitespace-nowrap rounded-2xl px-4 py-2 text-xs font-extrabold transition sm:text-sm ${
-                        aktif
-                          ? 'bg-[#2563EB] text-white shadow-md shadow-blue-500/25'
-                          : gelap
-                            ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                            : 'border border-slate-200/80 bg-white text-slate-600 hover:bg-slate-50'
-                      }`}
-                    >
-                      {kat.nama}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Grid Seluruh 18 Game (2 kolom = 2x9 di mobile) */}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-                {gameBerandaSemua.map((g) => (
-                  <KartuGameModern key={g.id} g={g} pemainCount={pemain.length} onPilih={() => pilihGame(g)} tampilMeta />
+              {/* Kontainer Kategori Game */}
+              <div className="flex flex-col gap-5">
+                {bagianKategoriBeranda.map((kat) => (
+                  <div key={kat.id} className="flex flex-col gap-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-display text-base font-extrabold sm:text-lg">{kat.nama}</h3>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          getar(10, 'impactLight');
+                          putarSuara('panelTap1', { volume: 0.5 });
+                          setKategori(kat.id);
+                          setTabAktif('game');
+                        }}
+                        className="inline-flex items-center gap-0.5 text-xs font-extrabold text-[#2563EB] hover:underline"
+                      >
+                        <span>{t.lihatSemua}</span>
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
+                      {kat.games.map((g) => (
+                        <div key={`${kat.id}_${g.id}`} className="w-[46%] shrink-0 sm:w-[200px]">
+                          <KartuGameModern g={g} pemainCount={pemain.length} onPilih={() => pilihGame(g)} tampilMeta />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
             </section>
@@ -574,7 +601,7 @@ function DashboardShell({ pemain, simpan, pilihGame, total, onResetTotal, tabAkt
               <div>
                 <h1 className="font-display text-2xl font-extrabold">Koleksi Game</h1>
                 <p className={`text-xs font-medium ${gelap ? 'text-slate-400' : 'text-slate-500'}`}>
-                  {DAFTAR_OFFLINE.length} permainan seru untuk {pemain.length} pemain
+                  {DAFTAR_SEMUA.length} permainan seru ({pemain.length} pemain Mode 1 HP)
                 </p>
               </div>
               <button
@@ -728,8 +755,8 @@ function DashboardShell({ pemain, simpan, pilihGame, total, onResetTotal, tabAkt
                     />
                     <button
                       type="button"
-                      onClick={() => { if (pemain.length > 2) { getar(15, 'impactLight'); putarSuara('remove', { volume: 0.65 }); simpan(pemain.filter((x) => x.id !== p.id)); } }}
-                      disabled={pemain.length <= 2}
+                      onClick={() => { if (pemain.length > 1) { getar(15, 'impactLight'); putarSuara('remove', { volume: 0.65 }); simpan(pemain.filter((x) => x.id !== p.id)); } }}
+                      disabled={pemain.length <= 1}
                       aria-label={`Hapus pemain ${i + 1}`}
                       className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-rose-50 text-rose-600 transition hover:bg-rose-500 hover:text-white active:scale-95 disabled:opacity-30"
                     >
@@ -810,10 +837,10 @@ function DashboardShell({ pemain, simpan, pilihGame, total, onResetTotal, tabAkt
       >
         <div className="mx-auto grid max-w-lg grid-cols-4 px-2 pb-[max(0.4rem,env(safe-area-inset-bottom))] pt-1.5">
           {[
-            { id: 'beranda', label: 'Beranda', Ikon: Home },
-            { id: 'game', label: 'Game', Ikon: Gamepad2 },
-            { id: 'mabar', label: 'Mabar', Ikon: Globe },
-            { id: 'profil', label: 'Profil', Ikon: User },
+            { id: 'beranda', label: t.beranda, Ikon: Home },
+            { id: 'game', label: t.game, Ikon: Gamepad2 },
+            { id: 'mabar', label: t.mabar, Ikon: Globe },
+            { id: 'profil', label: t.profil, Ikon: User },
           ].map(({ id, label, Ikon }) => {
             const aktif = tabAktif === id;
             return (
@@ -841,7 +868,16 @@ function DashboardShell({ pemain, simpan, pilihGame, total, onResetTotal, tabAkt
 
 /* ───────────── Kartu Game Berwarna Modern (Grid 2x9 Beranda & Koleksi Game) ───────────── */
 function KartuGameModern({ g, pemainCount, onPilih, tampilMeta = false }) {
-  const kurang = pemainCount < g.minPemain;
+  const kurang = g.bukanOffline ? false : pemainCount < g.minPemain;
+  const labelInfo = g.bukanOffline
+    ? `🌐 Online (${g.minPemain}–${g.maksPemain}P)`
+    : kurang
+      ? `Butuh ${g.minPemain}+ pemain`
+      : g.maksPemain && g.maksPemain < 20
+        ? `${g.minPemain}–${g.maksPemain} pemain`
+        : g.maksPemain === g.minPemain
+          ? `${g.minPemain} pemain`
+          : `Min. ${g.minPemain} pemain`;
   return (
     <button
       type="button"
@@ -861,9 +897,9 @@ function KartuGameModern({ g, pemainCount, onPilih, tampilMeta = false }) {
           <span className="font-display block truncate text-sm font-extrabold leading-tight drop-shadow sm:text-base">
             {g.nama}
           </span>
-          {(kurang || tampilMeta) && (
+          {(kurang || tampilMeta || g.bukanOffline) && (
             <span className="mt-0.5 block text-[11px] font-semibold text-white/85 tabular-nums">
-              {kurang ? `Butuh ${g.minPemain}+ pemain` : (g.maksPemain === g.minPemain ? `${g.minPemain} pemain` : `Min. ${g.minPemain} pemain`)}
+              {labelInfo}
             </span>
           )}
         </div>

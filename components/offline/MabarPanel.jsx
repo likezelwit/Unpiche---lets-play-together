@@ -12,13 +12,11 @@ import { Stepper } from '@/components/ui/interaksi';
 import VisualGame from '@/components/ui/VisualGame';
 import { ambilFirebase } from '@/lib/firebase';
 import { AVATAR_PILIHAN, tulisProfil, useProfil } from '@/lib/profil';
-import { DAFTAR_OFFLINE, KATEGORI_GAME } from './daftar';
+import { DAFTAR_OFFLINE, KATEGORI_BY_GAME, KATEGORI_GAME, bacaRiwayatMain } from './daftar';
 import { MAKS_PEMAIN } from '@/engine/host.js';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { getar, putarSuara } from '@/lib/efek';
 import { PESAN_TIDAK_VALID, petakanPesanGalat } from '@/lib/validasi';
-
-const KATEGORI_BY_GAME = Object.fromEntries(DAFTAR_OFFLINE.map((g) => [g.id, g.kategori || 'party']));
 
 export default function MabarPanel({ onPergiProfil, gelap = false, kartuKelas = '' }) {
   const {
@@ -150,10 +148,12 @@ export default function MabarPanel({ onPergiProfil, gelap = false, kartuKelas = 
 
   const roomFiltered = useMemo(() => {
     const q = cari.trim().toLowerCase();
+    const riwayatIds = kategori === 'baru_dimainkan' ? bacaRiwayatMain() : [];
     return roomsGlobal.filter((r) => {
       const meta = petaGame[r.mode];
-      const kat = KATEGORI_BY_GAME[r.mode] || 'party';
-      const cocokKat = kategori === 'semua' || kat === kategori;
+      const katList = KATEGORI_BY_GAME[r.mode] || ['pesta_klasik'];
+      const cocokKat = kategori === 'semua'
+        || (kategori === 'baru_dimainkan' ? riwayatIds.includes(r.mode) : katList.includes(kategori));
       const cocokCari = !q
         || r.kode.toLowerCase().includes(q)
         || (meta?.nama || r.mode).toLowerCase().includes(q);

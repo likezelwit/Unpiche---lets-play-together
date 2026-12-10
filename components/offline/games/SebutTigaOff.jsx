@@ -7,7 +7,7 @@ import ComboStreak, { hitungKelipatanCombo } from '@/components/ui/ComboStreak';
 import { ArenaHUD, ArenaKartu, ArenaLayar } from '@/components/game/ArenaKit';
 import { OperHP, useTimer, acak, buatAntrean, tukarGiliranAntrean } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
-import { getar, putarSuara } from '@/lib/efek';
+import { bacakanTeks, getar, putarSuara } from '@/lib/efek';
 
 export default function SebutTigaOff({ pemain, opsi, meta, tambah, selesai }) {
   const [antrean, setAntrean] = useState(() => buatAntrean(pemain, opsi.ronde, acak));
@@ -40,10 +40,12 @@ export default function SebutTigaOff({ pemain, opsi, meta, tambah, selesai }) {
         onGantiPemain={(arah) => setAntrean((a) => tukarGiliranAntrean(a, gi, pemain, arah))}
         onSiap={() => {
           const raw = daftar.current.pop() ?? `Sebut ${sebutan} benda di sekitarmu`;
-          setKategori(formatKategori(raw));
+          const teks = formatKategori(raw);
+          setKategori(teks);
           setHitung(0);
           setFase('main');
           putarSuara('startTimer', { volume: 0.75 });
+          bacakanTeks(teks);
           t.mulai(durasi, () => { getar([35, 25, 45], 'impactMedium'); putarSuara('stopTimer', { volume: 0.7 }); setFase('nilai'); });
         }}
       />

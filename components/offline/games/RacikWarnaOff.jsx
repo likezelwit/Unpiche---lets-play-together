@@ -1,5 +1,5 @@
 'use client';
-// Racik Warna versi 1 HP: satu warna acak per ronde; tiap pemain bergiliran meracik warna serupa lewat slider.
+// Cocokkan Warna versi 1 HP: satu warna acak per ronde; main sendiri atau bergiliran mencocokkan warna serupa lewat slider.
 import { useMemo, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { Tombol } from '@/components/ui';

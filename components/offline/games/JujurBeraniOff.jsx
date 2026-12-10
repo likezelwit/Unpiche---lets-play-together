@@ -6,7 +6,7 @@ import ComboStreak, { hitungKelipatanCombo } from '@/components/ui/ComboStreak';
 import { ArenaHUD, ArenaKartu, ArenaLayar } from '@/components/game/ArenaKit';
 import { OperHP, acak, buatAntrean, tukarGiliranAntrean } from '../kit';
 import { ambilKonten } from '@/engine/konten.js';
-import { getar, putarSuara } from '@/lib/efek';
+import { bacakanTeks, getar, putarSuara } from '@/lib/efek';
 
 export default function JujurBeraniOff({ pemain, opsi, meta, tambah, selesai }) {
   const [antrean, setAntrean] = useState(() => buatAntrean(pemain, opsi.ronde, acak));
@@ -30,9 +30,11 @@ export default function JujurBeraniOff({ pemain, opsi, meta, tambah, selesai }) 
   const pilih = (j) => {
     getar(18, 'impactLight');
     putarSuara('paper', { volume: 0.7 });
+    const teks = (j === 'jujur' ? jujur : berani).current.pop() ?? 'Bebas! Ceritakan hal paling memalukanmu.';
     setTipe(j);
-    setIsi((j === 'jujur' ? jujur : berani).current.pop() ?? 'Bebas! Ceritakan hal paling memalukanmu.');
+    setIsi(teks);
     setFase('jalan');
+    bacakanTeks(teks);
   };
   const tugas = (ok) => {
     putarSuara(ok ? 'ding' : 'fart', { volume: 0.75 });

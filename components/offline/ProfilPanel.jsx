@@ -12,7 +12,7 @@ import { bukaTutorialPemula } from '@/components/ui/TutorialPemula';
 import {
   AVATAR_PILIHAN, GAYA_MAIN_PILIHAN, WARNA_BANNER_PROFIL, tulisProfil, useProfil,
 } from '@/lib/profil';
-import { DAFTAR_OFFLINE } from './daftar';
+import { DAFTAR_SEMUA } from './daftar';
 import { getar, putarSuara } from '@/lib/efek';
 
 function kompresFotoProfil(file) {
@@ -72,7 +72,7 @@ export default function ProfilPanel({ pemain, total, onResetTotal, onBukaSetting
   }, [profil]);
 
   const adaTotal = pemain.some((p) => (total[p.id] || 0) > 0);
-  const gameFavMeta = DAFTAR_OFFLINE.find((g) => g.id === (sedangEdit ? gameFavorit : profil.gameFavorit)) || DAFTAR_OFFLINE[0];
+  const gameFavMeta = DAFTAR_SEMUA.find((g) => g.id === (sedangEdit ? gameFavorit : profil.gameFavorit)) || DAFTAR_SEMUA[0];
 
   const simpanPerubahan = (e) => {
     e?.preventDefault?.();
@@ -311,7 +311,7 @@ export default function ProfilPanel({ pemain, total, onResetTotal, onBukaSetting
                       gelap ? 'border-slate-600 bg-slate-700 text-white' : 'border-slate-200 bg-slate-50 text-slate-900'
                     }`}
                   >
-                    {DAFTAR_OFFLINE.map((g) => (
+                    {DAFTAR_SEMUA.map((g) => (
                       <option key={g.id} value={g.id}>{g.nama}</option>
                     ))}
                   </select>

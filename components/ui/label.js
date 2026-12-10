@@ -13,9 +13,16 @@ export const LABEL_OPSI = {
   mrWhite: 'Mr. White',
   budget: 'Budget awal',
   tingkat: 'Tingkat kesulitan',
+  putaran: 'Jumlah lap',
+  kecepatan: 'Kecepatan arena',
+  peta: 'Pilih map arena',
+  tinggiBalok: 'Tinggi balok',
 };
 const LABEL_NILAI = {
-  klasik: 'Klasik',
+  klasik: '🏟️ Klasik',
+  labirin: '🧱 Labirin Kota',
+  koloseum: '⚔️ Koloseum',
+  pulau_es: '❄️ Pulau Es Licin',
   atur_peran: 'Atur Peranku',
   bangunan: 'Bangunan',
   fasilitas: 'Fasilitas',
@@ -28,7 +35,14 @@ const LABEL_NILAI = {
   santai: '😌 Santai',
   normal: '⚡ Normal',
   rush: '🔥 Rush (Sulit)',
+  cepat: '🚀 Cepat',
 };
 const huruf = (v) => (typeof v === 'string' ? v.charAt(0).toUpperCase() + v.slice(1) : v);
 /** Tampilan nilai opsi pada tombol pilihan (palet memakai label khusus). */
-export const tampilOpsi = (kunci, v) => (kunci === 'palet' ? LABEL_PALET[v] ?? v : LABEL_NILAI[v] ?? huruf(v));
+export const tampilOpsi = (kunci, v) => (
+  kunci === 'palet'
+    ? LABEL_PALET[v] ?? v
+    : kunci === 'tinggiBalok'
+      ? `${v} Tingkat`
+      : LABEL_NILAI[v] ?? huruf(v)
+);

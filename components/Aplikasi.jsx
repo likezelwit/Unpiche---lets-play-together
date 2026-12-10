@@ -13,13 +13,22 @@ import PopupIzinAwal from '@/components/ui/PopupIzinAwal';
 import TutorialPemula from '@/components/ui/TutorialPemula';
 import { MuatProvider } from '@/components/ui/Muat';
 import VisualGame from '@/components/ui/VisualGame';
+import { usePengaturan } from '@/hooks/useIzin';
 import { putarSuara } from '@/lib/efek';
 import '@/lib/musik';
 
 export default function Aplikasi() {
   const { room, diWaitingRoom } = usePermainan();
+  const pengaturan = usePengaturan();
   const [awalTab, setAwalTab] = useState('beranda');
   const pernahDiRoom = useRef(false);
+
+  useEffect(() => {
+    try {
+      document.documentElement.classList.toggle('no-efek-visual', pengaturan.efekVisualAktif === false);
+      document.documentElement.lang = pengaturan.bahasa || 'id';
+    } catch {}
+  }, [pengaturan.efekVisualAktif, pengaturan.bahasa]);
 
   // Jika URL berisi ?kode=..., arahkan langsung ke tab Mabar untuk memproses kode undangan
   useEffect(() => {
