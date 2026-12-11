@@ -2,7 +2,6 @@
 	"appId": "com.unpiche.app",
 	"appName": "UnpicHe",
 	"webDir": "out",
-	"bundledWebRuntime": false,
 	"server": {
 		"androidScheme": "https"
 	},
